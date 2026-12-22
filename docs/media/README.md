@@ -14,6 +14,7 @@ captured with headless Chromium on a virtual clock so animations are smooth.
 | `cylinder_smoke_orbit.mp4` | The viewport alone on that case, smoke while the camera orbits (ping-pong loop) | Re-run at `017cd7f`, same settings, 1.5× pixel density |
 | `sphere_drag_confinement_refinement.png` | Sphere drag above Schiller–Naumann vs blockage (Re 20, Re 100), and local refinement cost vs Cd | Numbers from commits 54b92ba, 89dec89, 7b17774, b04d414 |
 | `cpu_throughput.png` | MLUPS before / after the tiled, fused kernels | Numbers from commit fa7c70f |
+| `f1_car_lift.mp4` | The LinkedIn video: `samples/stl/tunnel_car.stl` on the rolling road, 23.5 s, scaled to 720 × 900 (the recorder writes 1080 × 1350) | `python3 tools/record_video.py docs/media/f1_car_story.py`: 3D, 384 × 80 × 128, Re 1,000, regularized + LES, 5,000 steps in 49 min: Cd 1.70 ± 0.01, Cl +0.57 ± 0.06 (it lifts) |
 
 ## How the LinkedIn videos are made
 
@@ -96,7 +97,9 @@ at 1080 × 1350 for the 96 × 48 × 48 sphere, and 0.15 s per frame of a card
 that covers it. The 8 s demo took 10 minutes, plus 20 s for its run. At the
 car tunnel's size (384 × 80 × 128, the sample car on the rolling road,
 camera at zoom 2.2), a frame of 3D view took 3.7 s. 20 s of video is 600
-frames, so about 40 minutes on top of the run. Budget an hour: the cost
+frames, so about 40 minutes on top of the run. The F1 video, with its
+closer shots, took 6.3 s per frame of 3D view: 52 minutes to capture its
+705 frames after a 49-minute run. Budget an hour or more: the cost
 changes with the framing (a ray marches in half-cell steps through the
 whole tunnel), with the smoke, and with whatever else is using the cores.
 `--stills` captures three frames per beat at full size and steps the rest
