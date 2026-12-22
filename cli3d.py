@@ -108,7 +108,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--nz", type=int, default=64,  help="Spanwise cells (periodic)")
 
     # BCs
-    p.add_argument("--wall-bc", choices=["slip", "noslip", "moving"], default="slip")
+    p.add_argument("--wall-bc", choices=["slip", "noslip", "moving", "road"], default="slip",
+                   help="floor and ceiling (y). road: a rolling road, the floor moving at u0 in "
+                        "+x under a slip ceiling; the body stays where --cy-frac puts it")
     p.add_argument("--outlet-bc", choices=["convective", "zerogradient"], default="convective")
     p.add_argument("--streamwise-bc", choices=["open", "periodic", "recycling"], default="open")
 
@@ -627,7 +629,7 @@ def main() -> int:
             f"  Scalar       = mean {scalar_stats['mean']:.4f}  "
             f"range [{scalar_stats['min']:.4f}, {scalar_stats['max']:.4f}]"
         )
-    if args.shape == "sphere":
+    if args.shape == "sphere" and args.wall_bc != "road":    # free air: not a body on the road
         _sn, _conf, _note = sphere_expected_cd(args.re, blockage)
         print(f"  Expected Cd  ≈ {_conf:.2f}  ({_note})")
     print()

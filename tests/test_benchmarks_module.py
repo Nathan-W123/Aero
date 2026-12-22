@@ -293,6 +293,29 @@ def test_95_percent_interval_actually_covers_95_percent():
     assert naive / trials <= 0.40          # documents what the old estimator did
 
 
+def test_a_step_to_step_flip_does_not_hide_the_slow_signal():
+    """
+    Momentum-exchange drag can flip about its mean every step.  With the flip
+    larger than the slow part, the autocorrelation is negative at lag 1 and
+    the window stopped there: a car's drag on the rolling road read 2,500
+    independent samples where there were about 60.  Pair means remove the
+    flip, so the count is of the slow signal's samples, and the interval
+    still covers the true mean.
+    """
+    from aero.benchmarks import mean_uncertainty
+    flip = 10.0 * (-1.0) ** np.arange(1500)
+    m = mean_uncertainty(_ar1(0.95, 1500, seed=1) + flip)
+    assert m["paired"] and m["n_eff"] < 1500 / 10
+    assert m["n"] == 1500
+    trials, hit = 100, 0
+    for k in range(trials):
+        m = mean_uncertainty(_ar1(0.95, 1500, seed=300 + k) + flip)
+        hit += abs(m["mean"]) <= m["sem95"]
+    assert hit / trials >= 0.85
+    # a signal without the flip is left alone
+    assert mean_uncertainty(_ar1(0.95, 1500, seed=2))["paired"] is False
+
+
 def test_statistical_component_counts_effective_not_raw_samples():
     from aero.benchmarks import _statistical_component
     x = 1.3 + 0.05 * _ar1(0.98, 3000, seed=7) / 5.0

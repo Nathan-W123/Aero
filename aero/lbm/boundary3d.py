@@ -5,7 +5,8 @@ Applied each timestep in this order (after streaming):
   1. Mid-link bounce-back   (obstacle surface)
   2. Inlet BC               (left face, x=0)   — regularized Zou-He velocity
   3. Outlet BC              (right face, x=Nx-1) — convective or zero-gradient
-  4. Wall BC                (top y=Ny-1, bottom y=0) — slip or no-slip
+  4. Wall BC                (top y=Ny-1, bottom y=0) — slip, no-slip, moving,
+                            or a rolling road (moving floor, slip ceiling)
   (z direction: periodic by default via streaming)
 
 f array layout: (Q, Nz, Ny, Nx)
@@ -490,6 +491,45 @@ def apply_moving_walls_3d(
     )
 
 
+def apply_rolling_road_3d(
+    f: np.ndarray,
+    u_road: float,
+    *,
+    lattice: Lattice3D = D3Q19,
+) -> None:
+    """
+    A rolling road: the floor (y=0) moves at ``u_road`` in +x, the ceiling
+    (y=Ny-1) is a slip wall.
+
+    This is the belt of an automotive wind tunnel.  Run at the free-stream
+    speed, the floor moves with the air, so no boundary layer grows on it and
+    a car standing on it sees the ground as it does on the road: the
+    relative motion is all between the air and the car.  The floor is the
+    bottom half of :func:`apply_moving_walls_3d`, the ceiling the top half of
+    :func:`apply_slip_walls_3d`.
+
+    Every population that reaches a wall is sent back, and the floor's
+    momentum term, ``6 w_i rho e_ix u_road``, sums to zero over the
+    directions it is added to (their ``e_x`` cancel in pairs), so the moving
+    floor adds no mass of its own.  Like the slip and no-slip walls here
+    (on-node, after streaming), it holds total mass exactly only while the
+    density along the wall is uniform; where it varies, mass drifts by
+    about 1e-4 of the total over a few hundred steps.
+    """
+    up = lattice.y_plus
+    dn = lattice.y_minus
+    opp = lattice.OPP.astype(np.intp)
+    mir = lattice.Y_MIR.astype(np.intp)
+    w, ex = lattice.W, lattice.ex
+
+    rho_bottom = np.maximum(np.sum(f[:, :, 0, :], axis=0), 1e-12)
+    f[up, :, 0, :] = (
+        f[opp[up], :, 0, :]
+        + 6.0 * (w[up] * ex[up])[:, None, None] * rho_bottom * float(u_road)
+    )
+    f[dn, :, -1, :] = f[mir[dn], :, -1, :]
+
+
 # ---------------------------------------------------------------------------
 # Obstacle: mid-link bounce-back
 # ---------------------------------------------------------------------------
@@ -505,7 +545,8 @@ def build_surface_links_3d(
 
     A surface link (i, z, y, x) satisfies:
       - cell (z, y, x) is fluid
-      - neighbour (z+ez[i], y+ey[i], x+ex[i]) is solid
+      - neighbour (z+ez[i], y+ey[i], x+ex[i]) is solid, and inside the
+        domain in y (beyond the floor or ceiling is the wall)
 
     Parameters
     ----------
@@ -532,7 +573,16 @@ def build_surface_links_3d(
         zn = np.clip(z_line + ez_, 0, Nz - 1)
         yn = np.clip(y_line + ey_, 0, Ny - 1)
         xn = np.clip(x_line + ex_, 0, Nx - 1)
-        mask = fluid & solid[zn[:, None, None], yn[None, :, None], xn[None, None, :]]
+        # ... except across the floor and ceiling, where the neighbour is the
+        # wall, not a cell: clamping would link a floor cell beside a body
+        # standing on the floor (a tyre on the rolling road) to that body
+        # through the floor.  The wall BC rewrites that population anyway,
+        # so such a link changes no flow, only the force: it adds the
+        # floor's own reflection to the body's, one diagonal at a time, all
+        # pointing down.
+        inside_y = (y_line + ey_ >= 0) & (y_line + ey_ <= Ny - 1)
+        mask = (fluid & inside_y[None, :, None]
+                & solid[zn[:, None, None], yn[None, :, None], xn[None, None, :]])
         zs, ys, xs = np.nonzero(mask)
         if zs.size:
             per_dir.append(

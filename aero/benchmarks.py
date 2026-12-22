@@ -468,8 +468,8 @@ def validate_bc_config(
                 "vortex shedding may not trigger; try inlet_perturbation ≥ 0.02 or noslip walls."
             )
     else:
-        if wall_bc not in {"slip", "noslip", "moving"}:
-            warnings.append(f"Unknown wall_bc '{wall_bc}' — use slip, noslip, or moving.")
+        if wall_bc not in {"slip", "noslip", "moving", "road"}:
+            warnings.append(f"Unknown wall_bc '{wall_bc}' — use slip, noslip, moving, or road.")
         if re > onset and inlet_perturbation <= 0 and wall_bc == "slip":
             warnings.append(
                 f"Re > {onset:g} with slip walls and no inlet perturbation — "
@@ -814,6 +814,12 @@ def _blockage_component(mode: str, shape: str, params: Dict[str, Any],
     message = (f"The body blocks {area}. The walls raise Cd by about {K * 100:.0f}% ± {dK * 100:.0f}% "
                f"here ({corr['basis']}). The results correct for it (Cd free air); a blockage study "
                "measures it for this body instead.")
+    if str(params.get("wall_bc", "")).lower() == "road" and mode == "3d":
+        # the model is for a body clear of every wall; a car on the road stands on one
+        status = "pass" if K < BLOCKAGE_PASS else "warn" if K < BLOCKAGE_WARN else "fail"
+        message = (f"The body blocks {area}. On the rolling road nothing corrects for the walls: "
+                   f"a body clear of them would read about {K * 100:.0f}% high here, as a guide only. "
+                   "A blockage study measures it for this body.")
     return {"status": status, "value": {"b": bl["b"], "area_ratio": bl["area_ratio"], "K": K, "dK": dK,
                                         "law": bl["law"]},
             "message": message}
@@ -910,12 +916,30 @@ def mean_uncertainty(x: Any, n_batches: int = 10) -> Dict[str, Any]:
     n = int(x.size)
     if n == 0:
         return {"n": 0, "mean": None, "sigma": None, "sem95": None, "n_eff": 0.0,
-                "tau_int": None, "drift": None, "drift_sigma": None, "stationary": None}
+                "tau_int": None, "paired": False, "drift": None, "drift_sigma": None, "stationary": None}
     mean = float(x.mean())
     sigma = float(x.std(ddof=1)) if n > 1 else 0.0
+    # A step-to-step flip (each sample on the other side of the mean from
+    # the last, as the momentum-exchange drag on a staircase body can be)
+    # makes the autocorrelation negative at lag 1.  The sum below then stops
+    # at lag 1 and calls every sample independent, hiding the slow part of
+    # the signal: a car's drag read 2,500 independent samples where there
+    # were about 60.  Means of neighbouring pairs remove the flip and keep
+    # the mean, so the uncertainty is taken on them; ``n_eff`` then counts
+    # independent pairs.
+    paired = False
+    if n >= 16:
+        d = x - mean
+        den = float(np.dot(d, d))
+        if den > 0.0 and float(np.dot(d[:-1], d[1:])) / den < 0.0:
+            x = x[: n - n % 2].reshape(-1, 2).mean(axis=1)
+            paired = True
+    m = int(x.size)
+    s = float(x.std(ddof=1)) if m > 1 else 0.0
     tau = integrated_autocorr_time(x)
-    n_eff = max(n / (2.0 * tau), 1.0)
-    sem_acf = sigma / np.sqrt(n_eff)
+    n_eff = max(m / (2.0 * tau), 1.0)
+    sem_acf = s / np.sqrt(n_eff)
+    n_all, n = n, m
 
     sem_batch = 0.0
     b = min(n_batches, n // 2)
@@ -938,7 +962,9 @@ def mean_uncertainty(x: Any, n_batches: int = 10) -> Dict[str, Any]:
         drift = float(h2.mean() - h1.mean())
         drift_sigma = float(np.hypot(s1, s2))
         stationary = bool(abs(drift) <= 2.0 * drift_sigma + 1e-12 * max(abs(mean), 1.0))
-    return {"n": n, "mean": mean, "sigma": sigma, "tau_int": float(tau), "n_eff": float(n_eff),
+    return {"n": n_all, "mean": mean, "sigma": sigma,
+            "tau_int": float(2.0 * tau if paired else tau),     # in samples either way
+            "n_eff": float(n_eff), "paired": paired,
             "sem": float(sem), "sem95": sem95, "drift": drift, "drift_sigma": drift_sigma,
             "stationary": stationary}
 

@@ -179,7 +179,9 @@ class MeshMask(Geometry3D):
 
     The mesh is auto-oriented (PCA → stream/span/thin), scaled to fit the
     tunnel cross-section, and placed with its bounding-box centre at
-    (cx_frac·Nx, cy_frac·Ny, cz_frac·Nz).
+    (cx_frac·Nx, cy_frac·Ny, cz_frac·Nz) -- or, with ``on_ground``, standing
+    on the floor at (cx_frac·Nx, cz_frac·Nz), its lowest point at y = 0, as a
+    car stands on a rolling road.
 
     Parameters
     ----------
@@ -189,6 +191,8 @@ class MeshMask(Geometry3D):
     mesh_orient : "auto" (PCA align to tunnel) or "none"
     scale     : optional manual scale multiplier applied after auto-fit
     triangles : the mesh itself, (T, 3, 3), instead of a file -- an upload
+    on_ground : stand it on the floor rather than centre it at cy_frac (see
+                stl_prep.scale_and_place_mesh)
     """
 
     def __init__(
@@ -204,6 +208,7 @@ class MeshMask(Geometry3D):
         mesh_rot_y: float = 0.0,
         mesh_rot_z: float = 0.0,
         triangles: Optional[np.ndarray] = None,
+        on_ground: bool = False,
     ):
         if (path is None) == (triangles is None):
             raise ValueError("MeshMask needs exactly one of path and triangles")
@@ -217,6 +222,7 @@ class MeshMask(Geometry3D):
         self.mesh_rot_y = float(mesh_rot_y)
         self.mesh_rot_z = float(mesh_rot_z)
         self.manual_scale = float(scale) if scale is not None else None
+        self.on_ground = bool(on_ground)
         self._triangles = (load_stl_triangles(path) if triangles is None
                            else np.asarray(triangles, dtype=np.float64).reshape(-1, 3, 3))
         self._reference_length: Optional[float] = None
@@ -238,6 +244,7 @@ class MeshMask(Geometry3D):
             self.mesh_rot_x,
             self.mesh_rot_y,
             self.mesh_rot_z,
+            self.on_ground,
         )
 
     def mark_solid(self, Nz: int, Ny: int, Nx: int) -> np.ndarray:
@@ -246,6 +253,9 @@ class MeshMask(Geometry3D):
         return voxelize_mesh(tris, Nz, Ny, Nx)
 
     def center(self, Nz: int, Ny: int, Nx: int) -> Tuple[float, float, float]:
+        if self.on_ground:
+            tris, _ = self._transform_to_grid(Nz, Ny, Nx)
+            return self.cx_frac * Nx, 0.5 * float(tris[:, :, 1].max()), self.cz_frac * Nz
         return self.cx_frac * Nx, self.cy_frac * Ny, self.cz_frac * Nz
 
     def reference_length(self) -> float:

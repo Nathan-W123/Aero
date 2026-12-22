@@ -216,9 +216,16 @@ python3 webui.py          # then open http://localhost:8017
   resolution, coupled to the tunnel grid; the body is voxelized again there
   and the forces come from it.  It costs what the box's cells do: a step
   takes about 5-7× as long as a plain one in a crowded tunnel, against
-  20-30× for refining the whole tunnel.  On the default sphere it brings Cd
-  from 6.4% above the whole-tunnel-refined value to 0.3%.  The view outlines
-  the block in blue.
+  20-40× for refining the whole tunnel (it depends on the machine; a 4-core
+  rerun of `tools/validate_refinement.py` measured 5.3× against 39×).  On
+  the default sphere it brings Cd from 6.4% above the whole-tunnel-refined
+  value to 0.3%.  The view outlines the block in blue.
+- **Wall → rolling road** (3D) is the belt of a car wind tunnel: the floor
+  moves with the air, so no boundary layer grows on it, under a slip
+  ceiling, and an uploaded mesh stands on the floor (its lowest point on
+  it, the tyres' contact cells solid).  Results add **Downforce −Cl** (Cl
+  is the vertical force, positive up) and give no Cd free air: the blockage
+  correction models a body clear of the walls.  The wheels do not turn.
 - Export the view as PNG, the history as CSV, the results as JSON.
 
 ## Research notes

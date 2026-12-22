@@ -14,8 +14,9 @@ What it buys: the cells that decide the drag -- the boundary layer, the
 separation, the near wake -- at twice the resolution, for a fraction of
 refining everything.  Refining the whole tunnel twice over takes 16x the
 cell updates (8x the cells, 2x the steps) and, the arrays being larger,
-20-30x the time; a box a few diameters long costs what its cells do, about
-5-7x in a crowded tunnel and much less in a roomy one.
+20-40x the time, depending on the machine (39x on a 4-core rerun of
+tools/validate_refinement.py); a box a few diameters long costs what its
+cells do, about 5-7x in a crowded tunnel and much less in a roomy one.
 
 Coupling
 --------
@@ -54,9 +55,12 @@ the second half), against the same tunnel refined everywhere:
     grid                                         Cd       vs. all-fine
     ==========================================  =======  =============
     tunnel grid alone, 14 cells across           1.3645   +6.4%
-    refined near the body, 28 across in the box  1.2860   +0.3%
+    refined near the body, 28 across in the box  1.2858   +0.3%
     whole tunnel refined, 28 across (192x96x96)  1.2820
     ==========================================  =======  =============
+
+``python3 tools/validate_refinement.py`` reruns all three (about 20 minutes
+on four cores).
 
 The box is 43 x 29 x 29 tunnel cells, so a step updates the tunnel's cells
 and, twice, the box's eight-fold ones: 3.9x the plain grid's cell updates,

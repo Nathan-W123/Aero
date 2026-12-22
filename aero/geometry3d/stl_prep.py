@@ -67,8 +67,19 @@ def scale_and_place_mesh(
     cz_frac: float,
     fit_frac: float,
     manual_scale: float | None = None,
+    on_ground: bool = False,
 ) -> tuple[np.ndarray, float]:
-    """Scale to cross-stream fit and translate centre to tunnel placement."""
+    """
+    Scale to cross-stream fit and translate centre to tunnel placement.
+
+    ``on_ground`` stands the mesh on the floor instead of centring it at
+    ``cy_frac``: its lowest point goes to y = 0, the floor's face.  Grid
+    cell j spans [j, j + 1] here and is solid when its centre, j + 1/2, is
+    inside the mesh, so the bottom row of cells is solid wherever the body
+    comes within half a cell of the floor -- under a tyre, its contact
+    patch -- and no fluid is left between them.  x and z are placed as
+    without it.
+    """
     mins = triangles.reshape(-1, 3).min(axis=0)
     maxs = triangles.reshape(-1, 3).max(axis=0)
     extent = np.maximum(maxs - mins, 1e-6)
@@ -84,7 +95,10 @@ def scale_and_place_mesh(
 
     tris = triangles * scale
     tris[:, :, 0] += cx
-    tris[:, :, 1] += cy
+    if on_ground:
+        tris[:, :, 1] -= tris[:, :, 1].min()
+    else:
+        tris[:, :, 1] += cy
     tris[:, :, 2] += cz
 
     ref_L = max(float(extent[1]), float(extent[2])) * scale
@@ -106,8 +120,12 @@ def prepare_mesh_triangles(
     mesh_rot_x: float = 0.0,
     mesh_rot_y: float = 0.0,
     mesh_rot_z: float = 0.0,
+    on_ground: bool = False,
 ) -> tuple[np.ndarray, float]:
-    """Orient (optional), rotate, scale, and place triangles on the LBM grid."""
+    """
+    Orient (optional), rotate, scale, and place triangles on the LBM grid;
+    ``on_ground`` stands it on the floor (see :func:`scale_and_place_mesh`).
+    """
     tris = triangles
     if mesh_orient == "auto":
         tris = orient_mesh_for_tunnel(tris)
@@ -118,7 +136,7 @@ def prepare_mesh_triangles(
         tris = (verts - verts.mean(axis=0)).reshape(-1, 3, 3)
     tris = apply_mesh_rotation(tris, mesh_rot_x, mesh_rot_y, mesh_rot_z)
     return scale_and_place_mesh(
-        tris, Nz, Ny, Nx, cx_frac, cy_frac, cz_frac, fit_frac, manual_scale
+        tris, Nz, Ny, Nx, cx_frac, cy_frac, cz_frac, fit_frac, manual_scale, on_ground
     )
 
 

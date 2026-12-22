@@ -22,6 +22,9 @@ outlet_bc : "convective"    — advective non-reflecting outflow (default)
             "zerogradient"  — copy from x=Nx-2
 wall_bc   : "slip"          — specular reflection in y (default)
             "noslip"        — full bounce-back in y
+            "moving"        — bounce-back with wall_velocity_top/_bottom in x
+            "road"          — rolling road: the floor (y=0) moves at u0 in x,
+                              the ceiling (y=Ny-1) is slip
 
 Backend
 -------
@@ -48,6 +51,7 @@ from .boundary3d import (
     apply_slip_walls_3d,
     apply_noslip_walls_3d,
     apply_moving_walls_3d,
+    apply_rolling_road_3d,
     build_surface_links_3d,
     apply_bounce_back_3d,
     apply_bounce_back_bouzidi_3d,
@@ -79,6 +83,36 @@ from .forcing import (
     boussinesq_acceleration, dummy_force_field, resolve_force_mode,
     uniform_acceleration,
 )
+
+
+def _wall_contact_cells(solid: np.ndarray, lattice: Lattice3D) -> Optional[dict]:
+    """
+    The body's cells on the floor (y=0) and the ceiling (y=Ny-1), as the
+    wall-contact correction needs them (see Solver3D._add_wall_contact_load):
+    their signed count (+1 on the floor, -1 on the ceiling), the signed sum
+    of their (x, y, z) positions, the signed count per z, and ``lift``, the
+    force a unit density at rest pushes through the links a floor cell lacks.
+    None when no body cell touches either wall, which is every body that
+    stands clear of them.
+    """
+    solid = np.asarray(solid, dtype=bool)
+    ny = solid.shape[1]
+    sign = np.zeros(solid.shape, dtype=np.int64)
+    sign[:, 0, :] = solid[:, 0, :]
+    if ny > 1:
+        sign[:, -1, :] -= solid[:, -1, :]
+    if not sign.any():
+        return None
+    z, y, x = np.nonzero(sign)
+    s = sign[z, y, x]
+    up = lattice.y_plus
+    return {
+        "count": float(s.sum()),
+        "position": np.array([np.dot(s, x), np.dot(s, y), np.dot(s, z)], dtype=np.float64),
+        "profile": np.bincount(z, weights=s, minlength=solid.shape[0]).astype(np.float64),
+        # 2 sum_{ey>0} w_i e_i: (0, 1/3, 0) on D3Q19 and D3Q27 alike
+        "lift": 2.0 * (lattice.W[up][:, None] * lattice.E[up]).sum(axis=0).astype(np.float64),
+    }
 
 
 class Solver3D:
@@ -149,7 +183,10 @@ class Solver3D:
                       (pi r^2 for a sphere) to match published coefficients
                       exactly.
         rho0        : float       — reference density
-        wall_bc     : "slip" | "noslip"
+        wall_bc     : "slip" | "noslip" | "moving" | "road".  "road" is a
+                      rolling road: a no-slip floor moving with the free
+                      stream (u0 in +x), so no boundary layer grows on it,
+                      under a slip ceiling -- the ground for a car.
         inlet_bc    : "velocity"  (only option in Phase 4)
         outlet_bc   : "convective" | "zerogradient"
         backend     : "auto" | "numpy" | "numba"
@@ -381,6 +418,11 @@ class Solver3D:
         self._ref_center_z = float(np.mean(solid_z)) if solid_z.size else 0.5 * (Nz - 1)
         self._ref_center_y = float(np.mean(solid_y)) if solid_y.size else 0.5 * (Ny - 1)
         self._ref_center_x = float(np.mean(solid_x)) if solid_x.size else 0.5 * (Nx - 1)
+        # the body's cells on the floor and ceiling (a car on the road),
+        # whose covered faces the forces add back in _add_wall_contact_load
+        self._wall_contact = _wall_contact_cells(np.asarray(solid, dtype=bool), self.lattice)
+        if self._wall_contact is not None:
+            self._inlet_fluid = ~np.asarray(solid, dtype=bool)[:, :, min(1, Nx - 1)]
 
     def _update_synthetic_inflow(self) -> tuple[np.ndarray, np.ndarray]:
         if not self.synthetic_inflow:
@@ -753,6 +795,8 @@ class Solver3D:
                 u_bottom=self.wall_velocity_bottom,
                 lattice=self.lattice,
             )
+        elif self.wall_bc == "road":
+            apply_rolling_road_3d(f_post, self.u0, lattice=self.lattice)
 
         # Thermal step (CPU only; g stays on numpy even with CuPy f)
         # Buoyancy is no longer added here: it joins the acceleration field
@@ -797,6 +841,8 @@ class Solver3D:
         )
         if self.ibm_enabled:
             diag = self._ibm_diagnostics()
+        elif self._wall_contact is not None:
+            self._add_wall_contact_load(diag, f_post_cpu)
         Cd, Cly, Clz = forces_to_coefficients_3d(
             diag["fx"], diag["fy"], diag["fz"], self.rho0, self.u0, self.ref_area
         )
@@ -815,6 +861,46 @@ class Solver3D:
         self._last_cmz = cmz
         self._last_spanwise_profile = diag["profile"]
         return Cd, Cly, Clz
+
+    def _add_wall_contact_load(self, diag: dict, f_post: np.ndarray) -> None:
+        """
+        Add the free stream's pressure on the faces the floor and ceiling cover.
+
+        Momentum exchange sums the absolute pressure, ``rho c_s^2``, over the
+        links.  Round a closed body that constant cancels exactly.  A body
+        standing on the floor -- a car on the rolling road -- has faces the
+        floor covers, and the links into them do not exist, so the absolute
+        pressure on its top pushes it into the floor with nothing to balance
+        it: ``p A_contact``, which is no aerodynamic force at all.  An 8x12
+        cell block standing on the road read Cl_y = -568 for it.  A tunnel's
+        balance is zeroed wind-off for the same reason.
+
+        Each floor cell lacks the links of every direction with ``e_y > 0``,
+        which at rest carry ``2 w_i rho e_i``; added back at the free
+        stream's static density, the force is the one against ``p_inf``,
+        exactly as on a body clear of the walls (the moment's arm is the
+        cell's position: the missing links' ``e_i x e_i`` vanish).  ``p_inf``
+        is what an upstream tapping reads: the mean density over the fluid
+        of the plane x = 1.
+        """
+        wc = self._wall_contact
+        rho_plane = f_post[:, :, :, min(1, self.Nx - 1)].sum(axis=0)
+        fluid = self._inlet_fluid
+        rho_inf = float(rho_plane[fluid].mean()) if fluid.any() else float(self.rho0)
+        lift = rho_inf * wc["lift"]
+        force = wc["count"] * lift
+        arm = wc["position"] - wc["count"] * np.array(
+            [self._ref_center_x, self._ref_center_y, self._ref_center_z])
+        moment = np.cross(arm, lift)
+        for k, a in enumerate("xyz"):
+            diag["f" + a] += float(force[k])
+            diag["f" + a + "_p"] += float(force[k])       # a pressure, all of it
+            diag["m" + a] += float(moment[k])
+        prof = diag.get("profile")
+        if prof is not None:
+            for k, a in enumerate("xyz"):
+                if lift[k] != 0.0:
+                    prof["f" + a] = (np.asarray(prof["f" + a]) + wc["profile"] * lift[k]).tolist()
 
     # ------------------------------------------------------------------
 

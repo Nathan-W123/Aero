@@ -335,8 +335,8 @@ figure .empty{color:var(--faint)}
             <label for="study_levels">Levels</label><div class="pv"><select id="study_levels"><option value="coarser">this grid + 2 coarser</option><option value="finer">coarser, this, finer</option></select></div></div>
         </details>
         <details open><summary>Boundaries</summary>
-          <div class="prow" data-desc="The tunnel's side walls. slip: frictionless, so no boundary layers grow on them; noslip: solid walls with boundary layers.">
-            <label for="wall_bc">Wall</label><div class="pv"><select id="wall_bc"></select></div></div>
+          <div class="prow" data-desc="The tunnel's floor and ceiling (z is periodic). slip: frictionless, so no boundary layers grow on them; noslip: solid walls with boundary layers; rolling road (3D): the floor moves with the air, as the belt under a car in a wind tunnel does, under a slip ceiling, and an uploaded mesh stands on the moving floor. A road run reports the downforce, −C_l, and no free-air drag: the blockage correction models a body clear of the walls.">
+            <label for="wall_bc">Wall</label><div class="pv"><select id="wall_bc" onchange="previewSoon()"></select></div></div>
           <div class="prow" data-desc="How flow leaves the tunnel. convective carries vortices out with little reflection; zerogradient copies the last interior column.">
             <label for="outlet_bc">Outlet</label><div class="pv"><select id="outlet_bc"></select></div></div>
         </details>
@@ -512,7 +512,7 @@ window.addEventListener("drop", e => {
   const files = [...e.dataTransfer.files], f = files.find(x => /\.stl$/i.test(x.name)) || files[0];
   if(f) uploadStl(f);
 });
-function fill(sel, items){ sel.innerHTML = items.map(v=>`<option value="${v}">${v}</option>`).join(""); }
+function fill(sel, items, labels){ sel.innerHTML = items.map(v=>`<option value="${v}">${(labels && labels[v]) || v}</option>`).join(""); }
 function inputs(host, defs){
   host.innerHTML = defs.map(([id,lab,val]) =>
     `<div class="prow" data-desc="${esc(DESC[id] || "")}"><label for="${id}">${lab}</label>`
@@ -566,7 +566,7 @@ function attach(id){
 async function boot(){
   schema = await (await fetch("/api/schema")).json();
   fill($("#collision"), schema.collisions); fill($("#backend"), schema.backends);
-  fill($("#lattice"), schema.lattices);     fill($("#wall_bc"), schema.wall_bcs);
+  fill($("#lattice"), schema.lattices);     fill($("#wall_bc"), schema.wall_bcs, {road: "rolling road"});
   fill($("#outlet_bc"), schema.outlet_bcs);
   syncShape();
   $("#mode").addEventListener("change", syncShape);
@@ -718,8 +718,10 @@ async function tick(){
 }
 
 // The coefficients block keeps its rows at all times -- "—" until there are
-// values, the header saying why -- so the strip does not change shape.
+// values, the header saying why -- so the strip does not change shape.  On
+// the rolling road the downforce takes the free-air row, which does not apply.
 function renderStats(c, note, fa){
+  const road = c ? c.downforce !== undefined : $("#mode").value === "3d" && $("#wall_bc").value === "road";
   const f4 = v => (v === null || v === undefined) ? "—" : v.toFixed(4);
   const pm = (v, e) => c ? `${f4(v)}<small>± ${f4(e)}</small>` : "—";
   const pct = v => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(0)}%`;
@@ -729,9 +731,13 @@ function renderStats(c, note, fa){
     + row("C<sub>d</sub>", pm(c && c.cd, c && c.cd_sem95), c &&
           `± is the 95% statistical uncertainty of the mean, from ${c.cd_n_eff ?? "?"} effective independent samples. It does not include systematic errors such as blockage or resolution — see the checks.`)
     + row("C<sub>d</sub> fluctuation σ", c ? f4(c.cd_std) : "—", c && "Standard deviation of the per-step drag signal: how much it fluctuates, not how uncertain the mean is.")
-    + row("C<sub>l</sub>", pm(c && c.cl, c && c.cl_sem95))
-    + row("C<sub>d</sub> free air", c && fa ? `${f4(fa.cd)}<small>± ${f4(fa.uncertainty)}</small>` : "—", c && fa &&
-          `The drag with the tunnel's blockage taken out: Cd / (1 + K), where the walls raise it by K = ${pct(fa.K)} ± ${(fa.dK * 100).toFixed(0)}% here (${fa.basis}). The ± combines that with the statistical uncertainty. A Blockage study measures it instead.`);
+    + row("C<sub>l</sub>", pm(c && c.cl, c && c.cl_sem95), road &&
+          "From the vertical force, positive up (toward the ceiling): a car pressed onto the road has a negative C_l.")
+    + (road
+      ? row("Downforce −C<sub>l</sub>", pm(c && c.downforce, c && c.downforce_sem95),
+            "The force pressing the body onto the road, over ½ρU∞²A with A its frontal area, as C_d is. There is no free-air value on the road: the blockage correction models a body clear of the walls (see the blockage check).")
+      : row("C<sub>d</sub> free air", c && fa ? `${f4(fa.cd)}<small>± ${f4(fa.uncertainty)}</small>` : "—", c && fa &&
+          `The drag with the tunnel's blockage taken out: Cd / (1 + K), where the walls raise it by K = ${pct(fa.K)} ± ${(fa.dK * 100).toFixed(0)}% here (${fa.basis}). The ± combines that with the statistical uncertainty. A Blockage study measures it instead.`));
 }
 renderStats(null, "no run yet");
 
@@ -1560,7 +1566,7 @@ const tunnel = (() => {
   function request(){ if(!queued){ queued = true; requestAnimationFrame(draw); } }
   // every 30 animated frames: below ~30 fps render smaller, above ~50 fps larger
   function pace(){
-    if(++perf.frames < 30) return;
+    if(perf.pinned || ++perf.frames < 30) return;
     const ms = (performance.now() - perf.since) / perf.frames, top = Math.min(window.devicePixelRatio || 1, 1.5);
     const next = ms > 34 ? Math.max(0.4, perf.scale * 0.8) : ms < 20 ? Math.min(top, perf.scale * 1.12) : perf.scale;
     perf.frames = 0; perf.since = performance.now();
@@ -1603,7 +1609,9 @@ const tunnel = (() => {
       const o = [sx * c[0], sy * c[1], sz * c[2]], zc = dot(o, fwd);
       fit = Math.max(fit, Math.abs(dot(o, right)) / (tanHalf * aspect * 0.9) - zc, Math.abs(dot(o, up)) / (tanHalf * 0.84) - zc);
     }
-    const dist = fit / view.zoom, eye = c.map((v, i) => v + dist * dir[i]);
+    // the camera looks at the box's centre, or at view.target (fractions of the box)
+    const aim = view.target ? box.map((v, i) => v * view.target[i]) : c;
+    const dist = fit / view.zoom, eye = aim.map((v, i) => v + dist * dir[i]);
     const q = QTY[qty], flat = full[0] <= 1;
     gl.uniform3f(R.uEye, ...eye); gl.uniform3f(R.uFwd, ...fwd); gl.uniform3f(R.uRight, ...right); gl.uniform3f(R.uUp, ...up);
     gl.uniform3f(R.uBox, ...box); gl.uniform3f(R.uCell, 1 / full[2], 1 / full[1], 1 / Math.max(full[0], 1));
@@ -1826,8 +1834,12 @@ const tunnel = (() => {
     for(const b of document.querySelectorAll("#animBtn, #restartBtn, [data-view], #zoomInBtn, #zoomOutBtn, #resetBtn")) b.disabled = true;
   }
   legend(); syncReplay();
+  // For scripted captures: read or set the camera ({yaw, pitch, zoom, target}),
+  // and pin the render scale so the picture does not soften on a slow machine.
+  function camera(v){ if(v){ Object.assign(view, v); request(); } return {...view}; }
+  function renderScale(s){ perf.pinned = true; perf.scale = s; resize(); request(); }
   return {setGeometry, setField, reset, setQuantity, snapshot, addFrames, runDone, showPreview,
-          quantity: () => qty, replayLast: () => replay.last};
+          camera, renderScale, quantity: () => qty, replayLast: () => replay.last};
 })();
 
 boot();

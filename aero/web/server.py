@@ -69,7 +69,9 @@ LATTICES_3D = sorted(LATTICES)
 BACKENDS = ["auto", "numpy", "numba"]
 SHAPES_2D = ["cylinder", "rectangle"]
 SHAPES_3D = ["sphere", "box", "cylinder", "mesh"]
-WALL_BCS = ["slip", "noslip"]
+#: "road" is the rolling road (3D only): a floor moving with the free stream,
+#: a slip ceiling, and an uploaded mesh standing on the floor.
+WALL_BCS = ["slip", "noslip", "road"]
 OUTLET_BCS = ["convective", "zerogradient"]
 
 
@@ -267,6 +269,11 @@ def _mesh_info(mesh_id: str) -> Optional[Dict[str, Any]]:
     return None if m is None else {k: v for k, v in m.items() if k != "tris"}
 
 
+def _road(p: Dict[str, Any]) -> bool:
+    """A case on the rolling road: the floor moves with the air and a mesh stands on it."""
+    return p.get("mode", "2d") == "3d" and p.get("wall_bc") == "road"
+
+
 def _case(p: Dict[str, Any]) -> Dict[str, Any]:
     """
     Parse and check a case's parameters, allocating nothing.
@@ -299,6 +306,8 @@ def _case(p: Dict[str, Any]) -> Dict[str, Any]:
             D, label, make = 2.0 * r, f"cylinder r={r:g}", (lambda: Cylinder(radius=r))
         if D >= ny:
             raise ValueError("The body is taller than the domain.")
+        if p.get("wall_bc") == "road":
+            raise ValueError("The rolling road is 3D only: in 2D choose slip or noslip walls.")
         grid = (ny, nx)
     else:
         from ..geometry3d.box import Box
@@ -320,6 +329,8 @@ def _case(p: Dict[str, Any]) -> Dict[str, Any]:
             D, label, make = 2.0 * r, f"sphere r={r:g}", (lambda: Sphere(radius=r))
         if D >= ny or (shape in ("sphere", "mesh") and D >= nz):
             raise ValueError("The body is larger than the tunnel's cross-section.")
+        if _road(p):
+            label += " · rolling road"
         grid = (nz, ny, nx)
 
     nu = u0 * D / re
@@ -335,7 +346,9 @@ def _mesh_case(p: Dict[str, Any], ny: int, nz: int):
     """
     An uploaded STL as the body: oriented (principal axes, or as in the file),
     rotated, then scaled so its largest cross-stream extent is ``mesh_size``
-    cells -- the reference length, as a sphere's diameter is.
+    cells -- the reference length, as a sphere's diameter is.  On the rolling
+    road it stands on the floor (MeshMask's on_ground); otherwise it is
+    centred in the tunnel.
     """
     from ..geometry3d.mesh_mask import MeshMask
 
@@ -350,10 +363,11 @@ def _mesh_case(p: Dict[str, Any], ny: int, nz: int):
     orient = orient if orient in ("auto", "none") else "auto"
     rot = [_f(p, f"mesh_rot_{a}", 0.0) for a in "xyz"]
     fit = size / max(min(ny, nz), 1)
+    on_ground = _road(p)
 
     def make():
         return MeshMask(triangles=mesh["tris"], fit_frac=fit, mesh_orient=orient,
-                        mesh_rot_x=rot[0], mesh_rot_y=rot[1], mesh_rot_z=rot[2])
+                        mesh_rot_x=rot[0], mesh_rot_y=rot[1], mesh_rot_z=rot[2], on_ground=on_ground)
     return size, f"mesh {mesh['name']}", make
 
 
@@ -363,7 +377,8 @@ _SOLIDS: Dict[str, np.ndarray] = {}
 _SOLIDS_KEPT = 4
 _SOLIDS_LOCK = threading.Lock()
 _GEOMETRY_KEYS = ("mode", "shape", "radius", "width", "height", "depth", "length", "nx", "ny", "nz",
-                  "mesh_id", "mesh_size", "mesh_orient", "mesh_rot_x", "mesh_rot_y", "mesh_rot_z")
+                  "mesh_id", "mesh_size", "mesh_orient", "mesh_rot_x", "mesh_rot_y", "mesh_rot_z",
+                  "wall_bc")        # the road stands a mesh on the floor
 
 
 def _solid_for(p: Dict[str, Any], case: Dict[str, Any]) -> np.ndarray:
@@ -407,9 +422,9 @@ def _build_solver(p: Dict[str, Any]):
                          "or check that the STL is a closed surface.")
     kw = dict(omega=omega, D=D, lattice=p.get("lattice", "d3q19"), ref_area=geom.reference_area(), **common)
     if _on(p, "refine"):
-        from ..lbm.refine3d import RefinedSolver3D, fine_body_mask, refinement_box
+        from ..lbm.refine3d import RefinedSolver3D, fine_body_mask
 
-        box = refinement_box(solid, D)
+        box = _refinement_box(p, solid, D)
         fine = fine_body_mask(geom, (nz, ny, nx), box)
         return (RefinedSolver3D(nz, ny, nx, solid, box, fine, **kw),
                 case["label"] + " · refined ×2 near the body")
@@ -480,15 +495,55 @@ def _blockage_check(p: Dict[str, Any], mode: str, shape: str,
             "short": _short_label("blockage", comp["value"], mode, shape, _f(p, "re", 100.0))}
 
 
+def _road_blockage_check(p: Dict[str, Any], mode: str, shape: str,
+                         solid: Optional[np.ndarray] = None) -> Dict[str, Any]:
+    """
+    The budget's blockage line on the rolling road.  The free-air correction
+    models a body far from every wall in a tunnel of mirror walls, where it
+    was measured; a car on the road stands on a moving one, so nothing
+    corrects the walls' effect here.  It is graded as the correction's
+    uncertainty is off the road, on what a cube clear of the walls blocking
+    as much would read high: a guide to the size of the effect, not a
+    correction.
+    """
+    from ..benchmarks import BLOCKAGE_PASS, BLOCKAGE_WARN
+    from ..blockage import blockage_correction, blockage_of_case
+
+    bl = blockage_of_case(mode, shape, p, solid)
+    why = ("The free-air correction (Cd free air) models a body far from every wall in a tunnel of "
+           "mirror walls, where it was measured on spheres and cubes; on the rolling road the floor is "
+           "a moving wall and a car stands on it, so the correction is not applied and the results give "
+           "no free-air value. The drag and downforce are this tunnel's, its ceiling and the copies of "
+           "the body beside it (z is periodic) included; a blockage study measures the walls' effect "
+           "for this body, on the road.")
+    if bl is None:
+        return {"status": "warn", "short": "blockage · not corrected on the road", "message": why}
+    try:
+        k = blockage_correction(bl["law"], _f(p, "re", 100.0), bl["b"], "box")["K"]
+    except ValueError:
+        k = None
+    status = ("warn" if k is None else "pass" if k < BLOCKAGE_PASS
+              else "warn" if k < BLOCKAGE_WARN else "fail")
+    scale = ("" if k is None else
+             f" For scale only: a cube clear of the walls that blocked as much would read about "
+             f"{k * 100:.0f}% high here.")
+    return {"status": status,
+            "short": f"blockage {bl['area_ratio'] * 100:.1f}% by area · not corrected on the road",
+            "message": f"The body blocks {bl['area_ratio'] * 100:.1f}% of the tunnel's cross-section by "
+                       f"frontal area. " + why + scale}
+
+
 def _free_air(p: Dict[str, Any], mode: str, solid: Optional[np.ndarray], cd: Optional[float],
               sem95: Optional[float] = None) -> Optional[Dict[str, Any]]:
     """
     Cd corrected to free air with the blockage model, and its uncertainty:
     the correction's own, with the statistical one added in quadrature.
+    None on the rolling road, where the model does not apply (see
+    _road_blockage_check).
     """
     from ..blockage import blockage_correction, blockage_of_case, free_air_cd
 
-    if cd is None:
+    if cd is None or _road(p):
         return None
     shape = p.get("shape", "cylinder" if mode == "2d" else "sphere")
     bl = blockage_of_case(mode, shape, p) if shape != "mesh" else None
@@ -620,16 +675,30 @@ def _mesh_check(p: Dict[str, Any], case: Dict[str, Any]) -> Dict[str, Any]:
 
 
 
+def _refinement_box(p: Dict[str, Any], solid: np.ndarray, D: float):
+    """refine3d.refinement_box, saying why it cannot go round a body standing on the road."""
+    from ..lbm.refine3d import refinement_box
+
+    try:
+        return refinement_box(solid, D)
+    except ValueError:
+        if _road(p) and np.asarray(solid)[:, 0, :].any():
+            raise ValueError("The refined block has to clear every wall by a few cells, and on the "
+                             "rolling road the body stands on the floor: run it unrefined, on a finer "
+                             "grid (a larger Size and tunnel).") from None
+        raise
+
+
 def _refinement_check(p: Dict[str, Any], case: Dict[str, Any], solid: Optional[np.ndarray] = None,
                       solver=None) -> Dict[str, Any]:
     """Where the refined block goes and what it costs -- or why it cannot go anywhere."""
-    from ..lbm.refine3d import refined_cost, refinement_box
+    from ..lbm.refine3d import refined_cost
 
     if solver is not None and hasattr(solver, "box"):
         box = solver.box
     else:
         try:
-            box = refinement_box(_solid_for(p, case) if solid is None else solid, case["D"])
+            box = _refinement_box(p, _solid_for(p, case) if solid is None else solid, case["D"])
         except ValueError as exc:
             return {"status": "fail", "short": "refinement does not fit", "message": str(exc)}
     z0, z1, y0, y1, x0, x1 = box
@@ -674,11 +743,16 @@ def _preflight(p: Dict[str, Any]) -> Dict[str, Any]:
         checks["budget"] = {"status": "warn", "short": "checks unavailable", "message": str(exc)}
     if case is not None and mode == "3d" and _on(p, "refine"):
         checks["refinement"] = _refinement_check(p, case)
+    solid = None
     if case is not None and shape == "mesh":
         checks["mesh"] = _mesh_check(p, case)
         solid = _solid_for(p, case)
         if solid.any():
             checks["blockage"] = _blockage_check(p, mode, shape, solid)
+        else:
+            solid = None
+    if _road(p):
+        checks["blockage"] = _road_blockage_check(p, mode, shape, solid)
     out: Dict[str, Any] = {"uncertainty": checks, "error": error}
     try:
         out["reference"] = _reference(p, mode, None)
@@ -1013,7 +1087,10 @@ def _uncertainty(p: Dict[str, Any], mode: str, solver, window: int,
             continue
         out[name] = {"status": comp["status"], "message": comp.get("message", ""),
                      "short": _short_label(name, comp.get("value"), mode, shape, _f(p, "re", 100.0))}
-    if shape == "mesh" and np.asarray(solver.solid).any():
+    if _road(p):
+        out["blockage"] = _road_blockage_check(
+            p, mode, shape, np.asarray(solver.solid, dtype=bool) if shape == "mesh" else None)
+    elif shape == "mesh" and np.asarray(solver.solid).any():
         out["blockage"] = _blockage_check(p, mode, shape, np.asarray(solver.solid, dtype=bool))
     if hasattr(solver, "box"):
         try:
@@ -1067,6 +1144,10 @@ def _reference(p: Dict[str, Any], mode: str, cd: Optional[float]) -> Optional[Di
     from ..benchmarks import free_air_reference
     from ..blockage import blockage_correction, blockage_of_case
 
+    if _road(p):
+        # the expected drag carries the blockage model's confinement, which
+        # was measured with mirror walls; nothing was measured on the road
+        return None
     shape = p.get("shape", "cylinder" if mode == "2d" else "sphere")
     re = _f(p, "re", 100.0)
     bl = blockage_of_case(mode, shape, p)
@@ -1216,8 +1297,15 @@ def _simulate(job: Job, p: Dict[str, Any], mode: str, solver, *, steps: int,
     return True
 
 
-def _coefficients(solver) -> Tuple[Optional[Dict[str, Any]], int]:
-    """The run's means over the settled tail, and the length of that tail."""
+def _coefficients(solver, road: bool = False) -> Tuple[Optional[Dict[str, Any]], int]:
+    """
+    The run's means over the settled tail, and the length of that tail.
+
+    On the rolling road they carry ``downforce`` too, ``-cl``: in 3D ``cl``
+    is Cl_y, from the vertical force, positive up (toward the ceiling), so
+    a car pressed onto the road has a negative ``cl`` and a positive
+    downforce.
+    """
     cd_hist = np.asarray(getattr(solver, "Cd_history", []), dtype=float)
     cl_hist = np.asarray(_lift_history(solver), dtype=float)
     if not cd_hist.size:
@@ -1226,7 +1314,7 @@ def _coefficients(solver) -> Tuple[Optional[Dict[str, Any]], int]:
     window = n - n // 2                        # second half: first half is start-up
     st = mean_uncertainty(cd_hist[-window:])
     sl = mean_uncertainty(cl_hist[-window:]) if cl_hist.size else {}
-    return {
+    out = {
         "cd": _num(st["mean"]),
         # sigma is the size of the *fluctuation*, not an uncertainty; the
         # page used to print it as "±", which read as an error bar
@@ -1238,7 +1326,11 @@ def _coefficients(solver) -> Tuple[Optional[Dict[str, Any]], int]:
         "cl_std": _num(sl.get("sigma")),
         "cl_sem95": _num(sl.get("sem95")),
         "note": "averaged over the second half of the run",
-    }, window
+    }
+    if road:
+        out["downforce"] = None if out["cl"] is None else _num(-out["cl"])
+        out["downforce_sem95"] = out["cl_sem95"]
+    return out, window
 
 
 def _final_view(job: Job, solver, mode: str, p: Dict[str, Any]) -> None:
@@ -1278,7 +1370,7 @@ def _run_job(job: Job) -> None:
             job.message = "complete"
         job.result["steps_run"] = len(getattr(solver, "Cd_history", []))
 
-        coef, window = _coefficients(solver)
+        coef, window = _coefficients(solver, road=_road(p))
         if coef is not None:
             job.result["coefficients"] = coef
             job.result["free_air"] = _free_air(p, mode, solver.solid, coef["cd"], coef["cd_sem95"])
@@ -1360,13 +1452,16 @@ def _history_of(solver) -> Any:
     return snap
 
 
-def _blockage_study_check(analysis: Dict[str, Any], levels: List[Dict[str, Any]]) -> Dict[str, Any]:
+def _blockage_study_check(analysis: Dict[str, Any], levels: List[Dict[str, Any]],
+                          road: bool = False) -> Dict[str, Any]:
     """The budget's blockage line, measured rather than modelled."""
     cd0, band = analysis.get("extrapolated"), analysis.get("gci")
     if cd0 is None or band is None:
         return {"status": "fail", "short": "blockage study inconclusive", "message": analysis["message"]}
     status = "pass" if band < 0.02 else "warn" if band < 0.06 else "fail"
-    return {"status": status, "short": f"blockage study · free air {cd0:.3f} ± {band * 100:.1f}%",
+    # on the road the wider tunnels keep the body on the floor: the limit is an open road
+    where = "open road" if road else "free air"
+    return {"status": status, "short": f"blockage study · {where} {cd0:.3f} ± {band * 100:.1f}%",
             "message": analysis["message"]}
 
 
@@ -1422,7 +1517,7 @@ def _run_study(job: Job) -> None:
             ok = _simulate(job, q, mode, solver, steps=steps, work_before=done_work, work_unit=unit,
                            level=f"{name} ({what})")
             done_work += work[i]
-            coef, window = _coefficients(solver)
+            coef, window = _coefficients(solver, road=_road(q))
             if coef is not None and ok:
                 levels.append({"factor": _num(STUDY_RATIO ** e, 4), "cells_across": _num(case["D"], 4),
                                "blockage": _num(b, 6), "grid": list(case["grid"]), "steps": steps,
@@ -1466,7 +1561,7 @@ def _run_study(job: Job) -> None:
                     msg += f" (Cd - Cd_free goes as blockage^{analysis['p_observed']:.2f})"
                 analysis["message"] = msg + "."
                 own = next((lv for lv in levels if lv["case"]), None)
-                if own is not None:
+                if own is not None and not _road(p):          # the model is off the road only
                     try:
                         corr = blockage_correction(law, _f(p, "re", 100.0), own["blockage"], shape, p)
                         analysis["model_free_air"] = _num(free_air_cd(own["cd"], corr)[0])
@@ -1484,7 +1579,7 @@ def _run_study(job: Job) -> None:
                 grid_study={"cells": [lv["cells_across"] for lv in levels],
                             "values": [lv["cd"] for lv in levels]} if analysis and kind == "grid" else None)
             if analysis and kind == "blockage":
-                job.result["uncertainty"]["blockage"] = _blockage_study_check(analysis, levels)
+                job.result["uncertainty"]["blockage"] = _blockage_study_check(analysis, levels, road=_road(p))
             best = analysis.get("extrapolated") if analysis and kind == "grid" else None
             job.result["reference"] = _reference(q, mode, best if best is not None else coef["cd"])
         _final_view(job, solver, mode, q_last)
@@ -1635,9 +1730,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": str(exc)}, 400)
             box = None
             if case["mode"] == "3d" and _on(p, "refine") and solid.any():
-                from ..lbm.refine3d import refinement_box
                 try:
-                    box = refinement_box(solid, case["D"])
+                    box = _refinement_box(p, solid, case["D"])
                 except ValueError:
                     pass                          # the checks say why
             return self._send(200, _geometry_payload(solid, box), "application/octet-stream")
