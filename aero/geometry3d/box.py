@@ -55,13 +55,15 @@ class Box(Geometry3D):
 
     def sdf_field(self, Nz: int, Ny: int, Nx: int) -> Optional[np.ndarray]:
         cx, cy, cz = self.center(Nz, Ny, Nx)
-        x = np.arange(Nx, dtype=np.float64) + 0.5
-        y = np.arange(Ny, dtype=np.float64) + 0.5
-        z = np.arange(Nz, dtype=np.float64) + 0.5
+        x = np.arange(Nx, dtype=np.float64)
+        y = np.arange(Ny, dtype=np.float64)
+        z = np.arange(Nz, dtype=np.float64)
         zz, yy, xx = np.meshgrid(z, y, x, indexing='ij')
         dx = np.abs(xx - cx) - self.width  / 2.0
         dy = np.abs(yy - cy) - self.height / 2.0
         dz = np.abs(zz - cz) - self.depth  / 2.0
+        if cz - self.depth / 2.0 <= 0.0 and cz + self.depth / 2.0 >= Nz - 1:
+            dz = np.full_like(zz, -np.inf)     # spans the periodic z: no end face
         return (
             np.sqrt(
                 np.maximum(dx, 0.0) ** 2

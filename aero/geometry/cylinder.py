@@ -36,7 +36,7 @@ class Cylinder(Geometry):
 
     def sdf_field(self, Ny: int, Nx: int) -> Optional[np.ndarray]:
         cx, cy = self.center(Ny, Nx)
-        x = np.arange(Nx, dtype=np.float64) + 0.5
-        y = np.arange(Ny, dtype=np.float64) + 0.5
+        x = np.arange(Nx, dtype=np.float64)
+        y = np.arange(Ny, dtype=np.float64)
         xx, yy = np.meshgrid(x, y)
         return np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) - self.radius

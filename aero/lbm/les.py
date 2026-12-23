@@ -179,6 +179,102 @@ if HAS_NUMBA:
                     )
 
 
+    @nb.njit(cache=True, parallel=True)
+    def _macroscopic_3d_nb(f, ex, ey, ez, rho, ux, uy, uz):
+        """
+        rho and u from f (Q, Nz, Ny, Nx), one pass, row by row so each
+        population streams through memory in order.  u = 0 where rho <= 0.
+        """
+        q, nz, ny, nx = f.shape
+        for z in nb.prange(nz):
+            r = np.empty(nx)
+            mx = np.empty(nx)
+            my = np.empty(nx)
+            mz = np.empty(nx)
+            for y in range(ny):
+                for x in range(nx):
+                    r[x] = 0.0
+                    mx[x] = 0.0
+                    my[x] = 0.0
+                    mz[x] = 0.0
+                for i in range(q):
+                    cx = ex[i]
+                    cy = ey[i]
+                    cz = ez[i]
+                    for x in range(nx):
+                        v = f[i, z, y, x]
+                        r[x] += v
+                        mx[x] += cx * v
+                        my[x] += cy * v
+                        mz[x] += cz * v
+                for x in range(nx):
+                    rx = r[x]
+                    rho[z, y, x] = rx
+                    inv = 1.0 / rx if rx > 0.0 else 0.0
+                    ux[z, y, x] = mx[x] * inv
+                    uy[z, y, x] = my[x] * inv
+                    uz[z, y, x] = mz[x] * inv
+
+    @nb.njit(cache=True, parallel=True)
+    def _smagorinsky_omega_3d_nb(ux, uy, uz, fluid, solid, base_nu, cs2, omega):
+        """
+        omega = 1 / (3 (nu0 + Cs^2 |S|) + 1/2) on interior fluid cells, the
+        molecular value everywhere else: what strain_rate_magnitude_3d,
+        smagorinsky_nu_sgs and omega_from_nu give in turn, in one pass.
+        """
+        nz, ny, nx = ux.shape
+        omega0 = 1.0 / (3.0 * base_nu + 0.5)
+        for z in nb.prange(nz):
+            for y in range(ny):
+                for x in range(nx):
+                    if (z == 0 or z == nz - 1 or y == 0 or y == ny - 1
+                            or x == 0 or x == nx - 1 or not fluid[z, y, x]
+                            or solid[z, y, x]):
+                        omega[z, y, x] = omega0
+                        continue
+                    dux_dx = 0.5 * (ux[z, y, x + 1] - ux[z, y, x - 1])
+                    dux_dy = 0.5 * (ux[z, y + 1, x] - ux[z, y - 1, x])
+                    dux_dz = 0.5 * (ux[z + 1, y, x] - ux[z - 1, y, x])
+                    duy_dx = 0.5 * (uy[z, y, x + 1] - uy[z, y, x - 1])
+                    duy_dy = 0.5 * (uy[z, y + 1, x] - uy[z, y - 1, x])
+                    duy_dz = 0.5 * (uy[z + 1, y, x] - uy[z - 1, y, x])
+                    duz_dx = 0.5 * (uz[z, y, x + 1] - uz[z, y, x - 1])
+                    duz_dy = 0.5 * (uz[z, y + 1, x] - uz[z, y - 1, x])
+                    duz_dz = 0.5 * (uz[z + 1, y, x] - uz[z - 1, y, x])
+                    s12 = 0.5 * (dux_dy + duy_dx)
+                    s13 = 0.5 * (dux_dz + duz_dx)
+                    s23 = 0.5 * (duy_dz + duz_dy)
+                    s_mag = math.sqrt(
+                        2.0 * (dux_dx * dux_dx + duy_dy * duy_dy + duz_dz * duz_dz)
+                        + 4.0 * (s12 * s12 + s13 * s13 + s23 * s23)
+                    )
+                    omega[z, y, x] = 1.0 / (3.0 * (base_nu + cs2 * s_mag) + 0.5)
+
+
+def macroscopic_3d(f: np.ndarray, lattice=None) -> tuple:
+    """
+    rho, ux, uy, uz from f (Q, Nz, Ny, Nx): the JIT kernel for a float64
+    NumPy array when Numba is there, else
+    :func:`aero.lbm.lattice3d.compute_macroscopic`.  Same values either way.
+    """
+    from .lattice3d import D3Q19, compute_macroscopic
+
+    lat = D3Q19 if lattice is None else lattice
+    if (HAS_NUMBA and isinstance(f, np.ndarray) and f.dtype == np.float64
+            and f.ndim == 4 and f.shape[0] == len(lat.ex)):
+        shape = f.shape[1:]
+        rho = np.empty(shape)
+        ux = np.empty(shape)
+        uy = np.empty(shape)
+        uz = np.empty(shape)
+        _macroscopic_3d_nb(f, np.ascontiguousarray(lat.ex, dtype=np.float64),
+                           np.ascontiguousarray(lat.ey, dtype=np.float64),
+                           np.ascontiguousarray(lat.ez, dtype=np.float64),
+                           rho, ux, uy, uz)
+        return rho, ux, uy, uz
+    return compute_macroscopic(f, lat)
+
+
 # ---------------------------------------------------------------------------
 # NumPy fallbacks
 # ---------------------------------------------------------------------------
@@ -469,9 +565,13 @@ def build_omega_field_3d(
     lattice=None,
 ) -> np.ndarray:
     """Per-cell relaxation rate from selectable LES model (Nz, Ny, Nx)."""
-    from .lattice3d import D3Q19, compute_macroscopic
-
-    rho, ux, uy, uz = compute_macroscopic(f, D3Q19 if lattice is None else lattice)
+    rho, ux, uy, uz = macroscopic_3d(f, lattice)
+    if HAS_NUMBA and les_model != "wale" and not (van_driest and phi is not None):
+        omega = np.empty(ux.shape)
+        _smagorinsky_omega_3d_nb(ux, uy, uz, np.asarray(fluid, dtype=np.bool_),
+                                 np.asarray(solid, dtype=np.bool_),
+                                 float(base_nu), float(les_cs) ** 2, omega)
+        return omega
     if les_model == "wale":
         if van_driest and phi is not None:
             y_wall = np.abs(phi)

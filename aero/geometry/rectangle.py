@@ -43,8 +43,8 @@ class Rectangle(Geometry):
 
     def sdf_field(self, Ny: int, Nx: int) -> Optional[np.ndarray]:
         cx, cy = self.center(Ny, Nx)
-        x = np.arange(Nx, dtype=np.float64) + 0.5
-        y = np.arange(Ny, dtype=np.float64) + 0.5
+        x = np.arange(Nx, dtype=np.float64)
+        y = np.arange(Ny, dtype=np.float64)
         xx, yy = np.meshgrid(x, y)
         dx = np.abs(xx - cx) - self.width / 2.0
         dy = np.abs(yy - cy) - self.height / 2.0

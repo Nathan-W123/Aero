@@ -577,8 +577,11 @@ def build_surface_links_3d(
     per_dir = []
     for i in range(1, lattice.Q):
         ex_, ey_, ez_ = (int(v) for v in lattice.E[i])
-        # Clamped (not wrapped) neighbour indices — see the 2D builder.
-        zn = np.clip(z_line + ez_, 0, Nz - 1)
+        # z wraps, as streaming does (the tunnel is periodic across); x and
+        # y are clamped -- see the 2D builder.  A clamped z linked a body
+        # touching z = 0 to its own edge cells instead of to what streaming
+        # actually brings in from z = Nz - 1.
+        zn = (z_line + ez_) % Nz
         yn = np.clip(y_line + ey_, 0, Ny - 1)
         xn = np.clip(x_line + ex_, 0, Nx - 1)
         # ... except across the floor and ceiling, where the neighbour is the
@@ -626,7 +629,8 @@ def link_fractions_3d(
 
     ``phi`` is signed (positive in the fluid) and sampled at the nodes; the
     wall is where it crosses zero between a link's fluid node and its solid
-    neighbour (clamped as :func:`build_surface_links_3d` clamps it).  A link
+    neighbour (z wrapped, x and y clamped, as :func:`build_surface_links_3d`
+    finds it).  A link
     whose two values do not straddle zero -- the mask and ``phi`` disagree
     there, by under a cell -- keeps the mid-link q = 0.5.
     """
@@ -636,12 +640,12 @@ def link_fractions_3d(
     i_arr = links[:, 0].astype(np.intp)
     z_arr, y_arr, x_arr = (links[:, k].astype(np.intp) for k in (1, 2, 3))
     e = lattice.E[i_arr].astype(np.intp)
-    zs = np.clip(z_arr + e[:, 2], 0, Nz - 1)
+    zs = (z_arr + e[:, 2]) % Nz
     ys = np.clip(y_arr + e[:, 1], 0, Ny - 1)
     xs = np.clip(x_arr + e[:, 0], 0, Nx - 1)
     phi_f = np.asarray(phi[z_arr, y_arr, x_arr], dtype=np.float64)
     phi_s = np.asarray(phi[zs, ys, xs], dtype=np.float64)
-    straddle = (phi_f >= 0.0) & (phi_s < 0.0)
+    straddle = (phi_f > 0.0) & (phi_s <= 0.0)
     q = np.full(links.shape[0], 0.5)
     q[straddle] = phi_f[straddle] / (phi_f[straddle] - phi_s[straddle])
     return np.clip(q, 1e-3, 1.0).astype(np.float32)
@@ -652,14 +656,16 @@ def bouzidi_upstream_3d(
     solid: np.ndarray,
     *,
     lattice: Lattice3D = D3Q19,
+    periodic_x: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
     For each link (i, z, y, x), the node ``x - e_i`` behind its fluid node.
 
     Bouzidi's scheme for a wall nearer than mid-link (q < 1/2) reads the
     population ``i`` that left that node.  Returns its (z, y, x) -- z wrapped,
-    as the tunnel is periodic across, y and x clamped -- and whether it can
-    be used: inside the tunnel in y and x, and fluid.  A link without one
+    as the tunnel is periodic across, x wrapped too when ``periodic_x``
+    (a streamwise-periodic tunnel), else clamped, and y clamped -- and
+    whether it can be used: inside the tunnel and fluid.  A link without one
     falls back to mid-link bounce-back.
     """
     Nz, Ny, Nx = solid.shape
@@ -668,6 +674,8 @@ def bouzidi_upstream_3d(
     zu = (links[:, 1].astype(np.intp) - e[:, 2]) % Nz
     yu = links[:, 2].astype(np.intp) - e[:, 1]
     xu = links[:, 3].astype(np.intp) - e[:, 0]
+    if periodic_x:
+        xu = xu % Nx
     ok = (yu >= 0) & (yu <= Ny - 1) & (xu >= 0) & (xu <= Nx - 1)
     yu = np.clip(yu, 0, Ny - 1)
     xu = np.clip(xu, 0, Nx - 1)

@@ -46,7 +46,9 @@ from .boundary import (
     apply_moving_walls,
     apply_bounce_back,
     apply_bounce_back_bouzidi,
+    bouzidi_upstream,
     build_surface_links,
+    link_fractions,
 )
 from ..forces import (
     compute_forces,
@@ -245,6 +247,7 @@ class Solver:
         # Precompute surface links for bounce-back
         _phi_for_q = phi if (bouzidi and phi is not None) else None
         self.surface_links, self.q_vals = build_surface_links(self._collide_solid, _phi_for_q)
+        self._upstream_cache = None      # see _upstream()
 
         # Initialize f to equilibrium everywhere (including solid cells).
         # Must be C-contiguous float64 for Numba kernels.
@@ -529,7 +532,8 @@ class Solver:
         # 5. Boundary conditions — order matters (same for both backends)
         if not self.ibm_enabled:
             if self.bouzidi:
-                apply_bounce_back_bouzidi(f_post, f_pre, self.surface_links, self.q_vals)
+                apply_bounce_back_bouzidi(f_post, f_pre, self.surface_links, self.q_vals,
+                                          upstream=self._upstream())
             else:
                 apply_bounce_back(f_post, f_pre, self.surface_links)
 
@@ -914,6 +918,19 @@ class Solver:
             self.surface_links = data["surface_links"]
         if "q_vals" in data:
             self.q_vals = data["q_vals"]
+            if self.bouzidi and getattr(self, "phi", None) is not None:
+                # q was the normal distance before the wall-fraction fix:
+                # recompute it from phi instead of trusting the file
+                self.q_vals = link_fractions(np.asarray(self.surface_links), np.asarray(self.phi))
+
+    def _upstream(self) -> tuple:
+        """Bouzidi's node behind each link (bouzidi_upstream), per link table."""
+        links = self.surface_links
+        cached = self._upstream_cache
+        if cached is None or cached[0] is not links:
+            cached = (links, bouzidi_upstream(np.asarray(links), self._collide_solid))
+            self._upstream_cache = cached
+        return cached[1]
 
     @classmethod
     def from_checkpoint(cls, path: str) -> "Solver":

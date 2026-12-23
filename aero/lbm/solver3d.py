@@ -54,6 +54,7 @@ from .boundary3d import (
     apply_rolling_road_3d,
     build_surface_links_3d,
     bouzidi_upstream_3d,
+    link_fractions_3d,
     moving_wall_term_3d,
     apply_bounce_back_3d,
     apply_bounce_back_bouzidi_3d,
@@ -337,11 +338,9 @@ class Solver3D:
             self._collide_solid, _phi_for_q, lattice=_lat
         )
         # Bouzidi's near-wall branch reads the node behind each link's fluid
-        # node; which one, and whether it is fluid, is fixed by the geometry.
-        self._bouzidi_upstream = (
-            bouzidi_upstream_3d(self.surface_links, self._collide_solid, lattice=_lat)
-            if self.bouzidi else None
-        )
+        # node: see _upstream(), rebuilt whenever the link table is replaced
+        # (MPISolver3D cuts it to the owned slab, load_checkpoint restores it).
+        self._upstream_cache = None
         # moving walls on the body (set_wall_velocity) and per-part forces
         # (set_link_labels): both per link, both off by default
         self._link_u_wall = None
@@ -436,8 +435,7 @@ class Solver3D:
         # the body's cells on the floor and ceiling (a car on the road),
         # whose covered faces the forces add back in _add_wall_contact_load
         self._wall_contact = _wall_contact_cells(np.asarray(solid, dtype=bool), self.lattice)
-        if self._wall_contact is not None:
-            self._inlet_fluid = ~np.asarray(solid, dtype=bool)[:, :, min(1, Nx - 1)]
+        self._inlet_fluid = ~np.asarray(solid, dtype=bool)[:, :, min(1, Nx - 1)]
 
     def _update_synthetic_inflow(self) -> tuple[np.ndarray, np.ndarray]:
         if not self.synthetic_inflow:
@@ -608,7 +606,7 @@ class Solver3D:
         cached = getattr(self, "_link_nodes_cache", None)
         if cached is None or cached[0] is not links:
             nodes = np.asarray(links)[:, 1:4].astype(np.int64)
-            up = self._bouzidi_upstream
+            up = self._upstream() if self.bouzidi else None
             if up is not None:
                 zu, yu, xu, ok = up
                 behind = np.stack((zu[ok], yu[ok], xu[ok]), axis=1).astype(np.int64)
@@ -617,6 +615,26 @@ class Solver3D:
             cached = (links, tuple(np.ascontiguousarray(nodes[:, j]) for j in range(3)))
             self._link_nodes_cache = cached
         return cached[1]
+
+    def _upstream(self) -> tuple:
+        """Bouzidi's node behind each link (bouzidi_upstream_3d), per link table."""
+        links = self.surface_links
+        cached = self._upstream_cache
+        if cached is None or cached[0] is not links:
+            solid = self._collide_solid.get() if self._use_cupy else self._collide_solid
+            up = bouzidi_upstream_3d(np.asarray(links.get() if self._use_cupy else links), solid,
+                                     lattice=self.lattice,
+                                     periodic_x=self.streamwise_bc == "periodic")
+            cached = (links, up)
+            self._upstream_cache = cached
+        return cached[1]
+
+    def _per_link(self, arr, setter: str):
+        """A per-link array set for the current link table, else an error."""
+        if arr is not None and len(arr) != len(self.surface_links):
+            raise RuntimeError(
+                f"the surface links changed after {setter}(); call it again for the new table")
+        return arr
 
     def link_wall_points(self) -> np.ndarray:
         """
@@ -726,7 +744,7 @@ class Solver3D:
         xp = self._xp
         f_pre, f_post = self._work_buffers(f)
         fuse = (
-            self._use_numba and not self._use_cupy
+            self._use_numba and not self._use_cupy and getattr(self, "_fuse_ok", True)
             and (self.collision == "bgk" and _k3.HAS_NUMBA
                  or self.collision == "regularized" and _kreg3._HAS_NUMBA)
         )
@@ -808,16 +826,17 @@ class Solver3D:
 
         # BCs
         if not self.ibm_enabled:
+            wall_term = self._per_link(self._wall_term, "set_wall_velocity")
             if self.bouzidi:
                 apply_bounce_back_bouzidi_3d(
                     f_post, f_pre, self.surface_links, self.q_vals,
-                    lattice=self.lattice, upstream=self._bouzidi_upstream,
-                    wall_term=self._wall_term,
+                    lattice=self.lattice, upstream=self._upstream(),
+                    wall_term=wall_term,
                 )
             else:
                 apply_bounce_back_3d(
                     f_post, f_pre, self.surface_links, lattice=self.lattice,
-                    wall_term=self._wall_term,
+                    wall_term=wall_term,
                 )
 
         if self.streamwise_bc == "open":
@@ -912,7 +931,7 @@ class Solver3D:
 
         # Total force, pressure/viscous split, moments and the sectional
         # profile all come out of one gather over the surface links.
-        labels = None if self.ibm_enabled else self._link_labels
+        labels = None if self.ibm_enabled else self._per_link(self._link_labels, "set_link_labels")
         diag = surface_diagnostics_3d(
             f_pre_cpu,
             f_post_cpu,
@@ -922,7 +941,7 @@ class Solver3D:
             center_z=self._ref_center_z,
             nz=self.Nz,
             lattice=self.lattice,
-            link_u_wall=None if self.ibm_enabled else self._link_u_wall,
+            link_u_wall=None if self.ibm_enabled else self._per_link(self._link_u_wall, "set_wall_velocity"),
             link_labels=labels,
             n_labels=len(self._part_names),
             rho_ref=self._rho_inf(f_post_cpu) if labels is not None else None,
@@ -1294,6 +1313,16 @@ class Solver3D:
             kwargs["phi"] = phi_cpu
         if self.g is not None:
             kwargs["g"] = self.g
+        # q is the wall's fraction along the link (link_fractions_3d); older
+        # files hold the normal distance at the fluid node instead
+        kwargs["q_format"] = np.array("link_fraction")
+        if self._link_u_wall is not None:
+            kwargs["link_u_wall"] = self._link_u_wall
+        if self._link_labels is not None:
+            kwargs["link_labels"] = self._link_labels
+            kwargs["part_names"] = np.array(json.dumps(self._part_names))
+            kwargs["part_force_history"] = np.array(self.part_force_history, dtype=np.float64).reshape(
+                len(self.part_force_history), len(self._part_names), 3)
         np.savez_compressed(path, **kwargs)
 
     def load_checkpoint(self, path: str) -> None:
@@ -1303,6 +1332,7 @@ class Solver3D:
         Restores pre-computed surface links and q_vals so geometry doesn't need
         rebuilding.  For stateless restart use `from_checkpoint` instead.
         """
+        import json
         data = np.load(path, allow_pickle=False)
         f_np  = data["f"]
         fp_np = data["f_outlet_prev"]
@@ -1325,7 +1355,26 @@ class Solver3D:
             self.surface_links = self._xp.asarray(sl) if self._use_cupy else sl
         if "q_vals" in data:
             qv = data["q_vals"]
+            if self.bouzidi and self.phi is not None:
+                # recompute from phi rather than trust a stored q, which before
+                # the "link_fraction" format was the normal distance, not q
+                phi_cpu = self.phi.get() if self._use_cupy else self.phi
+                if "q_format" not in data:
+                    import warnings
+                    warnings.warn(
+                        "checkpoint predates the Bouzidi wall-fraction fix: q is "
+                        "recomputed from its phi, which for the analytic shapes was "
+                        "sampled half a cell off the mask", RuntimeWarning, stacklevel=2)
+                qv = link_fractions_3d(np.asarray(sl if "surface_links" in data else self.surface_links),
+                                       np.asarray(phi_cpu), lattice=self.lattice)
             self.q_vals = self._xp.asarray(qv) if self._use_cupy else qv
+        if "link_u_wall" in data:
+            self.set_wall_velocity(data["link_u_wall"])
+        else:
+            self.set_wall_velocity(None)
+        if "link_labels" in data:
+            self.set_link_labels(data["link_labels"], json.loads(str(data["part_names"])))
+            self.part_force_history = list(data["part_force_history"])
 
     @classmethod
     def from_checkpoint(cls, path: str, backend: Optional[str] = None) -> "Solver3D":

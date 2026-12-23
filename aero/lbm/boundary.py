@@ -321,10 +321,12 @@ def build_surface_links(
     Parameters
     ----------
     solid : (Ny, Nx) bool
-    phi   : (Ny, Nx) float64 optional signed-distance field.
-            If provided, q_vals[k] = clip(phi[y, x], 1e-4, 1.0) giving the
-            wall fraction for Bouzidi interpolated bounce-back.
-            If None, q_vals = 0.5 (exact mid-link).
+    phi   : (Ny, Nx) float64 optional signed distance to the wall
+            (positive in the fluid), sampled where ``solid`` was.  If
+            provided, q is the wall's place along each link as a fraction of
+            it, ``phi_f / (phi_f - phi_s)`` (see
+            :func:`aero.lbm.boundary3d.link_fractions_3d`).  If None,
+            q_vals = 0.5 (exact mid-link).
 
     Returns
     -------
@@ -359,9 +361,7 @@ def build_surface_links(
 
     links_arr = np.concatenate(per_dir, axis=0)
     if phi is not None:
-        y_arr = links_arr[:, 1]
-        x_arr = links_arr[:, 2]
-        q_vals = np.clip(phi[y_arr, x_arr].astype(np.float32), 1e-4, 1.0)
+        q_vals = link_fractions(links_arr, phi)
     else:
         q_vals = np.full(len(links_arr), 0.5, dtype=np.float32)
 
@@ -393,21 +393,22 @@ def apply_bounce_back_bouzidi(
     f_pre: np.ndarray,
     links: np.ndarray,
     q_vals: np.ndarray,
+    upstream: Optional[Tuple[np.ndarray, np.ndarray, np.ndarray]] = None,
 ) -> None:
     """
-    Bouzidi (2001) interpolated bounce-back — 2nd-order accurate at curved walls.
+    Bouzidi, Firdaouss & Lallemand (2001) linear interpolated bounce-back.
 
-    For each surface link (i, y, x) with wall fraction q = phi[y, x]:
+    For a link (i, y, x) whose wall sits a fraction ``q`` of the way to its
+    solid neighbour, with ``f*`` the post-collision state (``f_pre``)::
 
-    q < 0.5  (wall closer than midpoint):
-        f[opp[i], y, x] = 2q * f_pre[i, y, x] + (1-2q) * f_pre[opp[i], y, x]
+        q <  1/2:  f_i'(x) = 2q f*_i(x) + (1 - 2q) f*_i(x - e_i)
+        q >= 1/2:  f_i'(x) = f*_i(x) / 2q + (1 - 1/2q) f*_i'(x)
 
-    q >= 0.5 (wall farther than midpoint):
-        f[opp[i], y, x] = (1/2q) * f_pre[i, y, x]
-                         + (1 - 1/2q) * f_pre[i, y_nb, x_nb]
-        where (y_nb, x_nb) is the fluid neighbour in the opp[i] direction.
-
-    At q = 0.5 both cases reduce to standard mid-link bounce-back.
+    At q = 1/2 both are mid-link bounce-back.  ``upstream`` (from
+    :func:`bouzidi_upstream`) gives the node behind each link; a link
+    without a fluid one there falls back to mid-link bounce-back.  Up to
+    commit 10b5c60 the two second terms were swapped (see the 3D twin,
+    :func:`aero.lbm.boundary3d.apply_bounce_back_bouzidi_3d`).
     Modifies f in-place.
     """
     if links.shape[0] == 0:
@@ -418,23 +419,57 @@ def apply_bounce_back_bouzidi(
     y_arr = links[:, 1]
     x_arr = links[:, 2]
     opp_i = OPP[i_arr]
-    q = q_vals.astype(np.float64)
+    q = np.asarray(q_vals, dtype=np.float64)
+    if upstream is None:
+        yu = np.clip(y_arr - E[i_arr, 1].astype(int), 0, Ny - 1)
+        xu = np.clip(x_arr - E[i_arr, 0].astype(int), 0, Nx - 1)
+        ok = np.ones(len(q), dtype=bool)
+    else:
+        yu, xu, ok = upstream
 
-    # Case 1: q < 0.5
-    m = q < 0.5
-    if m.any():
-        f[opp_i[m], y_arr[m], x_arr[m]] = (
-            2.0 * q[m] * f_pre[i_arr[m], y_arr[m], x_arr[m]]
-            + (1.0 - 2.0 * q[m]) * f_pre[opp_i[m], y_arr[m], x_arr[m]]
-        )
+    f_i = f_pre[i_arr, y_arr, x_arr]
+    out = f_i.copy()
+    near = (q < 0.5) & ok
+    if near.any():
+        qn = q[near]
+        out[near] = 2.0 * qn * f_i[near] + (1.0 - 2.0 * qn) * f_pre[i_arr[near], yu[near], xu[near]]
+    far = q >= 0.5
+    if far.any():
+        inv2q = 0.5 / q[far]
+        out[far] = inv2q * f_i[far] + (1.0 - inv2q) * f_pre[opp_i[far], y_arr[far], x_arr[far]]
+    f[opp_i, y_arr, x_arr] = out
 
-    # Case 2: q >= 0.5 — needs neighbour node in opp direction
-    m2 = ~m
-    if m2.any():
-        yn = np.clip(y_arr[m2] + E[opp_i[m2], 1].astype(int), 0, Ny - 1)
-        xn = np.clip(x_arr[m2] + E[opp_i[m2], 0].astype(int), 0, Nx - 1)
-        inv2q = 1.0 / (2.0 * q[m2])
-        f[opp_i[m2], y_arr[m2], x_arr[m2]] = (
-            inv2q * f_pre[i_arr[m2], y_arr[m2], x_arr[m2]]
-            + (1.0 - inv2q) * f_pre[i_arr[m2], yn, xn]
-        )
+
+def link_fractions(links: np.ndarray, phi: np.ndarray) -> np.ndarray:
+    """2D twin of :func:`aero.lbm.boundary3d.link_fractions_3d`."""
+    if links.shape[0] == 0:
+        return np.empty(0, dtype=np.float32)
+    Ny, Nx = phi.shape
+    i_arr = links[:, 0].astype(np.intp)
+    y_arr = links[:, 1].astype(np.intp)
+    x_arr = links[:, 2].astype(np.intp)
+    ys = np.clip(y_arr + E[i_arr, 1].astype(np.intp), 0, Ny - 1)
+    xs = np.clip(x_arr + E[i_arr, 0].astype(np.intp), 0, Nx - 1)
+    phi_f = np.asarray(phi[y_arr, x_arr], dtype=np.float64)
+    phi_s = np.asarray(phi[ys, xs], dtype=np.float64)
+    straddle = (phi_f > 0.0) & (phi_s <= 0.0)
+    q = np.full(links.shape[0], 0.5)
+    q[straddle] = phi_f[straddle] / (phi_f[straddle] - phi_s[straddle])
+    return np.clip(q, 1e-3, 1.0).astype(np.float32)
+
+
+def bouzidi_upstream(links: np.ndarray, solid: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    2D twin of :func:`aero.lbm.boundary3d.bouzidi_upstream_3d`: the node
+    ``x - e_i`` behind each link's fluid node (y clamped, x clamped) and
+    whether it lies inside the domain and is fluid.
+    """
+    Ny, Nx = solid.shape
+    i_arr = links[:, 0].astype(np.intp)
+    yu = links[:, 1].astype(np.intp) - E[i_arr, 1].astype(np.intp)
+    xu = links[:, 2].astype(np.intp) - E[i_arr, 0].astype(np.intp)
+    ok = (yu >= 0) & (yu <= Ny - 1) & (xu >= 0) & (xu <= Nx - 1)
+    yu = np.clip(yu, 0, Ny - 1)
+    xu = np.clip(xu, 0, Nx - 1)
+    ok &= ~np.asarray(solid, dtype=bool)[yu, xu]
+    return yu, xu, ok

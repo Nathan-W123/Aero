@@ -129,15 +129,26 @@ def _solver3d(**kw):
     return Solver3D(**args)
 
 
+def _sphere_phi(nz, ny, nx, r, cz=0.5):
+    zz, yy, xx = np.mgrid[0:nz, 0:ny, 0:nx]
+    return np.sqrt((zz - cz * nz) ** 2 + (yy - ny / 2) ** 2 + (xx - nx / 3) ** 2) - r
+
+
+@pytest.mark.parametrize("bouzidi", [False, True])
 @pytest.mark.parametrize("collision", ["bgk", "regularized"])
-def test_fused_solver_matches_the_unfused_two_pass_step(collision):
+def test_fused_solver_matches_the_unfused_two_pass_step(collision, bouzidi):
     """
-    Bouzidi with no distance field is plain halfway bounce-back, but it keeps
-    the two-pass collide-then-stream path: the two runs differ only in whether
-    streaming is fused.
+    The fused step fills the post-collision state only at the nodes
+    bounce-back and the force read -- with Bouzidi, the node behind each
+    link too -- and must give what the two-pass collide-then-stream step
+    gives, bit for bit.
     """
-    fused = _solver3d(collision=collision)
-    two_pass = _solver3d(collision=collision, bouzidi=True)
+    kw = dict(collision=collision)
+    if bouzidi:
+        kw.update(bouzidi=True, phi=_sphere_phi(12, 12, 24, 3.0))
+    fused = _solver3d(**kw)
+    two_pass = _solver3d(**kw)
+    two_pass._fuse_ok = False
     cd_f = [fused._step()[0] for _ in range(25)]
     cd_t = [two_pass._step()[0] for _ in range(25)]
     assert np.array_equal(fused.f, two_pass.f)

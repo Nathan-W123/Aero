@@ -53,12 +53,17 @@ class Cylinder3D(Geometry3D):
 
     def sdf_field(self, Nz: int, Ny: int, Nx: int) -> Optional[np.ndarray]:
         cx, cy, cz = self.center(Nz, Ny, Nx)
-        x = np.arange(Nx, dtype=np.float64) + 0.5
-        y = np.arange(Ny, dtype=np.float64) + 0.5
-        z = np.arange(Nz, dtype=np.float64) + 0.5
+        x = np.arange(Nx, dtype=np.float64)
+        y = np.arange(Ny, dtype=np.float64)
+        z = np.arange(Nz, dtype=np.float64)
         zz, yy, xx = np.meshgrid(z, y, x, indexing="ij")
         dr = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) - self.radius
         dz = np.abs(zz - cz) - self.length / 2.0
+        if cz - self.length / 2.0 <= 0.0 and cz + self.length / 2.0 >= Nz - 1:
+            # every node layer is inside the span: across the periodic z the
+            # body has no end, so no cap (which would sit on layer 0 and
+            # make phi = 0 there)
+            dz = np.full_like(zz, -np.inf)
         # Exact SDF of finite cylinder (capped)
         return (
             np.sqrt(np.maximum(dr, 0.0) ** 2 + np.maximum(dz, 0.0) ** 2)

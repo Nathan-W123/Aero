@@ -257,6 +257,10 @@ class MultiblockSolver3D:
                 "refined block must satisfy 0 < refine_z_lo < refine_z_hi <= Nz "
                 "so that a coarse plane exists on both sides of the interface"
             )
+        if solver_kw.get("bouzidi"):
+            # the fine block would need phi resampled on its own nodes; the
+            # coarse field indexed with fine link indices is wrong or out of range
+            raise ValueError("MultiblockSolver3D does not support bouzidi")
         self.restrict_band = int(restrict_band)
         self._Nz_refined = self.refine_z_hi - self.refine_z_lo
         # two fine planes per coarse plane, plus one ghost layer either side

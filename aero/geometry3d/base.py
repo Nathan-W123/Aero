@@ -28,7 +28,9 @@ class Geometry3D(ABC):
 
     def sdf_field(self, Nz: int, Ny: int, Nx: int) -> Optional[np.ndarray]:
         """
-        Signed-distance field on cell centres.  Returns None if not implemented.
+        Signed-distance field at the points mark_solid tests, so the two agree
+        on which cells are solid (Bouzidi's wall fractions need that).
+        Returns None if not implemented.
         phi < 0 inside obstacle, phi > 0 outside, |phi| = distance in lattice cells.
         """
         return None
