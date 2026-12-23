@@ -349,3 +349,55 @@ def test_multiblock_refuses_bouzidi():
     with pytest.raises(ValueError):
         MultiblockSolver3D(16, 16, 32, solid, 4, 12, omega=1.5, u0=0.05, D=4.0,
                            bouzidi=True, phi=np.ones((16, 16, 32)))
+
+
+# ---------------------------------------------------------------------------
+# Local (non-equilibrium) Smagorinsky
+# ---------------------------------------------------------------------------
+
+def _chapman_enskog_state(S, tau, rho=1.02, u=(0.05, -0.01, 0.02), shape=(3, 4, 5)):
+    """f = feq + the first-order non-equilibrium part of a flow with strain S."""
+    cs2 = 1.0 / 3.0
+    E = D3Q19.E.astype(float)
+    Q = np.einsum("ia,ib->iab", E, E) - cs2 * np.eye(3)
+    fneq = -tau * rho * D3Q19.W / cs2 * np.einsum("iab,ab->i", Q, S)
+    ones = np.ones(shape)
+    feq = compute_feq(rho * ones, u[0] * ones, u[1] * ones, u[2] * ones, D3Q19)
+    return np.ascontiguousarray(feq + fneq[:, None, None, None] * ones)
+
+
+@pytest.mark.parametrize("numba_path", [True, False])
+def test_local_smagorinsky_recovers_the_eddy_viscosity(numba_path, monkeypatch):
+    rng = np.random.default_rng(5)
+    A = 1e-3 * rng.standard_normal((3, 3))
+    S = 0.5 * (A + A.T)
+    S -= np.trace(S) / 3 * np.eye(3)
+    s_mag = np.sqrt(2 * np.sum(S * S))
+    tau0, cs = 0.503, 0.16
+    nu0 = (tau0 - 0.5) / 3
+    tau_eff = 3 * (nu0 + cs ** 2 * s_mag) + 0.5          # what the model must return
+    f = _chapman_enskog_state(S, tau_eff)
+    solid = np.zeros(f.shape[1:], bool)
+    solid[0, 0, 0] = True
+    if not numba_path:
+        monkeypatch.setattr(les, "HAS_NUMBA", False)
+    om = les.smagorinsky_neq_omega_3d(f, solid, 1 / tau0, cs, D3Q19)
+    assert om[0, 0, 0] == pytest.approx(1 / tau0)
+    assert np.allclose(om[~solid], 1 / tau_eff, rtol=1e-6)
+
+
+def test_local_smagorinsky_is_molecular_at_equilibrium():
+    f = _chapman_enskog_state(np.zeros((3, 3)), 0.6)
+    om = les.smagorinsky_neq_omega_3d(f, np.zeros(f.shape[1:], bool), 1 / 0.51, 0.16, D3Q19)
+    assert np.allclose(om, 1 / 0.51, rtol=1e-12)
+
+
+def test_solver_runs_with_local_smagorinsky():
+    solid, phi, *_ = _channel(0.25)
+    s = _channel_solver(solid, phi, bouzidi=True, collision="regularized",
+                        les=True, les_model="smagorinsky_neq", body_force_x=1e-6)
+    for _ in range(20):
+        s._step()
+    assert np.isfinite(s.f).all()
+    with pytest.raises(ValueError):
+        _channel_solver(solid, phi, bouzidi=True, les=True, les_model="smagorinsky_neq", van_driest=True)

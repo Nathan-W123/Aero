@@ -236,8 +236,10 @@ class Solver3D:
         self.sponge_strength = float(sponge_strength)
         self.les = bool(les)
         self.les_cs = float(les_cs)
-        if les_model not in ("smagorinsky", "wale"):
-            raise ValueError("les_model must be 'smagorinsky' or 'wale'.")
+        if les_model not in ("smagorinsky", "wale", "smagorinsky_neq"):
+            raise ValueError("les_model must be 'smagorinsky', 'wale' or 'smagorinsky_neq'.")
+        if les_model == "smagorinsky_neq" and van_driest:
+            raise ValueError("van_driest damping is not implemented for les_model='smagorinsky_neq'.")
         self.les_model = str(les_model)
         self.ibm_enabled = bool(ibm_enabled)
         self.phi = phi

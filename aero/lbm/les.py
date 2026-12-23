@@ -251,6 +251,60 @@ if HAS_NUMBA:
                     omega[z, y, x] = 1.0 / (3.0 * (base_nu + cs2 * s_mag) + 0.5)
 
 
+    @nb.njit(cache=True, parallel=True)
+    def _smagorinsky_neq_omega_3d_nb(f, ex, ey, ez, solid, tau0, cs2, omega):
+        """
+        Local Smagorinsky (Hou et al. 1996): |S| from each cell's own
+        non-equilibrium momentum flux, no finite differences.  See
+        :func:`smagorinsky_neq_omega_3d`.
+        """
+        q, nz, ny, nx = f.shape
+        k = 18.0 * math.sqrt(2.0) * cs2
+        for z in nb.prange(nz):
+            m = np.empty((10, nx))
+            for y in range(ny):
+                for c in range(10):
+                    for x in range(nx):
+                        m[c, x] = 0.0
+                for i in range(q):
+                    cx = ex[i]
+                    cy = ey[i]
+                    cz = ez[i]
+                    for x in range(nx):
+                        v = f[i, z, y, x]
+                        m[0, x] += v
+                        m[1, x] += cx * v
+                        m[2, x] += cy * v
+                        m[3, x] += cz * v
+                        m[4, x] += cx * cx * v
+                        m[5, x] += cy * cy * v
+                        m[6, x] += cz * cz * v
+                        m[7, x] += cx * cy * v
+                        m[8, x] += cx * cz * v
+                        m[9, x] += cy * cz * v
+                for x in range(nx):
+                    rho = m[0, x]
+                    if solid[z, y, x] or rho <= 0.0:
+                        omega[z, y, x] = 1.0 / tau0
+                        continue
+                    inv = 1.0 / rho
+                    jx = m[1, x]
+                    jy = m[2, x]
+                    jz = m[3, x]
+                    third = rho / 3.0
+                    pxx = m[4, x] - third - jx * jx * inv
+                    pyy = m[5, x] - third - jy * jy * inv
+                    pzz = m[6, x] - third - jz * jz * inv
+                    pxy = m[7, x] - jx * jy * inv
+                    pxz = m[8, x] - jx * jz * inv
+                    pyz = m[9, x] - jy * jz * inv
+                    qn = math.sqrt(pxx * pxx + pyy * pyy + pzz * pzz
+                                   + 2.0 * (pxy * pxy + pxz * pxz + pyz * pyz))
+                    tau = 0.5 * (tau0 + math.sqrt(tau0 * tau0 + k * qn * inv))
+                    omega[z, y, x] = 1.0 / tau
+
+
+
 def macroscopic_3d(f: np.ndarray, lattice=None) -> tuple:
     """
     rho, ux, uy, uz from f (Q, Nz, Ny, Nx): the JIT kernel for a float64
@@ -273,6 +327,58 @@ def macroscopic_3d(f: np.ndarray, lattice=None) -> tuple:
                            rho, ux, uy, uz)
         return rho, ux, uy, uz
     return compute_macroscopic(f, lat)
+
+
+def smagorinsky_neq_omega_3d(f: np.ndarray, solid: np.ndarray, base_omega: float,
+                             les_cs: float, lattice=None) -> np.ndarray:
+    """
+    Per-cell omega from the local Smagorinsky model of Hou, Sterling, Chen &
+    Doolen (1996).
+
+    The resolved strain is read from each cell's non-equilibrium momentum
+    flux, ``Pi_neq = sum_i e_i e_i f_i - rho c_s^2 I - rho u u``, which
+    Chapman-Enskog ties to ``S = -Pi_neq / (2 rho c_s^2 tau)``.  Solving
+    ``c_s^2 (tau - 1/2) = nu0 + Cs^2 |S|`` for the cell's own tau gives
+
+        tau = (tau0 + sqrt(tau0^2 + 18 sqrt(2) Cs^2 |Pi_neq| / rho)) / 2.
+
+    Unlike the finite-difference model it needs no neighbours, so it acts
+    on every cell -- the periodic seam and the planes next to the floor,
+    ceiling, inlet and outlet included -- and it sees grid-scale modes
+    (a velocity flipping sign from one cell to the next) that a centred
+    difference over two cells reads as zero strain.  ``f`` is the state
+    before collision.  Solid cells keep ``base_omega``.
+    """
+    from .lattice3d import D3Q19
+
+    lat = D3Q19 if lattice is None else lattice
+    if f.shape[0] != len(lat.ex):
+        raise ValueError(f"f has {f.shape[0]} populations, the lattice {len(lat.ex)}")
+    tau0 = 1.0 / float(base_omega)
+    cs2 = float(les_cs) ** 2
+    solid = np.asarray(solid, dtype=np.bool_)
+    if HAS_NUMBA and isinstance(f, np.ndarray) and f.dtype == np.float64:
+        omega = np.empty(f.shape[1:])
+        _smagorinsky_neq_omega_3d_nb(
+            f, np.ascontiguousarray(lat.ex, dtype=np.float64),
+            np.ascontiguousarray(lat.ey, dtype=np.float64),
+            np.ascontiguousarray(lat.ez, dtype=np.float64), solid, tau0, cs2, omega)
+        return omega
+    e = [np.asarray(c, dtype=np.float64) for c in (lat.ex, lat.ey, lat.ez)]
+    rho = f.sum(axis=0)
+    inv = np.divide(1.0, rho, out=np.zeros_like(rho), where=rho > 0)
+    j = [np.einsum("i,izyx->zyx", c, f) for c in e]
+    qsq = np.zeros_like(rho)
+    for a in range(3):
+        for b in range(a, 3):
+            p = np.einsum("i,izyx->zyx", e[a] * e[b], f) - j[a] * j[b] * inv
+            if a == b:
+                p -= rho / 3.0
+            qsq += (1.0 if a == b else 2.0) * p * p
+    tau = 0.5 * (tau0 + np.sqrt(tau0 * tau0 + 18.0 * np.sqrt(2.0) * cs2 * np.sqrt(qsq) * inv))
+    omega = 1.0 / tau
+    omega[solid | (rho <= 0)] = 1.0 / tau0
+    return np.ascontiguousarray(omega)
 
 
 # ---------------------------------------------------------------------------
@@ -565,8 +671,10 @@ def build_omega_field_3d(
     lattice=None,
 ) -> np.ndarray:
     """Per-cell relaxation rate from selectable LES model (Nz, Ny, Nx)."""
+    if les_model == "smagorinsky_neq":
+        return smagorinsky_neq_omega_3d(f, solid, base_omega, les_cs, lattice)
     rho, ux, uy, uz = macroscopic_3d(f, lattice)
-    if HAS_NUMBA and les_model != "wale" and not (van_driest and phi is not None):
+    if HAS_NUMBA and les_model == "smagorinsky" and not (van_driest and phi is not None):
         omega = np.empty(ux.shape)
         _smagorinsky_omega_3d_nb(ux, uy, uz, np.asarray(fluid, dtype=np.bool_),
                                  np.asarray(solid, dtype=np.bool_),
