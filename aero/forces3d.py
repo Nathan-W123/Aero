@@ -264,13 +264,33 @@ def surface_diagnostics_3d(
     nz: int,
     want_profile: bool = True,
     lattice: Lattice3D = D3Q19,
+    link_u_wall: Optional[np.ndarray] = None,
+    link_labels: Optional[np.ndarray] = None,
+    n_labels: int = 0,
+    rho_ref: Optional[float] = None,
 ) -> Dict[str, object]:
     """
     Every momentum-exchange surface observable from a single gather.
 
     3D counterpart of :func:`aero.forces.surface_diagnostics_2d`.  Returns
     keys ``fx``, ``fy``, ``fz``, ``mx``, ``my``, ``mz``, the six split
-    components ``f{x,y,z}_{p,v}``, and ``profile``.
+    components ``f{x,y,z}_{p,v}``, ``profile`` and ``parts``.
+
+    ``link_u_wall`` ((N_links, 3), x y z) is the wall's velocity at each
+    link, for a body whose surface moves (a turning wheel).  Each link then
+    takes the correction of Wen et al. (2014), ``- u_w (f*_i - f_i')``,
+    which makes the exchange Galilean invariant; it is put in the viscous
+    part.
+
+    ``link_labels`` (an int per link, below ``n_labels``) splits the force by
+    part: ``parts`` is an (n_labels, 3) array of each part's force, x y z,
+    taken against the reference density ``rho_ref`` -- ``2 w_i rho_ref e_i``,
+    the momentum a link carries in a fluid at rest at that density, comes
+    off every link.  The parts' sum is the total less ``rho_ref`` times the
+    links' rest-state sum, which is zero round a closed body and, for a body
+    standing on the floor, exactly the floor-contact load the solver adds
+    back (Solver3D._add_wall_contact_load) when ``rho_ref`` is the free
+    stream's density.
     """
     nz = int(nz)
     if links.shape[0] == 0:
@@ -286,6 +306,7 @@ def surface_diagnostics_3d(
             "fx_p", "fy_p", "fz_p", "fx_v", "fy_v", "fz_v",
         )}
         out["profile"] = empty
+        out["parts"] = (np.zeros((int(n_labels), 3)) if link_labels is not None else None)
         return out
 
     i_arr, z_arr, y_arr, x_arr, opp_arr = _link_arrays_3d(links, lattice)
@@ -299,6 +320,13 @@ def surface_diagnostics_3d(
     dfx = ex * mom
     dfy = ey * mom
     dfz = ez * mom
+    wen = None
+    if link_u_wall is not None:
+        dif = f_out - f_in
+        wen = [-link_u_wall[:, k] * dif for k in range(3)]
+        dfx = dfx + wen[0]
+        dfy = dfy + wen[1]
+        dfz = dfz + wen[2]
 
     rx = x_arr.astype(np.float64) - float(center_x)
     ry = y_arr.astype(np.float64) - float(center_y)
@@ -309,6 +337,15 @@ def surface_diagnostics_3d(
     )
     mom_p = feq_out + feq_in
     mom_v = (f_out - feq_out) + (f_in - feq_in)
+
+    parts = None
+    if link_labels is not None:
+        n = int(n_labels)
+        rest = 2.0 * lattice.W[i_arr] * (float(rho_ref) if rho_ref is not None else 1.0)
+        parts = np.stack([
+            np.bincount(link_labels, weights=d - e * rest, minlength=n)[:n]
+            for d, e in ((dfx, ex), (dfy, ey), (dfz, ez))
+        ], axis=1)
 
     profile = None
     if want_profile:
@@ -329,8 +366,9 @@ def surface_diagnostics_3d(
         "fx_p": float(np.sum(ex * mom_p)),
         "fy_p": float(np.sum(ey * mom_p)),
         "fz_p": float(np.sum(ez * mom_p)),
-        "fx_v": float(np.sum(ex * mom_v)),
-        "fy_v": float(np.sum(ey * mom_v)),
-        "fz_v": float(np.sum(ez * mom_v)),
+        "fx_v": float(np.sum(ex * mom_v) + (np.sum(wen[0]) if wen else 0.0)),
+        "fy_v": float(np.sum(ey * mom_v) + (np.sum(wen[1]) if wen else 0.0)),
+        "fz_v": float(np.sum(ez * mom_v) + (np.sum(wen[2]) if wen else 0.0)),
         "profile": profile,
+        "parts": parts,
     }

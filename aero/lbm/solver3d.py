@@ -53,6 +53,8 @@ from .boundary3d import (
     apply_moving_walls_3d,
     apply_rolling_road_3d,
     build_surface_links_3d,
+    bouzidi_upstream_3d,
+    moving_wall_term_3d,
     apply_bounce_back_3d,
     apply_bounce_back_bouzidi_3d,
 )
@@ -334,6 +336,19 @@ class Solver3D:
         self.surface_links, self.q_vals = build_surface_links_3d(
             self._collide_solid, _phi_for_q, lattice=_lat
         )
+        # Bouzidi's near-wall branch reads the node behind each link's fluid
+        # node; which one, and whether it is fluid, is fixed by the geometry.
+        self._bouzidi_upstream = (
+            bouzidi_upstream_3d(self.surface_links, self._collide_solid, lattice=_lat)
+            if self.bouzidi else None
+        )
+        # moving walls on the body (set_wall_velocity) and per-part forces
+        # (set_link_labels): both per link, both off by default
+        self._link_u_wall = None
+        self._wall_term = None
+        self._link_labels = None
+        self._part_names: List[str] = []
+        self.part_force_history: List[np.ndarray] = []
         self._ibm_cells = self._ibm_weights = None
         self._ibm_force = None
         if self.ibm_enabled:
@@ -583,14 +598,80 @@ class Solver3D:
         return omega_field, use_omega_field
 
     def _link_nodes(self) -> tuple:
-        """(z, y, x) of every fluid node with a surface link, cached per link table."""
+        """
+        (z, y, x) of every node whose post-collision state bounce-back and the
+        force read: each surface link's fluid node and, with Bouzidi, the
+        node behind it that the near-wall branch reads.  Cached per link
+        table.
+        """
         links = self.surface_links
         cached = getattr(self, "_link_nodes_cache", None)
         if cached is None or cached[0] is not links:
-            nodes = np.unique(np.asarray(links)[:, 1:4].astype(np.int64), axis=0)
+            nodes = np.asarray(links)[:, 1:4].astype(np.int64)
+            up = self._bouzidi_upstream
+            if up is not None:
+                zu, yu, xu, ok = up
+                behind = np.stack((zu[ok], yu[ok], xu[ok]), axis=1).astype(np.int64)
+                nodes = np.concatenate((nodes, behind), axis=0)
+            nodes = np.unique(nodes, axis=0)
             cached = (links, tuple(np.ascontiguousarray(nodes[:, j]) for j in range(3)))
             self._link_nodes_cache = cached
         return cached[1]
+
+    def link_wall_points(self) -> np.ndarray:
+        """
+        Where each surface link meets the wall, (N_links, 3) as x y z in the
+        solver's node coordinates (node (z, y, x) at (x, y, z)): the fluid
+        node plus q e_i, with q = 1/2 unless Bouzidi is on.
+        """
+        links = np.asarray(self.surface_links)
+        q = np.asarray(self.q_vals, dtype=np.float64) if self.bouzidi else np.full(len(links), 0.5)
+        e = self.lattice.E[links[:, 0]].astype(np.float64)
+        return np.stack((links[:, 3] + q * e[:, 0], links[:, 2] + q * e[:, 1],
+                         links[:, 1] + q * e[:, 2]), axis=1)
+
+    def set_wall_velocity(self, u_wall: Optional[np.ndarray]) -> None:
+        """
+        Make the body's surface move: ``u_wall`` is the wall's velocity where
+        each surface link meets it, (N_links, 3) as x y z in lattice units
+        (see :meth:`link_wall_points`), or None for a still body.  The shape
+        stays put -- this is a wall sliding along itself, such as a wheel
+        turning about its axle -- so it suits only motion tangent to the
+        surface.  Bounce-back adds the moving-wall term and the force takes
+        the moving-wall correction of Wen et al. (2014).
+        """
+        if u_wall is None:
+            self._link_u_wall = self._wall_term = None
+            return
+        if self._use_cupy:
+            raise NotImplementedError("moving body walls are CPU only")
+        u = np.ascontiguousarray(u_wall, dtype=np.float64)
+        if u.shape != (len(self.surface_links), 3):
+            raise ValueError(f"u_wall must be ({len(self.surface_links)}, 3), got {u.shape}")
+        self._link_u_wall = u
+        self._wall_term = moving_wall_term_3d(self.surface_links, u, lattice=self.lattice)
+
+    def set_link_labels(self, labels: Optional[np.ndarray], names: Optional[List[str]] = None) -> None:
+        """
+        Split the force by part: ``labels`` gives each surface link's part
+        (an int in 0..n-1, usually the part of its solid cell), ``names`` the
+        parts' names.  Each step then appends the parts' forces, (n, 3) x y z
+        in lattice units, to :attr:`part_force_history`.  Each part's force
+        is taken against the free stream's pressure (the reference state
+        ``2 w_i rho_inf`` comes off every link), so the parts add up to the
+        body's total, floor-contact load included.
+        """
+        if labels is None:
+            self._link_labels, self._part_names = None, []
+            return
+        lab = np.ascontiguousarray(labels, dtype=np.int64)
+        if lab.shape != (len(self.surface_links),):
+            raise ValueError(f"labels must be ({len(self.surface_links)},), got {lab.shape}")
+        n = int(lab.max()) + 1 if lab.size else 0
+        self._link_labels = lab
+        self._part_names = list(names) if names is not None else [f"part {k}" for k in range(n)]
+        if len(self._part_names) < n:
+            raise ValueError("fewer names than labels")
 
     def _ibm_diagnostics(self) -> dict:
         """
@@ -645,7 +726,7 @@ class Solver3D:
         xp = self._xp
         f_pre, f_post = self._work_buffers(f)
         fuse = (
-            self._use_numba and not self._use_cupy and not self.bouzidi
+            self._use_numba and not self._use_cupy
             and (self.collision == "bgk" and _k3.HAS_NUMBA
                  or self.collision == "regularized" and _kreg3._HAS_NUMBA)
         )
@@ -730,11 +811,13 @@ class Solver3D:
             if self.bouzidi:
                 apply_bounce_back_bouzidi_3d(
                     f_post, f_pre, self.surface_links, self.q_vals,
-                    lattice=self.lattice,
+                    lattice=self.lattice, upstream=self._bouzidi_upstream,
+                    wall_term=self._wall_term,
                 )
             else:
                 apply_bounce_back_3d(
-                    f_post, f_pre, self.surface_links, lattice=self.lattice
+                    f_post, f_pre, self.surface_links, lattice=self.lattice,
+                    wall_term=self._wall_term,
                 )
 
         if self.streamwise_bc == "open":
@@ -829,6 +912,7 @@ class Solver3D:
 
         # Total force, pressure/viscous split, moments and the sectional
         # profile all come out of one gather over the surface links.
+        labels = None if self.ibm_enabled else self._link_labels
         diag = surface_diagnostics_3d(
             f_pre_cpu,
             f_post_cpu,
@@ -838,11 +922,17 @@ class Solver3D:
             center_z=self._ref_center_z,
             nz=self.Nz,
             lattice=self.lattice,
+            link_u_wall=None if self.ibm_enabled else self._link_u_wall,
+            link_labels=labels,
+            n_labels=len(self._part_names),
+            rho_ref=self._rho_inf(f_post_cpu) if labels is not None else None,
         )
         if self.ibm_enabled:
             diag = self._ibm_diagnostics()
         elif self._wall_contact is not None:
             self._add_wall_contact_load(diag, f_post_cpu)
+        if labels is not None:
+            self.part_force_history.append(np.asarray(diag["parts"], dtype=np.float64))
         Cd, Cly, Clz = forces_to_coefficients_3d(
             diag["fx"], diag["fy"], diag["fz"], self.rho0, self.u0, self.ref_area
         )
@@ -884,9 +974,7 @@ class Solver3D:
         of the plane x = 1.
         """
         wc = self._wall_contact
-        rho_plane = f_post[:, :, :, min(1, self.Nx - 1)].sum(axis=0)
-        fluid = self._inlet_fluid
-        rho_inf = float(rho_plane[fluid].mean()) if fluid.any() else float(self.rho0)
+        rho_inf = self._rho_inf(f_post)
         lift = rho_inf * wc["lift"]
         force = wc["count"] * lift
         arm = wc["position"] - wc["count"] * np.array(
@@ -901,6 +989,14 @@ class Solver3D:
             for k, a in enumerate("xyz"):
                 if lift[k] != 0.0:
                     prof["f" + a] = (np.asarray(prof["f" + a]) + wc["profile"] * lift[k]).tolist()
+
+    def _rho_inf(self, f_post: np.ndarray) -> float:
+        """The free stream's density: the mean over the fluid of the plane x = 1."""
+        fluid = getattr(self, "_inlet_fluid", None)
+        if fluid is None:
+            fluid = self._inlet_fluid = ~np.asarray(self.solid, dtype=bool)[:, :, min(1, self.Nx - 1)]
+        rho_plane = f_post[:, :, :, min(1, self.Nx - 1)].sum(axis=0)
+        return float(rho_plane[fluid].mean()) if fluid.any() else float(self.rho0)
 
     # ------------------------------------------------------------------
 

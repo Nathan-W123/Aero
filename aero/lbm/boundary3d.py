@@ -551,9 +551,17 @@ def build_surface_links_3d(
     Parameters
     ----------
     solid : (Nz, Ny, Nx) bool
-    phi   : optional (Nz, Ny, Nx) float64 signed-distance field.
-            If provided, q_vals[k] = clip(phi[z, y, x], 1e-4, 1.0).
-            If None, q_vals = 0.5 (exact mid-link).
+    phi   : optional (Nz, Ny, Nx) float64 signed distance to the wall
+            (positive in the fluid), sampled at the same node positions
+            ``solid`` was.  If provided, ``q`` is the wall's place along each
+            link, as a fraction of it: ``phi_f / (phi_f - phi_s)`` with
+            ``phi_f`` at the fluid node and ``phi_s`` at its solid neighbour,
+            the zero of ``phi`` interpolated linearly between them.  That is
+            the q of Bouzidi et al. (2001): the normal distance at the fluid
+            node, which this took before, is not, off any wall that does not
+            face the link square on.  Where the two nodes' signs disagree
+            with ``solid`` the link keeps q = 0.5; q is clipped to
+            [1e-3, 1].  If None, q_vals = 0.5 (exact mid-link).
 
     Returns
     -------
@@ -600,14 +608,93 @@ def build_surface_links_3d(
 
     links_arr = np.concatenate(per_dir, axis=0)
     if phi is not None:
-        z_arr = links_arr[:, 1]
-        y_arr = links_arr[:, 2]
-        x_arr = links_arr[:, 3]
-        q_vals = np.clip(phi[z_arr, y_arr, x_arr].astype(np.float32), 1e-4, 1.0)
+        q_vals = link_fractions_3d(links_arr, phi, lattice=lattice)
     else:
         q_vals = np.full(len(links_arr), 0.5, dtype=np.float32)
 
     return links_arr, q_vals
+
+
+def link_fractions_3d(
+    links: np.ndarray,
+    phi: np.ndarray,
+    *,
+    lattice: Lattice3D = D3Q19,
+) -> np.ndarray:
+    """
+    The wall's place along each surface link, ``q`` in Bouzidi's sense.
+
+    ``phi`` is signed (positive in the fluid) and sampled at the nodes; the
+    wall is where it crosses zero between a link's fluid node and its solid
+    neighbour (clamped as :func:`build_surface_links_3d` clamps it).  A link
+    whose two values do not straddle zero -- the mask and ``phi`` disagree
+    there, by under a cell -- keeps the mid-link q = 0.5.
+    """
+    if links.shape[0] == 0:
+        return np.empty(0, dtype=np.float32)
+    Nz, Ny, Nx = phi.shape
+    i_arr = links[:, 0].astype(np.intp)
+    z_arr, y_arr, x_arr = (links[:, k].astype(np.intp) for k in (1, 2, 3))
+    e = lattice.E[i_arr].astype(np.intp)
+    zs = np.clip(z_arr + e[:, 2], 0, Nz - 1)
+    ys = np.clip(y_arr + e[:, 1], 0, Ny - 1)
+    xs = np.clip(x_arr + e[:, 0], 0, Nx - 1)
+    phi_f = np.asarray(phi[z_arr, y_arr, x_arr], dtype=np.float64)
+    phi_s = np.asarray(phi[zs, ys, xs], dtype=np.float64)
+    straddle = (phi_f >= 0.0) & (phi_s < 0.0)
+    q = np.full(links.shape[0], 0.5)
+    q[straddle] = phi_f[straddle] / (phi_f[straddle] - phi_s[straddle])
+    return np.clip(q, 1e-3, 1.0).astype(np.float32)
+
+
+def bouzidi_upstream_3d(
+    links: np.ndarray,
+    solid: np.ndarray,
+    *,
+    lattice: Lattice3D = D3Q19,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """
+    For each link (i, z, y, x), the node ``x - e_i`` behind its fluid node.
+
+    Bouzidi's scheme for a wall nearer than mid-link (q < 1/2) reads the
+    population ``i`` that left that node.  Returns its (z, y, x) -- z wrapped,
+    as the tunnel is periodic across, y and x clamped -- and whether it can
+    be used: inside the tunnel in y and x, and fluid.  A link without one
+    falls back to mid-link bounce-back.
+    """
+    Nz, Ny, Nx = solid.shape
+    i_arr = links[:, 0].astype(np.intp)
+    e = lattice.E[i_arr].astype(np.intp)
+    zu = (links[:, 1].astype(np.intp) - e[:, 2]) % Nz
+    yu = links[:, 2].astype(np.intp) - e[:, 1]
+    xu = links[:, 3].astype(np.intp) - e[:, 0]
+    ok = (yu >= 0) & (yu <= Ny - 1) & (xu >= 0) & (xu <= Nx - 1)
+    yu = np.clip(yu, 0, Ny - 1)
+    xu = np.clip(xu, 0, Nx - 1)
+    ok &= ~np.asarray(solid, dtype=bool)[zu, yu, xu]
+    return zu, yu, xu, ok
+
+
+def moving_wall_term_3d(
+    links: np.ndarray,
+    u_wall: np.ndarray,
+    *,
+    lattice: Lattice3D = D3Q19,
+) -> np.ndarray:
+    """
+    ``2 w_i (e_i . u_w) / c_s^2`` for each link, the momentum a wall moving
+    at ``u_wall`` ((N_links, 3), x y z) puts into the population it reflects
+    (Ladd 1994), per unit density.
+    """
+    i_arr = links[:, 0].astype(np.intp)
+    e = lattice.E[i_arr].astype(np.float64)
+    eu = e[:, 0] * u_wall[:, 0] + e[:, 1] * u_wall[:, 1] + e[:, 2] * u_wall[:, 2]
+    return (lattice.W[i_arr] * eu / CS2 * 2.0).astype(np.float64)
+
+
+def _link_density(f_pre: np.ndarray, z_arr, y_arr, x_arr) -> np.ndarray:
+    """Density at each link's fluid node, from the post-collision state."""
+    return f_pre[:, z_arr, y_arr, x_arr].sum(axis=0)
 
 
 def apply_bounce_back_3d(
@@ -616,11 +703,16 @@ def apply_bounce_back_3d(
     links: np.ndarray,
     *,
     lattice: Lattice3D = D3Q19,
+    wall_term: Optional[np.ndarray] = None,
 ) -> None:
     """
     Mid-link bounce-back on 3D obstacle surface.
 
     For each link (i, z, y, x):  f[opp[i], z, y, x] = f_pre[i, z, y, x]
+
+    ``wall_term`` (per link, from :func:`moving_wall_term_3d`) makes the wall
+    move: ``- rho wall_term`` is added to the reflected population, with
+    ``rho`` the density at the fluid node (Ladd 1994).
     """
     if links.shape[0] == 0:
         return
@@ -629,7 +721,11 @@ def apply_bounce_back_3d(
     y_arr = links[:, 2]
     x_arr = links[:, 3]
     opp_i = lattice.OPP[i_arr]
-    f[opp_i, z_arr, y_arr, x_arr] = f_pre[i_arr, z_arr, y_arr, x_arr]
+    if wall_term is None:
+        f[opp_i, z_arr, y_arr, x_arr] = f_pre[i_arr, z_arr, y_arr, x_arr]
+        return
+    rho = _link_density(f_pre, z_arr, y_arr, x_arr)
+    f[opp_i, z_arr, y_arr, x_arr] = f_pre[i_arr, z_arr, y_arr, x_arr] - rho * wall_term
 
 
 def apply_bounce_back_bouzidi_3d(
@@ -639,13 +735,33 @@ def apply_bounce_back_bouzidi_3d(
     q_vals: np.ndarray,
     *,
     lattice: Lattice3D = D3Q19,
+    upstream: Optional[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = None,
+    wall_term: Optional[np.ndarray] = None,
 ) -> None:
     """
-    Bouzidi (2001) interpolated bounce-back for 3D — 2nd-order at curved walls.
+    Bouzidi, Firdaouss & Lallemand (2001) linear interpolated bounce-back.
 
-    q < 0.5:  f[opp[i], z, y, x] = 2q*f_pre[i,z,y,x] + (1-2q)*f_pre[opp[i],z,y,x]
-    q >= 0.5: f[opp[i], z, y, x] = (1/2q)*f_pre[i,z,y,x]
-                                  + (1-1/2q)*f_pre[i, z_nb, y_nb, x_nb]
+    For a link (i, z, y, x) whose wall sits a fraction ``q`` of the way from
+    the fluid node ``x`` to its solid neighbour ``x + e_i``, with ``f*`` the
+    post-collision state (``f_pre``) and ``i'`` the opposite direction::
+
+        q <  1/2:  f_i'(x) = 2q f*_i(x) + (1 - 2q) f*_i(x - e_i)
+        q >= 1/2:  f_i'(x) = f*_i(x) / 2q + (1 - 1/2q) f*_i'(x)
+
+    (Bouzidi et al., Phys. Fluids 13, 3452; at q = 1/2 both are mid-link
+    bounce-back).  The first reads the node behind ``x``; ``upstream`` gives
+    it, from :func:`bouzidi_upstream_3d`, and a link without a usable one
+    falls back to mid-link bounce-back.  Without ``upstream`` it is worked
+    out here with no check that the node is fluid.
+
+    ``wall_term`` (per link, from :func:`moving_wall_term_3d`) makes the wall
+    move: ``- rho wall_term`` is added for q < 1/2 (and the fall-back),
+    ``- rho wall_term / 2q`` for q >= 1/2.
+
+    Up to commit 10b5c60 the two second terms were swapped -- ``f*_i'(x)``
+    for q < 1/2 and ``f*_i(x - e_i)`` for q >= 1/2 -- which on a plane
+    Poiseuille flow gave 12-24% velocity error against 0.4% for the scheme
+    as published, and 7-8% for plain bounce-back.
     """
     if links.shape[0] == 0:
         return
@@ -656,22 +772,38 @@ def apply_bounce_back_bouzidi_3d(
     y_arr = links[:, 2]
     x_arr = links[:, 3]
     opp_i = lattice.OPP[i_arr]
-    q = q_vals.astype(np.float64)
+    q = np.asarray(q_vals, dtype=np.float64)
+    if upstream is None:
+        e = lattice.E[i_arr].astype(np.intp)
+        zu = (z_arr - e[:, 2]) % Nz
+        yu = np.clip(y_arr - e[:, 1], 0, Ny - 1)
+        xu = np.clip(x_arr - e[:, 0], 0, Nx - 1)
+        ok = np.ones(len(q), dtype=bool)
+    else:
+        zu, yu, xu, ok = upstream
+    rho = _link_density(f_pre, z_arr, y_arr, x_arr) if wall_term is not None else None
 
-    m = q < 0.5
-    if m.any():
-        f[opp_i[m], z_arr[m], y_arr[m], x_arr[m]] = (
-            2.0 * q[m] * f_pre[i_arr[m], z_arr[m], y_arr[m], x_arr[m]]
-            + (1.0 - 2.0 * q[m]) * f_pre[opp_i[m], z_arr[m], y_arr[m], x_arr[m]]
-        )
+    f_i = f_pre[i_arr, z_arr, y_arr, x_arr]
+    out = f_i.copy()
 
-    m2 = ~m
-    if m2.any():
-        zn = np.clip(z_arr[m2] + lattice.E[opp_i[m2], 2].astype(int), 0, Nz - 1)
-        yn = np.clip(y_arr[m2] + lattice.E[opp_i[m2], 1].astype(int), 0, Ny - 1)
-        xn = np.clip(x_arr[m2] + lattice.E[opp_i[m2], 0].astype(int), 0, Nx - 1)
-        inv2q = 1.0 / (2.0 * q[m2])
-        f[opp_i[m2], z_arr[m2], y_arr[m2], x_arr[m2]] = (
-            inv2q * f_pre[i_arr[m2], z_arr[m2], y_arr[m2], x_arr[m2]]
-            + (1.0 - inv2q) * f_pre[i_arr[m2], zn, yn, xn]
-        )
+    near = (q < 0.5) & ok
+    if near.any():
+        qn = q[near]
+        out[near] = 2.0 * qn * f_i[near] + (1.0 - 2.0 * qn) * f_pre[
+            i_arr[near], zu[near], yu[near], xu[near]]
+        if wall_term is not None:
+            out[near] -= rho[near] * wall_term[near]
+
+    far = q >= 0.5
+    if far.any():
+        inv2q = 0.5 / q[far]
+        out[far] = inv2q * f_i[far] + (1.0 - inv2q) * f_pre[
+            opp_i[far], z_arr[far], y_arr[far], x_arr[far]]
+        if wall_term is not None:
+            out[far] -= rho[far] * wall_term[far] * inv2q
+
+    rest = ~near & ~far                      # q < 1/2 with no node behind
+    if rest.any() and wall_term is not None:
+        out[rest] -= rho[rest] * wall_term[rest]
+
+    f[opp_i, z_arr, y_arr, x_arr] = out
