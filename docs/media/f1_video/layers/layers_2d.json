@@ -1,0 +1,980 @@
+{
+ "about": "2D layers (text and graphics) of the Aero F1 video, written by render/compose.py --layers. Each is a full-canvas 1080x1350 straight-alpha RGBA PNG sequence; stack them in 'order' (low = bottom) over the 3D layers (or over <render dir>/frames3d) with Normal blending. compose.py applies no full-frame effect (no scrim, vignette, darkening or grain), so there is no such layer.",
+ "canvas": [
+  1080,
+  1350
+ ],
+ "fps": 30,
+ "frames": 690,
+ "render_dir": "/tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs",
+ "render_dir_note": "the 3D render whose meta/ (arrow and inset positions), masks/ (Air label placement) and scene_info.json (colours) the 2D layers follow; compose.py only reads it",
+ "command_all": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png",
+ "command_cards": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs --cards /tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards",
+ "wording": "/tmp/claude-0/s/085857966881/scratchpad/video/edit/copy.json (see edit/HOW_TO_EDIT_TEXT.md)",
+ "layers": [
+  {
+   "name": "10_b1_headline",
+   "order": 10,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/10_b1_headline",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      0,
+      85
+     ],
+     [
+      686,
+      689
+     ]
+    ],
+    "frames": 90,
+    "seconds": [
+     [
+      0.0,
+      2.8666666666666667
+     ],
+     [
+      22.866666666666667,
+      23.0
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     0,
+     85
+    ],
+    [
+     686,
+     689
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b1.headline"
+   ],
+   "copy_json_entries": [
+    "b1.headline"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/10_b1_headline.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 10_b1_headline"
+  },
+  {
+   "name": "11_b2_caption",
+   "order": 11,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/11_b2_caption",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      86,
+      175
+     ]
+    ],
+    "frames": 90,
+    "seconds": [
+     [
+      2.8666666666666667,
+      5.866666666666666
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     86,
+     175
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b2.caption",
+    "b2.compare"
+   ],
+   "copy_json_entries": [
+    "b2.caption",
+    "b2.compare",
+    "unit.million",
+    "unit.km_h",
+    "unit.m"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/11_b2_caption.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 11_b2_caption"
+  },
+  {
+   "name": "12_b2_air_label",
+   "order": 12,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/12_b2_air_label",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      86,
+      175
+     ]
+    ],
+    "frames": 90,
+    "seconds": [
+     [
+      2.8666666666666667,
+      5.866666666666666
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     86,
+     175
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b2.air_label"
+   ],
+   "copy_json_entries": [
+    "b2.air_label"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/12_b2_air_label.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 12_b2_air_label"
+  },
+  {
+   "name": "13_tracer_legend",
+   "order": 13,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/13_tracer_legend",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      86,
+      265
+     ]
+    ],
+    "frames": 180,
+    "seconds": [
+     [
+      2.8666666666666667,
+      8.866666666666667
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     86,
+     265
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "legend.tracers",
+    "legend.tracers.lo",
+    "legend.tracers.hi",
+    "legend.tracers.bar"
+   ],
+   "copy_json_entries": [
+    "legend.tracers",
+    "legend.tracers.lo",
+    "legend.tracers.hi"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/13_tracer_legend.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 13_tracer_legend"
+  },
+  {
+   "name": "14_b3_equation",
+   "order": 14,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/14_b3_equation",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      176,
+      265
+     ]
+    ],
+    "frames": 90,
+    "seconds": [
+     [
+      5.866666666666666,
+      8.866666666666667
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     176,
+     265
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b3.context",
+    "b3.equation"
+   ],
+   "copy_json_entries": [
+    "b3.context",
+    "b3.equation"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/14_b3_equation.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 14_b3_equation"
+  },
+  {
+   "name": "15_b3_method",
+   "order": 15,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/15_b3_method",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      176,
+      265
+     ]
+    ],
+    "frames": 90,
+    "seconds": [
+     [
+      5.866666666666666,
+      8.866666666666667
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     176,
+     265
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b3.method"
+   ],
+   "copy_json_entries": [
+    "b3.method"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/15_b3_method.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 15_b3_method"
+  },
+  {
+   "name": "16_b4_caption",
+   "order": 16,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/16_b4_caption",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      266,
+      415
+     ]
+    ],
+    "frames": 150,
+    "seconds": [
+     [
+      8.866666666666667,
+      13.866666666666667
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     266,
+     415
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b4.caption"
+   ],
+   "copy_json_entries": [
+    "b4.caption",
+    "unit.million"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/16_b4_caption.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 16_b4_caption"
+  },
+  {
+   "name": "17_b4_readout",
+   "order": 17,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/17_b4_readout",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      266,
+      415
+     ]
+    ],
+    "frames": 150,
+    "seconds": [
+     [
+      8.866666666666667,
+      13.866666666666667
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     266,
+     415
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b4.readout.line",
+    "b4.readout.step",
+    "b4.readout.note"
+   ],
+   "copy_json_entries": [
+    "b4.readout.cd",
+    "b4.readout.cl",
+    "b4.readout.cl_final",
+    "b4.readout.hidden",
+    "b4.readout.line",
+    "b4.readout.step",
+    "b4.readout.note_counting",
+    "b4.readout.note_final",
+    "word.lift",
+    "word.downforce"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/17_b4_readout.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 17_b4_readout"
+  },
+  {
+   "name": "18_b4_sparkline",
+   "order": 18,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/18_b4_sparkline",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      266,
+      415
+     ]
+    ],
+    "frames": 150,
+    "seconds": [
+     [
+      8.866666666666667,
+      13.866666666666667
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     266,
+     415
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b4.sparkline",
+    "b4.sparkline.label"
+   ],
+   "copy_json_entries": [
+    "b4.sparkline_label"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/18_b4_sparkline.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 18_b4_sparkline"
+  },
+  {
+   "name": "19_b4_progress",
+   "order": 19,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/19_b4_progress",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      266,
+      415
+     ]
+    ],
+    "frames": 150,
+    "seconds": [
+     [
+      8.866666666666667,
+      13.866666666666667
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     266,
+     415
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b4.timeline"
+   ],
+   "copy_json_entries": [],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/19_b4_progress.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 19_b4_progress"
+  },
+  {
+   "name": "20_re_tag",
+   "order": 20,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/20_re_tag",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      176,
+      615
+     ]
+    ],
+    "frames": 440,
+    "seconds": [
+     [
+      5.866666666666666,
+      20.533333333333335
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     176,
+     615
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "persist.re"
+   ],
+   "copy_json_entries": [
+    "persist.re"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/20_re_tag.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 20_re_tag"
+  },
+  {
+   "name": "21_b5_claims",
+   "order": 21,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/21_b5_claims",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      416,
+      547
+     ]
+    ],
+    "frames": 132,
+    "seconds": [
+     [
+      13.866666666666667,
+      18.266666666666666
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     416,
+     547
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b5.title",
+    "b5.claim1",
+    "b5.claim2"
+   ],
+   "copy_json_entries": [
+    "b5.title",
+    "b5.claim1",
+    "b5.claim2"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/21_b5_claims.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 21_b5_claims"
+  },
+  {
+   "name": "22_b5_inset_frame_label",
+   "order": 22,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/22_b5_inset_frame_label",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      416,
+      483
+     ]
+    ],
+    "frames": 68,
+    "seconds": [
+     [
+      13.866666666666667,
+      16.133333333333333
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     416,
+     483
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b5.inset_label",
+    "b5.inset"
+   ],
+   "copy_json_entries": [
+    "b5.inset_label"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/22_b5_inset_frame_label.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 22_b5_inset_frame_label"
+  },
+  {
+   "name": "23_b5_cp_legend",
+   "order": 23,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/23_b5_cp_legend",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      416,
+      547
+     ]
+    ],
+    "frames": 132,
+    "seconds": [
+     [
+      13.866666666666667,
+      18.266666666666666
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     416,
+     547
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b5.cp_legend.high",
+    "b5.cp_legend.low",
+    "b5.cp_legend.bar"
+   ],
+   "copy_json_entries": [
+    "b5.cp_legend.high",
+    "b5.cp_legend.low"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/23_b5_cp_legend.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 23_b5_cp_legend"
+  },
+  {
+   "name": "24_b5_bars",
+   "order": 24,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/24_b5_bars",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      484,
+      551
+     ]
+    ],
+    "frames": 68,
+    "seconds": [
+     [
+      16.133333333333333,
+      18.4
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     484,
+     551
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b5.bars_title",
+    "b5.bars_axis.down",
+    "b5.bars_axis.lift",
+    "b5.bar_label.whole_car",
+    "b5.bar_label.floor",
+    "b5.bar_label.wings",
+    "b5.bar_label.wheels_susp",
+    "b5.bar_label.body",
+    "b5.bar_value.whole_car",
+    "b5.bar.whole_car",
+    "b5.bar.floor",
+    "b5.bar.wings",
+    "b5.bar.wheels_susp",
+    "b5.bar.body",
+    "b5.bars.axis",
+    "b5.bars.sep"
+   ],
+   "copy_json_entries": [
+    "b5.bars_title",
+    "b5.bars_axis.down",
+    "b5.bars_axis.lift",
+    "b5.bar_label.whole_car",
+    "b5.bar_label.floor",
+    "b5.bar_label.wings",
+    "b5.bar_label.wheels_susp",
+    "b5.bar_label.body",
+    "b5.bar_value.whole_car",
+    "word.lift",
+    "word.downforce"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/24_b5_bars.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 24_b5_bars"
+  },
+  {
+   "name": "25_b6_sphere",
+   "order": 25,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/25_b6_sphere",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      548,
+      615
+     ]
+    ],
+    "frames": 68,
+    "seconds": [
+     [
+      18.266666666666666,
+      20.533333333333335
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     548,
+     615
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b6.check"
+   ],
+   "copy_json_entries": [
+    "b6.check"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/25_b6_sphere.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 25_b6_sphere"
+  },
+  {
+   "name": "26_b7_end_card",
+   "order": 26,
+   "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/26_b7_end_card",
+   "files": "%04d.png (video frame number)",
+   "span": {
+    "runs": [
+     [
+      616,
+      685
+     ]
+    ],
+    "frames": 70,
+    "seconds": [
+     [
+      20.533333333333335,
+      22.866666666666667
+     ]
+    ]
+   },
+   "expected_window": [
+    [
+     616,
+     685
+    ]
+   ],
+   "span_matches_window": true,
+   "element_ids": [
+    "b7.end_title",
+    "b7.end_sub"
+   ],
+   "copy_json_entries": [
+    "b7.end_title",
+    "b7.end_sub"
+   ],
+   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/26_b7_end_card.png",
+   "blend": "normal: straight-alpha over, 8-bit sRGB",
+   "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 26_b7_end_card"
+  }
+ ],
+ "verification": {
+  "reference": "/tmp/claude-0/s/085857966881/scratchpad/video_ref/render/final_v3",
+  "layers": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png",
+  "checked_utc": "2026-12-24 15:11:22",
+  "target": {
+   "mean_abs_per_channel_max": 0.5,
+   "p99_9_abs_per_channel_max": 4
+  },
+  "pil_over": {
+   "frames_exact": 690,
+   "frames": 690,
+   "max_abs_any_frame": 0,
+   "worst_mean_abs": [
+    [
+     0.0,
+     689
+    ],
+    [
+     0.0,
+     688
+    ],
+    [
+     0.0,
+     687
+    ],
+    [
+     0.0,
+     686
+    ],
+    [
+     0.0,
+     685
+    ]
+   ],
+   "worst_p99_9": [
+    [
+     0,
+     689
+    ],
+    [
+     0,
+     688
+    ],
+    [
+     0,
+     687
+    ],
+    [
+     0,
+     686
+    ],
+    [
+     0,
+     685
+    ]
+   ],
+   "worst_max": [
+    [
+     0,
+     689
+    ],
+    [
+     0,
+     688
+    ],
+    [
+     0,
+     687
+    ],
+    [
+     0,
+     686
+    ],
+    [
+     0,
+     685
+    ]
+   ],
+   "within_target_all_frames": true
+  },
+  "float_over": {
+   "frames_exact": 690,
+   "frames": 690,
+   "max_abs_any_frame": 0,
+   "worst_mean_abs": [
+    [
+     0.0,
+     689
+    ],
+    [
+     0.0,
+     688
+    ],
+    [
+     0.0,
+     687
+    ],
+    [
+     0.0,
+     686
+    ],
+    [
+     0.0,
+     685
+    ]
+   ],
+   "worst_p99_9": [
+    [
+     0,
+     689
+    ],
+    [
+     0,
+     688
+    ],
+    [
+     0,
+     687
+    ],
+    [
+     0,
+     686
+    ],
+    [
+     0,
+     685
+    ]
+   ],
+   "worst_max": [
+    [
+     0,
+     689
+    ],
+    [
+     0,
+     688
+    ],
+    [
+     0,
+     687
+    ],
+    [
+     0,
+     686
+    ],
+    [
+     0,
+     685
+    ]
+   ],
+   "within_target_all_frames": true
+  },
+  "frames_with_overlapping_2d_layers": [
+   341
+  ],
+  "max_overlap_px": 197,
+  "span_check": {
+   "all_match": true,
+   "per_layer": {
+    "10_b1_headline": {
+     "files": 90,
+     "expected": 90,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "11_b2_caption": {
+     "files": 90,
+     "expected": 90,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "12_b2_air_label": {
+     "files": 90,
+     "expected": 90,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "13_tracer_legend": {
+     "files": 180,
+     "expected": 180,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "14_b3_equation": {
+     "files": 90,
+     "expected": 90,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "15_b3_method": {
+     "files": 90,
+     "expected": 90,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "16_b4_caption": {
+     "files": 150,
+     "expected": 150,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "17_b4_readout": {
+     "files": 150,
+     "expected": 150,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "18_b4_sparkline": {
+     "files": 150,
+     "expected": 150,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "19_b4_progress": {
+     "files": 150,
+     "expected": 150,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "20_re_tag": {
+     "files": 440,
+     "expected": 440,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "21_b5_claims": {
+     "files": 132,
+     "expected": 132,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "22_b5_inset_frame_label": {
+     "files": 68,
+     "expected": 68,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "23_b5_cp_legend": {
+     "files": 132,
+     "expected": 132,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "24_b5_bars": {
+     "files": 68,
+     "expected": 68,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "25_b6_sphere": {
+     "files": 68,
+     "expected": 68,
+     "outside_window": [],
+     "missing_in_window": []
+    },
+    "26_b7_end_card": {
+     "files": 70,
+     "expected": 70,
+     "outside_window": [],
+     "missing_in_window": []
+    }
+   }
+  },
+  "per_frame_file": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/verify_2d.json"
+ }
+}

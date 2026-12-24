@@ -1,0 +1,95 @@
+{
+ "y_road_m": 0.0,
+ "car_bbox": {
+  "min": [
+   -2.5929851531984738e-05,
+   0.0,
+   -1.000000000476837
+  ],
+  "max": [
+   5.499999982910156,
+   0.9564010220336914,
+   1.000000030517578
+  ]
+ },
+ "domain_bbox_m": {
+  "min": [
+   -3.5207026836372135,
+   -3.588642909599885e-17,
+   -3.200001241711349
+  ],
+  "max": [
+   15.679296730425287,
+   3.9999998779296875,
+   3.1999985629761514
+  ],
+  "note": "cell faces of the 384x80x128 grid (grid coords 0..n); z is periodic"
+ },
+ "cell_m": 0.04999999847412109,
+ "S": 360,
+ "fps": 30,
+ "steps_per_frame": 12.0,
+ "u_inf_m_per_video_s": 1.7999999450683593,
+ "road_speed_m_per_video_s": 1.7999999450683593,
+ "road_speed_m_per_frame": 0.05999999816894531,
+ "wheels": {
+  "front_axle_x_m": 1.05,
+  "rear_axle_x_m": 4.65,
+  "axle_y_m": 0.36,
+  "rolling_radius_m": 0.36,
+  "omega_rad_per_video_s": 4.999999847412109,
+  "note": "the solver's wheels roll without slip about each axle at u0 / R_contact (contact speed = road speed)"
+ },
+ "transform": {
+  "scale_cells_per_mm": 0.020000000610351582,
+  "off": [
+   70.41405582161072,
+   7.177286038233157e-16,
+   64.0000267873528
+  ],
+  "note": "grid = s*mm + off (x, y, z); node index i at grid i + 0.5; arrays (z, y, x)"
+ },
+ "run": {
+  "dir": "/tmp/claude-0/s/085857966881/scratchpad/car2/runs/s40_re2750",
+  "re_L": 2750.0,
+  "u0": 0.1,
+  "dims": [
+   384,
+   80,
+   128
+  ],
+  "window": "steps 6000-12000 (mean_fields.npz)"
+ },
+ "shadow": {
+  "x0": -0.5,
+  "x1": 6.1,
+  "z0": -1.45,
+  "z1": 1.45,
+  "y_road": 0.0,
+  "width": 1024,
+  "height": 448,
+  "texel_m": [
+   0.0064453125,
+   0.006473214285714285
+  ],
+  "mapping": "pixel (row r, col c) is the texel centred at x = x0 + (c + 0.5)(x1 - x0)/width, z = z0 + (r + 0.5)(z1 - z0)/height; image row 0 is z0. With three.js TextureLoader (flipY = true): u = (x - x0)/(x1 - x0), v = 1 - (z - z0)/(z1 - z0).",
+  "value": "grey, 1 = unshadowed: multiply the road colour by it",
+  "light_direction_to_light": [
+   -0.19477234678290495,
+   0.9738617339145248,
+   0.11686340806974296
+  ],
+  "penumbra_k": 6.0,
+  "mix_shadow_ao": [
+   0.6,
+   1.0
+  ],
+  "also": "road_shadow.f32: the same image as float32 (height, width), undithered"
+ },
+ "tracers": "tracers.json",
+ "overlay": {
+  "voxels_surface": "float32 (9216, 3): centres of solid cells with a fluid 6-neighbour, metres",
+  "cube_size_m": 0.04999999847412109,
+  "wall_points": "float32 (58144, 3): Bouzidi wall points (fluid node + q e_i), metres"
+ }
+}

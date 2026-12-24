@@ -1,0 +1,91 @@
+{
+ "text_json": true,
+ "speed_display": {
+  "slow": 0.15,
+  "neutral": 1,
+  "fast": 1.2,
+  "rule": "diverging, neutral at the free stream (1.0); slow end = 5th percentile of visible samples, fast end = 99th, rounded outward to 0.05 (the field is mostly slower than U_inf behind the car)"
+ },
+ "keep": {
+  "base": 0.22,
+  "low_underfloor": 0.9,
+  "front_wing_tips": 1,
+  "rear_wing_tips": 1,
+  "rear_wing_tips_backtraced": 1,
+  "centre_top": 0.45,
+  "wheel_wakes": 0.28,
+  "all": 0.4
+ },
+ "groups": [
+  "base",
+  "low_underfloor",
+  "front_wing_tips",
+  "centre_top",
+  "wheel_wakes",
+  "rear_wing_tips_backtraced"
+ ],
+ "nkeep": 2343,
+ "P": 4234,
+ "N": 230,
+ "K": 3,
+ "TR": 40,
+ "NKEEP": 2343,
+ "comets": 7029,
+ "U_INF": 1.7999999450683593,
+ "ROAD_PERIOD": 1.5923076437143175,
+ "NV": 418940,
+ "tris": 837908,
+ "maxTex": 8192,
+ "cp_range": [
+  -0.4,
+  0.4
+ ],
+ "cp_reference": "local far field (car_cp_local.f32)",
+ "cp_stops": [
+  [
+   0,
+   9430015
+  ],
+  [
+   0.2,
+   3117040
+  ],
+  [
+   0.4,
+   3554632
+  ],
+  [
+   0.6,
+   3554632
+  ],
+  [
+   0.8,
+   15759922
+  ],
+  [
+   1,
+   16765803
+  ]
+ ],
+ "tracer_cols": [
+  "ff8a4c",
+  "5fd8ff"
+ ],
+ "box": {
+  "x0": 80,
+  "x1": 1000,
+  "y0": 362,
+  "y1": 970
+ },
+ "hero_w0": 1,
+ "inset": {
+  "x": 64,
+  "y": 1004,
+  "w": 726,
+  "h": 210
+ },
+ "dMin": 12.291092381568452,
+ "dMax": 16.18542507718072,
+ "dReqMin": 11.43828744837083,
+ "dReqMax": 15.790861038432922
+}

@@ -1,0 +1,1861 @@
+{
+ "canvas": [
+  1080,
+  1350
+ ],
+ "fps": 30,
+ "frames": 690,
+ "beats": {
+  "B1": {
+   "frames": [
+    0,
+    89
+   ],
+   "seconds": [
+    0.0,
+    3.0
+   ]
+  },
+  "B2": {
+   "frames": [
+    90,
+    179
+   ],
+   "seconds": [
+    3.0,
+    6.0
+   ]
+  },
+  "B3": {
+   "frames": [
+    180,
+    269
+   ],
+   "seconds": [
+    6.0,
+    9.0
+   ]
+  },
+  "B4": {
+   "frames": [
+    270,
+    419
+   ],
+   "seconds": [
+    9.0,
+    14.0
+   ]
+  },
+  "B5": {
+   "frames": [
+    420,
+    547
+   ],
+   "seconds": [
+    14.0,
+    18.266666666666666
+   ]
+  },
+  "B6": {
+   "frames": [
+    548,
+    615
+   ],
+   "seconds": [
+    18.266666666666666,
+    20.533333333333335
+   ]
+  },
+  "B7": {
+   "frames": [
+    616,
+    689
+   ],
+   "seconds": [
+    20.533333333333335,
+    23.0
+   ]
+  }
+ },
+ "headline_verbatim": "I built a wind tunnel from scratch and put an F1 car in it.",
+ "elements": [
+  {
+   "id": "b1.headline",
+   "beat": "B1",
+   "text": "I built a wind tunnel\nfrom scratch and put\nan F1 car in it.",
+   "size_px": 66,
+   "band": "top",
+   "align": "left",
+   "box": [
+    64,
+    64,
+    740.5,
+    299.4
+   ],
+   "frames": {
+    "fade_in": [
+     686,
+     689
+    ],
+    "full": [
+     0,
+     81
+    ],
+    "fade_out": [
+     82,
+     85
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [],
+   "note": "the user's headline verbatim, 3 lines (2 lines need 1,020 px even at 64 px > 952); no line ends on 'and' (fix V17). Fully settled at frame 0 (poster frame); fades in over 686-689 so the loop is seamless."
+  },
+  {
+   "id": "b2.caption",
+   "beat": "B2",
+   "text": "Air and road at the same speed\nRe 2,750 on the car’s 5.5 m length",
+   "size_px": 44,
+   "band": "top",
+   "align": "left",
+   "box": [
+    64,
+    68,
+    798.5,
+    175.5
+   ],
+   "frames": {
+    "fade_in": [
+     86,
+     89
+    ],
+    "full": [
+     90,
+     171
+    ],
+    "fade_out": [
+     172,
+     175
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": [
+    "re",
+    "car_length",
+    "road_speed"
+   ],
+   "note": "the road moves at u0 (summary info.wheel_contact_speed_max / u0 = 1.008 u0); the lattice Mach 0.17 is not shown (it would contradict Re 2,750 for real air)"
+  },
+  {
+   "id": "b2.compare",
+   "beat": "B2",
+   "text": "A real F1 car at 200–300 km/h in 20 °C air:\nRe 20–30 million",
+   "size_px": 38,
+   "band": "top",
+   "align": "left",
+   "box": [
+    64,
+    187.5,
+    847.3,
+    281.3
+   ],
+   "frames": {
+    "fade_in": [
+     86,
+     89
+    ],
+    "full": [
+     90,
+     171
+    ],
+    "fade_out": [
+     172,
+     175
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": [
+    "real_f1.speeds_kmh",
+    "real_f1.re_range",
+    "air.nu"
+   ],
+   "note": "assumptions: L = 5.5 m, air at 20 C and 1 atm (nu from Sutherland), 200 and 300 km/h; see numbers.json"
+  },
+  {
+   "id": "b2.air_label",
+   "beat": "B2",
+   "text": "Air",
+   "size_px": 44,
+   "band": "scene",
+   "align": "left",
+   "box": [
+    0,
+    0,
+    68.8,
+    55.6
+   ],
+   "frames": {
+    "fade_in": [
+     86,
+     89
+    ],
+    "full": [
+     90,
+     171
+    ],
+    "fade_out": [
+     172,
+     175
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [],
+   "note": "in the scene, next to the 3D inflow arrow ahead of the nose; position by the renderer (not over the car)"
+  },
+  {
+   "id": "b3.context",
+   "beat": "B3",
+   "text": "Every cell, every step (BGK form, 19 velocities cᵢ):",
+   "size_px": 38,
+   "band": "top",
+   "align": "center",
+   "box": [
+    79.1,
+    68,
+    1000.9,
+    117.0
+   ],
+   "frames": {
+    "fade_in": [
+     176,
+     179
+    ],
+    "full": [
+     180,
+     261
+    ],
+    "fade_out": [
+     262,
+     265
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": [
+    "q_velocities"
+   ],
+   "note": "the run itself uses regularized collision with a per-cell relaxation time (LES smagorinsky_neq); the equation is the textbook BGK form of the same update"
+  },
+  {
+   "id": "b3.equation",
+   "beat": "B3",
+   "text": "fᵢ(x + cᵢΔt, t + Δt)\n= fᵢ(x, t) − (1/τ) [fᵢ(x, t) − fᵢ^{eq}(x, t)]",
+   "size_px": 50,
+   "band": "top",
+   "align": "center",
+   "box": [
+    144.1,
+    133.0,
+    935.9,
+    254.8
+   ],
+   "frames": {
+    "fade_in": [
+     176,
+     179
+    ],
+    "full": [
+     180,
+     261
+    ],
+    "fade_out": [
+     262,
+     265
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": [],
+   "note": "drawn from equation.png (same layout); BGK form of the lattice Boltzmann update; settles as one block",
+   "png": "equation.png",
+   "png_meta": {
+    "size_px": 50,
+    "lines": [
+     "fᵢ(x + cᵢΔt, t + Δt)",
+     "= fᵢ(x, t) − (1/τ) [fᵢ(x, t) − fᵢ^{eq}(x, t)]"
+    ],
+    "png_w": 808,
+    "png_h": 147,
+    "pad_px": 8,
+    "baselines_px": [
+     64.0,
+     123.0
+    ],
+    "ink_bbox": [
+     12,
+     22,
+     796,
+     136
+    ]
+   },
+   "png_xy": [
+    136,
+    125
+   ]
+  },
+  {
+   "id": "b3.method",
+   "beat": "B3",
+   "text": "No Navier–Stokes solver.\nJust particle distributions streaming\nand colliding on a lattice.",
+   "size_px": 44,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    64,
+    1000.6,
+    849.5,
+    1160.0
+   ],
+   "frames": {
+    "fade_in": [
+     176,
+     179
+    ],
+    "full": [
+     180,
+     261
+    ],
+    "fade_out": [
+     262,
+     265
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": [],
+   "note": "the storyboard line verbatim, 3 lines; bottom band (the top band holds the equation)"
+  },
+  {
+   "id": "b4.caption",
+   "beat": "B4",
+   "text": "3.9 million cells · 12,000 steps\n86 minutes on 4 CPU cores",
+   "size_px": 44,
+   "band": "top",
+   "align": "left",
+   "box": [
+    64,
+    68,
+    717.9,
+    175.5
+   ],
+   "frames": {
+    "fade_in": [
+     266,
+     269
+    ],
+    "full": [
+     270,
+     411
+    ],
+    "fade_out": [
+     412,
+     415
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": [
+    "cells",
+    "steps",
+    "wall_time",
+    "cores"
+   ]
+  },
+  {
+   "id": "b5.title",
+   "beat": "B5",
+   "text": "Pressure on the car vs the air around it",
+   "size_px": 44,
+   "band": "top",
+   "align": "left",
+   "box": [
+    64,
+    68,
+    894.9,
+    123.6
+   ],
+   "frames": {
+    "fade_in": [
+     416,
+     419
+    ],
+    "full": [
+     420,
+     543
+    ],
+    "fade_out": [
+     544,
+     547
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": [
+    "ref.cp_ff_profile"
+   ],
+   "note": "the colours are Cp relative to the tunnel's own static pressure at the same x (assets car_cp_local.f32)"
+  },
+  {
+   "id": "b5.claim1",
+   "beat": "B5",
+   "text": "No ground-effect suction.",
+   "size_px": 58,
+   "band": "top",
+   "align": "left",
+   "box": [
+    64,
+    137.6,
+    805.3,
+    209.0
+   ],
+   "frames": {
+    "fade_in": [
+     416,
+     419
+    ],
+    "full": [
+     420,
+     543
+    ],
+    "fade_out": [
+     544,
+     547
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": [
+    "claim.no_ground_effect_suction",
+    "cp_local.floor_underside_median",
+    "u.under_floor_s40"
+   ],
+   "note": "the floor's underside is in no more suction than the top of the car, in either reference (local: underside -0.069 vs body top -0.070; inlet: -0.231 vs -0.250); under-floor air 0.59 u0 (Size 30: 0.66); re-referenced floor Cl -0.058 .. -0.023 (solver, inlet ref: -0.296)"
+  },
+  {
+   "id": "b5.claim2",
+   "beat": "B5",
+   "text": "The wings make no net downforce.",
+   "size_px": 44,
+   "band": "top",
+   "align": "left",
+   "box": [
+    64,
+    213.0,
+    821.0,
+    268.6
+   ],
+   "frames": {
+    "fade_in": [
+     416,
+     419
+    ],
+    "full": [
+     420,
+     543
+    ],
+    "fade_out": [
+     544,
+     547
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": [
+    "claim.wings_no_net_downforce"
+   ],
+   "note": "front + rear wing Cl >= 0 on both grids, inlet reference and all five local references (min +0.021, max +0.128)"
+  },
+  {
+   "id": "b5.inset_label",
+   "beat": "B5",
+   "text": "From below",
+   "size_px": 38,
+   "band": "bottom",
+   "align": "right",
+   "box": [
+    794.9,
+    1004,
+    1016.0,
+    1053.0
+   ],
+   "frames": {
+    "fade_in": [
+     416,
+     419
+    ],
+    "full": [
+     420,
+     479
+    ],
+    "fade_out": [
+     480,
+     483
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [],
+   "note": "label of the underside inset (camera below the hidden road, looking up), right of the inset"
+  },
+  {
+   "id": "b5.cp_legend.high",
+   "beat": "B5",
+   "text": "pressure",
+   "size_px": 38,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    840,
+    1104,
+    1010.5,
+    1153.0
+   ],
+   "frames": {
+    "fade_in": [
+     416,
+     419
+    ],
+    "full": [
+     420,
+     543
+    ],
+    "fade_out": [
+     544,
+     547
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [],
+   "note": "vertical colour bar at x 818: top = pressure (warm), bottom = suction (cool), middle = the surrounding air"
+  },
+  {
+   "id": "b5.cp_legend.low",
+   "beat": "B5",
+   "text": "suction",
+   "size_px": 38,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    840,
+    1165.0,
+    984.5,
+    1214.0
+   ],
+   "frames": {
+    "fade_in": [
+     416,
+     419
+    ],
+    "full": [
+     420,
+     543
+    ],
+    "fade_out": [
+     544,
+     547
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": []
+  },
+  {
+   "id": "b5.bars_title",
+   "beat": "B5",
+   "text": "Lift by part",
+   "size_px": 38,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    64,
+    1004,
+    270.0,
+    1053.0
+   ],
+   "frames": {
+    "fade_in": [
+     484,
+     487
+    ],
+    "full": [
+     488,
+     547
+    ],
+    "fade_out": [
+     548,
+     551
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": []
+  },
+  {
+   "id": "b5.bars_axis.down",
+   "beat": "B5",
+   "text": "← downforce",
+   "size_px": 32,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    297.6,
+    1010,
+    510.0,
+    1051.8
+   ],
+   "frames": {
+    "fade_in": [
+     484,
+     487
+    ],
+    "full": [
+     488,
+     547
+    ],
+    "fade_out": [
+     548,
+     551
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": []
+  },
+  {
+   "id": "b5.bars_axis.lift",
+   "beat": "B5",
+   "text": "lift →",
+   "size_px": 32,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    530,
+    1010,
+    614.6,
+    1051.8
+   ],
+   "frames": {
+    "fade_in": [
+     484,
+     487
+    ],
+    "full": [
+     488,
+     547
+    ],
+    "fade_out": [
+     548,
+     551
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": []
+  },
+  {
+   "id": "b5.bar_label.whole_car",
+   "beat": "B5",
+   "text": "Whole car",
+   "size_px": 38,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    64,
+    1056,
+    258.6,
+    1105.0
+   ],
+   "frames": {
+    "fade_in": [
+     484,
+     487
+    ],
+    "full": [
+     488,
+     547
+    ],
+    "fade_out": [
+     548,
+     551
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [
+    "bar.whole_car"
+   ]
+  },
+  {
+   "id": "b5.bar_label.floor",
+   "beat": "B5",
+   "text": "Floor + diffuser",
+   "size_px": 38,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    64,
+    1110,
+    354.5,
+    1159.0
+   ],
+   "frames": {
+    "fade_in": [
+     484,
+     487
+    ],
+    "full": [
+     488,
+     547
+    ],
+    "fade_out": [
+     548,
+     551
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [
+    "bar.floor"
+   ]
+  },
+  {
+   "id": "b5.bar_label.wings",
+   "beat": "B5",
+   "text": "Wings",
+   "size_px": 38,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    64,
+    1152,
+    188.7,
+    1201.0
+   ],
+   "frames": {
+    "fade_in": [
+     484,
+     487
+    ],
+    "full": [
+     488,
+     547
+    ],
+    "fade_out": [
+     548,
+     551
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [
+    "bar.wings"
+   ]
+  },
+  {
+   "id": "b5.bar_label.wheels_susp",
+   "beat": "B5",
+   "text": "Wheels + suspension",
+   "size_px": 38,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    64,
+    1194,
+    468.8,
+    1243.0
+   ],
+   "frames": {
+    "fade_in": [
+     484,
+     487
+    ],
+    "full": [
+     488,
+     547
+    ],
+    "fade_out": [
+     548,
+     551
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [
+    "bar.wheels_susp"
+   ]
+  },
+  {
+   "id": "b5.bar_label.body",
+   "beat": "B5",
+   "text": "Body",
+   "size_px": 38,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    64,
+    1236,
+    165.7,
+    1285.0
+   ],
+   "frames": {
+    "fade_in": [
+     484,
+     487
+    ],
+    "full": [
+     488,
+     547
+    ],
+    "fade_out": [
+     548,
+     551
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [
+    "bar.body"
+   ]
+  },
+  {
+   "id": "b5.bar_value.whole_car",
+   "beat": "B5",
+   "text": "+0.39 (lift)",
+   "size_px": 38,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    292.2,
+    1056,
+    496.0,
+    1105.0
+   ],
+   "frames": {
+    "fade_in": [
+     484,
+     487
+    ],
+    "full": [
+     488,
+     547
+    ],
+    "fade_out": [
+     548,
+     551
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [
+    "cl",
+    "cl_word"
+   ],
+   "note": "the only number in the bars: the run's total Cl (reference-independent), right-aligned in the label column"
+  },
+  {
+   "id": "b6.check",
+   "beat": "B6",
+   "text": "Sphere check, local 2× refinement:\ngrid error 6.4% → 0.3%, at 5.3× the cost",
+   "size_px": 44,
+   "band": "top",
+   "align": "left",
+   "box": [
+    64,
+    68,
+    936.4,
+    175.5
+   ],
+   "frames": {
+    "fade_in": [
+     548,
+     551
+    ],
+    "full": [
+     552,
+     611
+    ],
+    "fade_out": [
+     612,
+     615
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": [
+    "sphere.refine_factor",
+    "sphere.err_coarse_abs",
+    "sphere.err_local_abs",
+    "sphere.cost_local"
+   ],
+   "note": "errors vs the uniformly refined (2x) grid at Re 100 (validate_refinement.json); uniform refinement costs 39× (in numbers.md / the post, not on screen)"
+  },
+  {
+   "id": "b7.end_title",
+   "beat": "B7",
+   "text": "Aero",
+   "size_px": 58,
+   "band": "top",
+   "align": "center",
+   "box": [
+    469.9,
+    68,
+    610.1,
+    139.4
+   ],
+   "frames": {
+    "fade_in": [
+     616,
+     619
+    ],
+    "full": [
+     620,
+     681
+    ],
+    "fade_out": [
+     682,
+     685
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": [],
+   "note": "storyboard string 'Aero · a wind tunnel written from scratch' set as galaxy end_1/end_2; top band so the car can sit low over the loop seam (V7)"
+  },
+  {
+   "id": "b7.end_sub",
+   "beat": "B7",
+   "text": "a wind tunnel written from scratch",
+   "size_px": 44,
+   "band": "top",
+   "align": "center",
+   "box": [
+    170.1,
+    153.4,
+    909.9,
+    209.0
+   ],
+   "frames": {
+    "fade_in": [
+     616,
+     619
+    ],
+    "full": [
+     620,
+     681
+    ],
+    "fade_out": [
+     682,
+     685
+    ]
+   },
+   "mode": "settle",
+   "tnum": false,
+   "number_keys": []
+  },
+  {
+   "id": "persist.re",
+   "beat": "B3-B6",
+   "text": "Re 2,750",
+   "size_px": 38,
+   "band": "bottom",
+   "align": "right",
+   "box": [
+    844.2,
+    1218,
+    1016.0,
+    1267.0
+   ],
+   "frames": {
+    "fade_in": [
+     176,
+     179
+    ],
+    "full": [
+     180,
+     611
+    ],
+    "fade_out": [
+     612,
+     615
+    ]
+   },
+   "mode": "static",
+   "tnum": true,
+   "number_keys": [
+    "re"
+   ],
+   "note": "bottom-right, baseline on the clock row; from B3 (B2's caption already says Re 2,750), out before B7"
+  },
+  {
+   "id": "legend.tracers",
+   "beat": "B2-B3",
+   "text": "slower ← free stream → faster",
+   "size_px": 32,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    64,
+    1190,
+    537.9,
+    1231.8
+   ],
+   "frames": {
+    "fade_in": [
+     86,
+     89
+    ],
+    "full": [
+     90,
+     261
+    ],
+    "fade_out": [
+     262,
+     265
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [],
+   "note": "small, bottom-left; gradient bar under it with the end speeds (fix REN-2)"
+  },
+  {
+   "id": "legend.tracers.lo",
+   "beat": "B2-B3",
+   "text": "0.15×",
+   "size_px": 28,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    64,
+    1247.8,
+    143.9,
+    1286.0
+   ],
+   "frames": {
+    "fade_in": [
+     86,
+     89
+    ],
+    "full": [
+     90,
+     261
+    ],
+    "fade_out": [
+     262,
+     265
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [
+    "tracer_speed_range"
+   ]
+  },
+  {
+   "id": "legend.tracers.hi",
+   "beat": "B2-B3",
+   "text": "1.2×",
+   "size_px": 28,
+   "band": "bottom",
+   "align": "left",
+   "box": [
+    473.8,
+    1247.8,
+    537.9,
+    1286.0
+   ],
+   "frames": {
+    "fade_in": [
+     86,
+     89
+    ],
+    "full": [
+     90,
+     261
+    ],
+    "fade_out": [
+     262,
+     265
+    ]
+   },
+   "mode": "static",
+   "tnum": false,
+   "number_keys": [
+    "tracer_speed_range"
+   ]
+  }
+ ],
+ "cp_legend": {
+  "words": [
+   "pressure",
+   "suction"
+  ],
+  "layout": {
+   "bar_x": 818,
+   "bar_w": 12,
+   "y0": 1110,
+   "y1": 1206,
+   "word_x": 840,
+   "word_px": 38
+  },
+  "range": [
+   -0.4,
+   0.4
+  ],
+  "range_source": "assets/car_meta.json cp_local_range_suggested (not on screen)",
+  "frames": {
+   "fade_in": [
+    416,
+    419
+   ],
+   "full": [
+    420,
+    543
+   ],
+   "fade_out": [
+    544,
+    547
+   ]
+  }
+ },
+ "cp_mix": {
+  "in": [
+   408,
+   420
+  ],
+  "out": [
+   540,
+   552
+  ]
+ },
+ "inset": {
+  "rect": {
+   "x": 64,
+   "y": 1004,
+   "w": 726,
+   "h": 210
+  },
+  "frames": {
+   "fade_in": [
+    416,
+    419
+   ],
+   "full": [
+    420,
+    479
+   ],
+   "fade_out": [
+    480,
+    483
+   ]
+  }
+ },
+ "car_box": {
+  "normal": {
+   "x0": 80,
+   "x1": 1000,
+   "y0": 362,
+   "y1": 970
+  },
+  "hero": {
+   "x0": 40,
+   "x1": 1040,
+   "y1": 1150,
+   "zoom_relax": 0.3,
+   "ramp_in": [
+    580,
+    640
+   ],
+   "full_from": 640,
+   "full_to": 40,
+   "ramp_out": [
+    40,
+    110
+   ]
+  }
+ },
+ "bars": [
+  {
+   "key": "whole_car",
+   "label": "Whole car",
+   "cl": 0.38584275198046575,
+   "members": null,
+   "solver_inlet_ref": 0.38584275198046575,
+   "range_s40": [
+    0.38584275198046575,
+    0.38584275198046575
+   ],
+   "range_s30": [
+    0.49028056890708266,
+    0.49028056890708266
+   ],
+   "row_top_px": 1056
+  },
+  {
+   "key": "floor",
+   "label": "Floor + diffuser",
+   "cl": -0.056876803312061464,
+   "members": [
+    "floor+diffuser"
+   ],
+   "solver_inlet_ref": -0.29604271788659065,
+   "range_s40": [
+    -0.057576165816546176,
+    -0.02296148597694536
+   ],
+   "range_s30": [
+    -0.046404513938084924,
+    -0.004401040454931171
+   ],
+   "row_top_px": 1110
+  },
+  {
+   "key": "wings",
+   "label": "Wings",
+   "cl": 0.022034054893534646,
+   "members": [
+    "front_wing",
+    "rear_wing"
+   ],
+   "solver_inlet_ref": 0.021826026916601925,
+   "range_s40": [
+    0.02109276545773768,
+    0.022034054893534646
+   ],
+   "range_s30": [
+    0.12689197839946476,
+    0.12787387651272714
+   ],
+   "row_top_px": 1152
+  },
+  {
+   "key": "wheels_susp",
+   "label": "Wheels + suspension",
+   "cl": 0.2643652774968877,
+   "members": [
+    "wheels",
+    "suspension"
+   ],
+   "solver_inlet_ref": 0.2708379796230817,
+   "range_s40": [
+    0.26357601455292645,
+    0.26442599733839545
+   ],
+   "range_s30": [
+    0.2220039610991415,
+    0.22294534689760342
+   ],
+   "row_top_px": 1194
+  },
+  {
+   "key": "body",
+   "label": "Body",
+   "cl": 0.14575078716942647,
+   "members": [
+    "body"
+   ],
+   "solver_inlet_ref": 0.38922146332737007,
+   "range_s40": [
+    0.11221059647385984,
+    0.14658909954625038
+   ],
+   "range_s30": [
+    0.13283667344015437,
+    0.17462257166521494
+   ],
+   "row_top_px": 1236
+  }
+ ],
+ "bars_layout": {
+  "label_x": 64,
+  "zero_x": 520,
+  "lift_px": 270,
+  "header_top": 1004,
+  "total_top": 1056,
+  "sep_y": 1105,
+  "row0_top": 1110,
+  "row_pitch": 42,
+  "bar_half_h": 8,
+  "value_gap": 12
+ },
+ "bars_axis": {
+  "zero": "centre line",
+  "left": "downforce (Cl < 0)",
+  "right": "lift (Cl > 0)",
+  "scale_max_abs": 0.38584275198046575,
+  "reference": "re-referenced to the local far-field static pressure (numbers.json part_cl_local.*)",
+  "total": {
+   "label": "Whole car",
+   "cl": 0.38584275198046575,
+   "display": "+0.39"
+  }
+ },
+ "tracer_legend": {
+  "lo": 0.15,
+  "hi": 1.2,
+  "neutral": 1.0
+ },
+ "end_card_full_string": "Aero · a wind tunnel written from scratch",
+ "frame_plan": {
+  "b1": {
+   "fade_in": [
+    686,
+    689
+   ],
+   "full": [
+    0,
+    81
+   ],
+   "fade_out": [
+    82,
+    85
+   ]
+  },
+  "b2": {
+   "fade_in": [
+    86,
+    89
+   ],
+   "full": [
+    90,
+    171
+   ],
+   "fade_out": [
+    172,
+    175
+   ]
+  },
+  "b3": {
+   "fade_in": [
+    176,
+    179
+   ],
+   "full": [
+    180,
+    261
+   ],
+   "fade_out": [
+    262,
+    265
+   ]
+  },
+  "b4": {
+   "fade_in": [
+    266,
+    269
+   ],
+   "full": [
+    270,
+    411
+   ],
+   "fade_out": [
+    412,
+    415
+   ]
+  },
+  "b5": {
+   "fade_in": [
+    416,
+    419
+   ],
+   "full": [
+    420,
+    543
+   ],
+   "fade_out": [
+    544,
+    547
+   ]
+  },
+  "b5_inset": {
+   "fade_in": [
+    416,
+    419
+   ],
+   "full": [
+    420,
+    479
+   ],
+   "fade_out": [
+    480,
+    483
+   ]
+  },
+  "b5_bars": {
+   "fade_in": [
+    484,
+    487
+   ],
+   "full": [
+    488,
+    547
+   ],
+   "fade_out": [
+    548,
+    551
+   ]
+  },
+  "b5_legend": {
+   "fade_in": [
+    416,
+    419
+   ],
+   "full": [
+    420,
+    543
+   ],
+   "fade_out": [
+    544,
+    547
+   ]
+  },
+  "b6": {
+   "fade_in": [
+    548,
+    551
+   ],
+   "full": [
+    552,
+    611
+   ],
+   "fade_out": [
+    612,
+    615
+   ]
+  },
+  "b7": {
+   "fade_in": [
+    616,
+    619
+   ],
+   "full": [
+    620,
+    681
+   ],
+   "fade_out": [
+    682,
+    685
+   ]
+  },
+  "re": {
+   "fade_in": [
+    176,
+    179
+   ],
+   "full": [
+    180,
+    611
+   ],
+   "fade_out": [
+    612,
+    615
+   ]
+  },
+  "legend": {
+   "fade_in": [
+    86,
+    89
+   ],
+   "full": [
+    90,
+    261
+   ],
+   "fade_out": [
+    262,
+    265
+   ]
+  }
+ },
+ "frame_rule": "fade_in/full/fade_out are inclusive frame ranges; alpha per style.json animation; mode 'settle' = galaxy settle (alpha as the card, words rise 12 px with a 2-frame stagger over 14 frames from 'full'[0])",
+ "layout_checks": [
+  {
+   "id": "b1.headline",
+   "ok": true,
+   "detail": "box [64, 64, 740, 299]"
+  },
+  {
+   "id": "b2.caption",
+   "ok": true,
+   "detail": "box [64, 68, 798, 176]"
+  },
+  {
+   "id": "b2.compare",
+   "ok": true,
+   "detail": "box [64, 188, 847, 281]"
+  },
+  {
+   "id": "b2.air_label",
+   "ok": true,
+   "detail": "w 69 (position by renderer)"
+  },
+  {
+   "id": "b3.context",
+   "ok": true,
+   "detail": "box [79, 68, 1001, 117]"
+  },
+  {
+   "id": "b3.equation",
+   "ok": true,
+   "detail": "box [144, 133, 936, 255]"
+  },
+  {
+   "id": "b3.method",
+   "ok": true,
+   "detail": "box [64, 1001, 850, 1160]"
+  },
+  {
+   "id": "b4.caption",
+   "ok": true,
+   "detail": "box [64, 68, 718, 176]"
+  },
+  {
+   "id": "b5.title",
+   "ok": true,
+   "detail": "box [64, 68, 895, 124]"
+  },
+  {
+   "id": "b5.claim1",
+   "ok": true,
+   "detail": "box [64, 138, 805, 209]"
+  },
+  {
+   "id": "b5.claim2",
+   "ok": true,
+   "detail": "box [64, 213, 821, 269]"
+  },
+  {
+   "id": "b5.inset_label",
+   "ok": true,
+   "detail": "box [795, 1004, 1016, 1053]"
+  },
+  {
+   "id": "b5.cp_legend.high",
+   "ok": true,
+   "detail": "box [840, 1104, 1010, 1153]"
+  },
+  {
+   "id": "b5.cp_legend.low",
+   "ok": true,
+   "detail": "box [840, 1165, 984, 1214]"
+  },
+  {
+   "id": "b5.bars_title",
+   "ok": true,
+   "detail": "box [64, 1004, 270, 1053]"
+  },
+  {
+   "id": "b5.bars_axis.down",
+   "ok": true,
+   "detail": "box [298, 1010, 510, 1052]"
+  },
+  {
+   "id": "b5.bars_axis.lift",
+   "ok": true,
+   "detail": "box [530, 1010, 615, 1052]"
+  },
+  {
+   "id": "b5.bar_label.whole_car",
+   "ok": true,
+   "detail": "box [64, 1056, 259, 1105]"
+  },
+  {
+   "id": "b5.bar_label.floor",
+   "ok": true,
+   "detail": "box [64, 1110, 354, 1159]"
+  },
+  {
+   "id": "b5.bar_label.wings",
+   "ok": true,
+   "detail": "box [64, 1152, 189, 1201]"
+  },
+  {
+   "id": "b5.bar_label.wheels_susp",
+   "ok": true,
+   "detail": "box [64, 1194, 469, 1243]"
+  },
+  {
+   "id": "b5.bar_label.body",
+   "ok": true,
+   "detail": "box [64, 1236, 166, 1285]"
+  },
+  {
+   "id": "b5.bar_value.whole_car",
+   "ok": true,
+   "detail": "box [292, 1056, 496, 1105]"
+  },
+  {
+   "id": "b6.check",
+   "ok": true,
+   "detail": "box [64, 68, 936, 176]"
+  },
+  {
+   "id": "b7.end_title",
+   "ok": true,
+   "detail": "box [470, 68, 610, 139]"
+  },
+  {
+   "id": "b7.end_sub",
+   "ok": true,
+   "detail": "box [170, 153, 910, 209]"
+  },
+  {
+   "id": "persist.re",
+   "ok": true,
+   "detail": "box [844, 1218, 1016, 1267]"
+  },
+  {
+   "id": "legend.tracers",
+   "ok": true,
+   "detail": "box [64, 1190, 538, 1232]"
+  },
+  {
+   "id": "legend.tracers.lo",
+   "ok": true,
+   "detail": "box [64, 1248, 144, 1286]"
+  },
+  {
+   "id": "legend.tracers.hi",
+   "ok": true,
+   "detail": "box [474, 1248, 538, 1286]"
+  },
+  {
+   "id": "b1.headline full>=2s",
+   "ok": true,
+   "detail": "full 0-81 = 2.73 s"
+  },
+  {
+   "id": "b2.caption full>=2s",
+   "ok": true,
+   "detail": "full 90-171 = 2.73 s"
+  },
+  {
+   "id": "b2.compare full>=2s",
+   "ok": true,
+   "detail": "full 90-171 = 2.73 s"
+  },
+  {
+   "id": "b2.air_label full>=2s",
+   "ok": true,
+   "detail": "full 90-171 = 2.73 s"
+  },
+  {
+   "id": "b3.context full>=2s",
+   "ok": true,
+   "detail": "full 180-261 = 2.73 s"
+  },
+  {
+   "id": "b3.equation full>=2s",
+   "ok": true,
+   "detail": "full 180-261 = 2.73 s"
+  },
+  {
+   "id": "b3.method full>=2s",
+   "ok": true,
+   "detail": "full 180-261 = 2.73 s"
+  },
+  {
+   "id": "b4.caption full>=2s",
+   "ok": true,
+   "detail": "full 270-411 = 4.73 s"
+  },
+  {
+   "id": "b5.title full>=2s",
+   "ok": true,
+   "detail": "full 420-543 = 4.13 s"
+  },
+  {
+   "id": "b5.claim1 full>=2s",
+   "ok": true,
+   "detail": "full 420-543 = 4.13 s"
+  },
+  {
+   "id": "b5.claim2 full>=2s",
+   "ok": true,
+   "detail": "full 420-543 = 4.13 s"
+  },
+  {
+   "id": "b5.inset_label full>=2s",
+   "ok": true,
+   "detail": "full 420-479 = 2.00 s"
+  },
+  {
+   "id": "b5.cp_legend.high full>=2s",
+   "ok": true,
+   "detail": "full 420-543 = 4.13 s"
+  },
+  {
+   "id": "b5.cp_legend.low full>=2s",
+   "ok": true,
+   "detail": "full 420-543 = 4.13 s"
+  },
+  {
+   "id": "b5.bars_title full>=2s",
+   "ok": true,
+   "detail": "full 488-547 = 2.00 s"
+  },
+  {
+   "id": "b5.bars_axis.down full>=2s",
+   "ok": true,
+   "detail": "full 488-547 = 2.00 s"
+  },
+  {
+   "id": "b5.bars_axis.lift full>=2s",
+   "ok": true,
+   "detail": "full 488-547 = 2.00 s"
+  },
+  {
+   "id": "b5.bar_label.whole_car full>=2s",
+   "ok": true,
+   "detail": "full 488-547 = 2.00 s"
+  },
+  {
+   "id": "b5.bar_label.floor full>=2s",
+   "ok": true,
+   "detail": "full 488-547 = 2.00 s"
+  },
+  {
+   "id": "b5.bar_label.wings full>=2s",
+   "ok": true,
+   "detail": "full 488-547 = 2.00 s"
+  },
+  {
+   "id": "b5.bar_label.wheels_susp full>=2s",
+   "ok": true,
+   "detail": "full 488-547 = 2.00 s"
+  },
+  {
+   "id": "b5.bar_label.body full>=2s",
+   "ok": true,
+   "detail": "full 488-547 = 2.00 s"
+  },
+  {
+   "id": "b5.bar_value.whole_car full>=2s",
+   "ok": true,
+   "detail": "full 488-547 = 2.00 s"
+  },
+  {
+   "id": "b6.check full>=2s",
+   "ok": true,
+   "detail": "full 552-611 = 2.00 s"
+  },
+  {
+   "id": "b7.end_title full>=2s",
+   "ok": true,
+   "detail": "full 620-681 = 2.07 s"
+  },
+  {
+   "id": "b7.end_sub full>=2s",
+   "ok": true,
+   "detail": "full 620-681 = 2.07 s"
+  },
+  {
+   "id": "persist.re full>=2s",
+   "ok": true,
+   "detail": "full 180-611 = 14.40 s"
+  },
+  {
+   "id": "legend.tracers full>=2s",
+   "ok": true,
+   "detail": "full 90-261 = 5.73 s"
+  },
+  {
+   "id": "legend.tracers.lo full>=2s",
+   "ok": true,
+   "detail": "full 90-261 = 5.73 s"
+  },
+  {
+   "id": "legend.tracers.hi full>=2s",
+   "ok": true,
+   "detail": "full 90-261 = 5.73 s"
+  },
+  {
+   "id": "no same-place overlap",
+   "ok": true,
+   "detail": "none"
+  },
+  {
+   "id": "readout.line_text clear of persist.re",
+   "ok": true,
+   "detail": "box [61, 1138, 632, 1203]"
+  },
+  {
+   "id": "readout.line_text in bottom band",
+   "ok": true,
+   "detail": "box [61, 1138, 632, 1203]"
+  },
+  {
+   "id": "readout.line_text x step_text",
+   "ok": true,
+   "detail": "[61, 1138, 632, 1203] / [61, 1208, 354, 1273]"
+  },
+  {
+   "id": "readout.line_text x note_text",
+   "ok": true,
+   "detail": "[61, 1138, 632, 1203] / [61, 1082, 601, 1135]"
+  },
+  {
+   "id": "readout.line_text x sparkline",
+   "ok": true,
+   "detail": "[61, 1138, 632, 1203] / [700, 1040, 1016, 1190]"
+  },
+  {
+   "id": "readout.step_text clear of persist.re",
+   "ok": true,
+   "detail": "box [61, 1208, 354, 1273]"
+  },
+  {
+   "id": "readout.step_text in bottom band",
+   "ok": true,
+   "detail": "box [61, 1208, 354, 1273]"
+  },
+  {
+   "id": "readout.step_text x note_text",
+   "ok": true,
+   "detail": "[61, 1208, 354, 1273] / [61, 1082, 601, 1135]"
+  },
+  {
+   "id": "readout.step_text x sparkline",
+   "ok": true,
+   "detail": "[61, 1208, 354, 1273] / [700, 1040, 1016, 1190]"
+  },
+  {
+   "id": "readout.note_text clear of persist.re",
+   "ok": true,
+   "detail": "box [61, 1082, 601, 1135]"
+  },
+  {
+   "id": "readout.note_text in bottom band",
+   "ok": true,
+   "detail": "box [61, 1082, 601, 1135]"
+  },
+  {
+   "id": "readout.note_text x sparkline",
+   "ok": true,
+   "detail": "[61, 1082, 601, 1135] / [700, 1040, 1016, 1190]"
+  },
+  {
+   "id": "readout.sparkline clear of persist.re",
+   "ok": true,
+   "detail": "box [700, 1040, 1016, 1190]"
+  },
+  {
+   "id": "readout.sparkline in bottom band",
+   "ok": true,
+   "detail": "box [700, 1040, 1016, 1190]"
+  }
+ ]
+}

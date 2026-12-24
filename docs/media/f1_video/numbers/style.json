@@ -1,0 +1,183 @@
+{
+ "source": {
+  "files": [
+   "/home/user/nathan-w123/galaxy-collision-sim/render/linkedin_cut.py",
+   "/home/user/nathan-w123/galaxy-collision-sim/render/annotate.py",
+   "/home/user/nathan-w123/galaxy-collision-sim/render/annotate_math.py",
+   "/home/user/nathan-w123/galaxy-collision-sim/render/overlay.py",
+   "/home/user/nathan-w123/galaxy-collision-sim/render/configs/linkedin_4x5_math.yaml",
+   "/home/user/nathan-w123/galaxy-collision-sim/render/configs/linkedin_4x5.yaml"
+  ],
+  "note": "values parsed from those files by compute_numbers.py (regex/yaml), not retyped. overlay.py is the galaxy's older non-LinkedIn overlay (multi-weight, scrims); the LinkedIn cut does not use it, so only the Inter Bold / white / black-stroke look applies."
+ },
+ "canvas": {
+  "width": 1080,
+  "height": 1350,
+  "fps": 30,
+  "frames": 690
+ },
+ "font": {
+  "family": "Inter",
+  "weight": "Bold",
+  "file": "/usr/share/fonts/opentype/inter/Inter-Bold.otf",
+  "copy": "fonts/Inter-Bold.otf (relative to numbers/)",
+  "layout_engine": "raqm",
+  "tabular_figures": "tnum (counters/readouts only; it also widens punctuation in Inter)"
+ },
+ "colors": {
+  "text": [
+   255,
+   255,
+   255
+  ],
+  "stroke": [
+   0,
+   0,
+   0
+  ],
+  "timeline_track": [
+   60,
+   60,
+   60
+  ],
+  "timeline_fill": [
+   255,
+   255,
+   255
+  ],
+  "tick_unlit": [
+   110,
+   110,
+   110
+  ],
+  "background_galaxy": [
+   0,
+   0,
+   0
+  ],
+  "background_this_video": "#0d1117 (SparLab)"
+ },
+ "stroke": {
+  "text_px": 3,
+  "superscript_px": 2,
+  "panels": "none (no boxes, no scrims)"
+ },
+ "sizes_px": {
+  "headline": 66,
+  "title": 58,
+  "equation": 50,
+  "label": 44,
+  "clock": 48,
+  "readout": 38,
+  "context": 38,
+  "bar_label_this_video": 32,
+  "bar_label_note": "32 px is this video's own choice (6 bar rows must fit the bottom band); the galaxy cut's smallest text is 38 px"
+ },
+ "superscript": {
+  "scale": 0.68,
+  "rise": 0.4,
+  "markup": "word^{sup}"
+ },
+ "leading": {
+  "block": 1.18,
+  "galaxy_v1_headline": 1.16,
+  "galaxy_v1_caption": 1.22,
+  "block_height": "(lines-1)*lead*size + ascent + 0.6*descent"
+ },
+ "layout": {
+  "margin": 64,
+  "top": 64,
+  "gap": 26,
+  "safe_text_x": [
+   64,
+   1016
+  ],
+  "timeline_bar": {
+   "x0": 64,
+   "x1": 1016,
+   "y": 1280,
+   "h": 6
+  },
+  "clock_baseline": 1258,
+  "readout_rows_baselines": [
+   1166,
+   1212,
+   1258
+  ],
+  "context_to_equation_gap": 16,
+  "headline_top": 64,
+  "label_top": 68,
+  "title_top": 74,
+  "endcard_title_top": 94,
+  "endcard_sub_gap": 26,
+  "bands_this_video": {
+   "top": [
+    0,
+    330
+   ],
+   "car": [
+    330,
+    1000
+   ],
+   "bottom": [
+    1000,
+    1286
+   ]
+  }
+ },
+ "animation": {
+  "ease": "smoothstep x*x*(3-2x), x clipped to [0,1]",
+  "galaxy_fade_frames": 6,
+  "card_fade_frames_this_video": 4,
+  "card_rule_this_video": "full opacity from the beat's first frame; fade in over the previous beat's last 4 frames; the outgoing card in the same region fades out over the 4 frames before that (sequential, never two cards overlapping in one place)",
+  "fade_in_alpha": "a(f) = ease((f - (s - 5)) / 5) for f in [s-4, s-1]; 1 from s",
+  "fade_out_alpha": "a(f) = ease((e + 5 - f) / 5) for f in [e+1, e+4]; 0 after",
+  "settle": {
+   "per_word_delay_frames": 2,
+   "duration_frames": 14,
+   "rise_px": 12,
+   "alpha": "1 from the first frame (only position moves)",
+   "formula": "e = ease((f - s0 - k*2)/14); dy = (1-e)*12"
+  },
+  "reveal": {
+   "stagger_frames": 3,
+   "duration_frames": 6,
+   "rise_px": 14,
+   "formula": "e = ease((f - s0 - k*stagger)/dur); alpha = min(e, out); dy = (1-e)*14",
+   "label_stagger_used": [
+    2,
+    1,
+    0
+   ]
+  },
+  "static": {
+   "formula": "alpha = min(ease((f - s0 + 1)/6), ease((s1 - f)/6))"
+  },
+  "out_fade_frames": 6,
+  "lock_pulse": {
+   "amplitude": 0.14,
+   "duration_frames": 9,
+   "formula": "scale = 1 + 0.14*(1 - ease((f - lock)/9)) about the block centre"
+  },
+  "hero_headline": "frame 0 is the poster frame: draw the headline fully settled at frame 0 (no settle offset); the galaxy 'settle' mode would leave words 12 px low at frame 0"
+ },
+ "timeline": {
+  "height_px": 6,
+  "track": "timeline_track",
+  "fill": "white",
+  "ticks": {
+   "w_px": 4,
+   "overhang_px": 9
+  }
+ },
+ "galaxy_v1_layout": {
+  "margin": 64,
+  "headline_px": 68,
+  "caption_px": 48,
+  "clock_px": 48,
+  "top": 64,
+  "gap": 26,
+  "bar_px": 6,
+  "clock_gap": 26
+ }
+}

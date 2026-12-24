@@ -1,0 +1,906 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Aero car</title>
+<style>
+  html, body { margin: 0; width: 1080px; height: 1350px; overflow: hidden; background: #0d1117; }
+  canvas { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1350"></canvas>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// The F1 car in Aero's wind tunnel, one video frame at a time.
+//   window.renderFrame(f, opts) draws frame f (0..689) and returns its metadata
+//   (camera, inflow-arrow label anchor, inset rectangle, Cp blend).
+//   opts.mask: only the car silhouette, white on black, main camera only.
+// Assets follow the contract in ../assets/README.md (metres, STL axes:
+// x downstream, y up, z span).  ?assets=<dir relative to this page>.
+//
+// Layer mode (for the editable layer export, render/capture_layers.mjs):
+//   ?layer=full (default, the video frame exactly as before) | background_road | road_full |
+//          car | arrow | fluid | inset | car_gloss | car_cp
+//   (opts.layer overrides it per call).  Every layer other than full draws ONE element into a
+//   transparent canvas (alpha: true, cleared to 0,0,0,0) with the same camera, lights,
+//   environment, colour space and draw order as the full frame; whatever occludes it in the full
+//   frame is drawn depth-only (colorWrite false, same programs, so the depth buffer is identical):
+//     background_road  opaque: background + belt, contact shadow left out
+//     road_full        opaque: background + belt with its contact shadow (only used to derive the
+//                      road_shadow layer = black at alpha 1 - road_full / background_road)
+//     car              the car with the beat-5 gloss -> Cp ramp; the belt depth-only (tyre caps)
+//     car_gloss/car_cp the car always glossy (mix 0) / always pressure-coloured (mix 1)
+//     arrow            the B2 inflow arrow; belt and car depth-only
+//     fluid            the tracers with their car-silhouette holdout (uCarMask) and the belt, car
+//                      and arrow depth-only, blended exactly as in the full frame
+//     inset            the B5 underside panel (its opaque rect with its background fade)
+//   window.readLayerRGBA() returns the canvas as premultiplied RGBA (base64, bottom row first).
+//   ?fluidfloat=1 (used by capture_layers.mjs for the fluid pass): the fluid layer is drawn into a
+//   4x multisampled half-float target instead of the canvas, with the same calls; read it with
+//   window.readLayerFloat16() (premultiplied RGBA as 16-bit unorm), so faint tracer tails keep their
+//   real colour and overlapping tracers are not rounded to 8 bits at every blend.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const W = 1080, H = 1350, FPS = 30;
+const TOTAL = 690;
+window.TOTAL_FRAMES = TOTAL;
+const params = new URLSearchParams(location.search);
+const A = (params.get('assets') || '../assets').replace(/\/$/, '');
+const LAYER_NAMES = ['full', 'background_road', 'road_full', 'car', 'arrow', 'fluid', 'inset', 'car_gloss', 'car_cp'];
+const LAYER = params.get('layer') || 'full';
+if (!LAYER_NAMES.includes(LAYER)) throw new Error(`unknown layer ${LAYER}; one of ${LAYER_NAMES.join(', ')}`);
+const LAYERED = LAYER !== 'full';            // transparent canvas only in the layer modes
+window.LAYER = LAYER;
+
+// ---- timeline (frames) ------------------------------------------------------
+const B = { hero: 0, setup: 90, method: 180, readout: 270, reveal: 420, valid: 540, end: 600, total: 690 };
+const ease = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
+// visible on [a, b] at full strength, ramps of `r` frames outside it
+const window01 = (f, a, b, rin = 4, rout = 4) =>
+  Math.min(ease((f - (a - rin) + 1) / rin), ease(((b + rout) - f) / rout));
+
+// windows of the 3D elements follow their cards in ../numbers/text.json (same fade formula as
+// compose.py / style.json): the arrow with the 'Air' label, the inset with its 'From below' label
+let TEXTJ = null;
+try { const r = await fetch('../numbers/text.json'); if (r.ok) TEXTJ = await r.json(); } catch (e) { TEXTJ = null; }
+const elFrames = (id, dflt) => { const e = TEXTJ && TEXTJ.elements.find((x) => x.id === id); return e ? e.frames : dflt; };
+function cardAlpha(fr, f) {
+  const [s, e] = fr.full;
+  if (f >= s && f <= e) return 1;
+  if (fr.fade_in && f >= fr.fade_in[0] && f <= fr.fade_in[1]) { const se = s > fr.fade_in[1] ? s : s + TOTAL; return ease((f - (se - 5)) / 5); }
+  if (fr.fade_out && f >= fr.fade_out[0] && f <= fr.fade_out[1]) return ease((e + 5 - f) / 5);
+  return 0;
+}
+const FR_ARROW = elFrames('b2.air_label', { fade_in: [86, 89], full: [90, 171], fade_out: [172, 175] });
+const FR_INSET = (TEXTJ && TEXTJ.inset) ? TEXTJ.inset.frames : elFrames('b5.inset_label', { fade_in: [416, 419], full: [420, 479], fade_out: [480, 483] });
+// Cp on the car (text.json cp_mix): fully on at B5's first frame (fix V16), off once its cards are gone
+const CPM = (TEXTJ && TEXTJ.cp_mix) ? TEXTJ.cp_mix : { in: [408, 420], out: [540, 552] };
+const cpMix = (f) => Math.min(ease((f - CPM.in[0]) / (CPM.in[1] - CPM.in[0])), ease((CPM.out[1] - f) / (CPM.out[1] - CPM.out[0])));
+const arrowAlpha = (f) => cardAlpha(FR_ARROW, f);
+const insetAlpha = (f) => cardAlpha(FR_INSET, f);
+// tracers dim while the Cp is on the car (they would hide the colours), back afterwards
+const tracerGain = (f) => 1.0 - 0.45 * cpMix(f);
+
+// ---- loading ------------------------------------------------------------------
+async function bin(name, T) { return new T(await (await fetch(`${A}/${name}`)).arrayBuffer()); }
+async function json(name, fallback) {
+  const r = await fetch(`${A}/${name}`);
+  if (!r.ok) { if (fallback !== undefined) { console.warn(`missing ${name}: using defaults`); return fallback; } throw new Error(`missing ${name}`); }
+  return r.json();
+}
+const meta = await json('car_meta.json', null);
+const scene_ = await json('scene.json', { y_road_m: 0.0 });
+const tj = await json('tracers.json');
+const shj = await json('road_shadow.json');
+const [cpos, cnrm, cidx, cpart, cao, ccp] = await Promise.all([
+  bin('car_pos.f32', Float32Array), bin('car_nrm.f32', Float32Array), bin('car_idx.u32', Uint32Array),
+  bin('car_part.u8', Uint8Array), bin('car_ao.f32', Float32Array),
+  (params.get('cpref') === 'inlet' ? bin('car_cp.f32', Float32Array)
+    : fetch(`${A}/car_cp_local.f32`).then((r) => (r.ok ? r.arrayBuffer().then((b) => new Float32Array(b)) : bin('car_cp.f32', Float32Array))))]);
+const [tpos, tspd, talp, tph] = await Promise.all([
+  bin('tracer_pos.f32', Float32Array), bin('tracer_speed.f32', Float32Array),
+  bin('tracer_alpha.f32', Float32Array), bin('tracer_phase.i32', Int32Array)]);
+
+if (meta === null || meta.vertex_count === undefined) {          // car_meta.json not written yet
+  const m = { vertex_count: cpos.length / 3, index_count: cidx.length,
+              parts: ['front_wing', 'rear_wing', 'suspension', 'wheels', 'floor+diffuser', 'body'],
+              cp_range_suggested: [-0.75, 0.75], bbox_min: [1e9, 1e9, 1e9], bbox_max: [-1e9, -1e9, -1e9] };
+  for (let i = 0; i < cpos.length; i += 3) for (let k = 0; k < 3; k++) {
+    m.bbox_min[k] = Math.min(m.bbox_min[k], cpos[i + k]); m.bbox_max[k] = Math.max(m.bbox_max[k], cpos[i + k]); }
+  window.META_FALLBACK = true;
+  var META = m;
+} else { var META = meta; }
+// tracer_alpha already includes the assets' disturbance rule when tracers.json says so:
+// then the shader's own speed-based visibility is off (?vis=1 forces it on)
+const OWN_VIS = params.has('vis') ? Number(params.get('vis')) : ((tj.alpha_rule && tj.alpha_rule.disturbance) ? 0 : 1);
+
+// ---- renderer, environment ------------------------------------------------------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer(LAYERED ? { canvas, antialias: true, preserveDrawingBuffer: true, alpha: true }
+                                                 : { canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.autoClear = false;
+const BG = new THREE.Color(0x0d1117);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+// RoomEnvironment through PMREM (as the SparLab tower), with its walls and boxes darkened
+// (?room=1 keeps them white): a near-black clearcoat in a white room reads as chrome; in a
+// dark room with the same light panels it reads as a glossy black livery.
+const room = new RoomEnvironment();
+const ROOM = Number(params.get('room') || 0.10);
+room.traverse((o) => { if (o.isMesh && o.material.isMeshStandardMaterial) o.material.color.setScalar(ROOM); });
+const envTex = pmrem.fromScene(room, 0.04).texture;
+const roomBright = new RoomEnvironment();
+const envBright = pmrem.fromScene(roomBright, 0.04).texture;   // for the Cp colours (diffuse light)
+scene.environment = envTex;
+// rotated so the room's light panels do not flood the nose and wing tops at the hero angle (V7)
+scene.environmentRotation = new THREE.Euler(0, THREE.MathUtils.degToRad(Number(params.get('envrot') || 260)), 0);
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.05, 400);
+// a soft key light that rides with the camera (above and to the left of the lens) plus a rim
+// light from behind-above, so the black car keeps its shape in side views where the dark room
+// gives it nothing to reflect.  Only lights the car (layer 1): the road and tracers are unlit.
+const KEY = Number(params.get('key') || 1.4), RIM = Number(params.get('rim') || 1.5);
+const keyLight = new THREE.DirectionalLight(0xffffff, KEY);
+keyLight.position.set(-0.6, 0.8, 1.0); camera.add(keyLight); keyLight.target.position.set(0, 0, -1); camera.add(keyLight.target);
+const rimLight = new THREE.DirectionalLight(0xdfe8ff, RIM);
+rimLight.position.set(0.3, 0.6, -1.0); camera.add(rimLight); rimLight.target.position.set(0, 0, 0); camera.add(rimLight.target);
+scene.add(camera);
+
+// ---- car ------------------------------------------------------------------------
+const NV = META.vertex_count;
+const PARTS = META.parts;
+const WHEELS = PARTS.indexOf('wheels');
+const g = new THREE.BufferGeometry();
+g.setAttribute('position', new THREE.BufferAttribute(cpos, 3));
+g.setAttribute('normal', new THREE.BufferAttribute(cnrm, 3));
+const col = new Float32Array(NV * 3);
+const colAttr = new THREE.BufferAttribute(col, 3);
+g.setAttribute('color', colAttr);
+const idxBody = [], idxTyre = [];
+for (let t = 0; t < cidx.length; t += 3) {
+  const a = cidx[t], b = cidx[t + 1], c = cidx[t + 2];
+  const tyre = cpart[a] === WHEELS && cpart[b] === WHEELS && cpart[c] === WHEELS;
+  (tyre ? idxTyre : idxBody).push(a, b, c);
+}
+const gBody = g.clone(); gBody.setIndex(idxBody);
+const gTyre = g.clone(); gTyre.setIndex(idxTyre);
+gBody.setAttribute('color', colAttr); gTyre.setAttribute('color', colAttr);   // share one colour buffer
+// colours (linear): livery near-black, tyres dark rubber; AO multiplies both
+const srgb2lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+const hexLin = (h) => [srgb2lin(((h >> 16) & 255) / 255), srgb2lin(((h >> 8) & 255) / 255), srgb2lin((h & 255) / 255)];
+const LIVERY = hexLin(Number('0x' + (params.get('livery') || '1c2029')));
+const TYRE = hexLin(Number('0x' + (params.get('tyre') || '141517')));
+// Cp colour map (diverging, matched to the tracer colours: suction = fast air = cool, pressure = slow air = warm)
+const CP_LOCAL = params.get('cpref') !== 'inlet' && META.cp_local_range_suggested;
+const CP_RNG = CP_LOCAL ? META.cp_local_range_suggested : (META.cp_range_suggested || [-1.2, 1.0]);
+const CP_LO = CP_RNG[0], CP_HI = CP_RNG[1];
+// continuous diverging map, neutral (= the surrounding air's pressure) a dark slate: suction (fast air)
+// bright blue, pressure (slow air) orange to yellow, matching the tracer colours (fixes V3, PHYS-2).
+// t = 0.5 + 0.5 Cp / R, clipped (R = the side's range end).
+// a neutral plateau over |Cp - Cp_ff| < 0.2 R (= 0.08 q for R = 0.4): the surrounding air's pressure; stops are
+// interpolated in sRGB (perceptual), so a dark-to-bright ramp does not read as mostly bright
+const CP_STOPS = [[0.00, 0x8fe3ff], [0.20, 0x2f8ff0], [0.40, 0x363d48], [0.60, 0x363d48], [0.80, 0xf07a32], [1.00, 0xffd36b]];
+window.CP_STOPS = CP_STOPS;
+function cpT(cp) { return cp < 0 ? 0.5 - 0.5 * Math.min(1, cp / CP_LO) : 0.5 + 0.5 * Math.min(1, cp / CP_HI); }
+function cpColor(cp) {
+  const t = cpT(cp);
+  let k = 0; while (k < CP_STOPS.length - 2 && t > CP_STOPS[k + 1][0]) k++;
+  const [t0, c0] = CP_STOPS[k], [t1, c1] = CP_STOPS[k + 1];
+  const u = Math.min(1, Math.max(0, (t - t0) / Math.max(1e-6, t1 - t0)));
+  const ch = (h, k) => ((h >> (16 - 8 * k)) & 255) / 255;
+  return [0, 1, 2].map((k) => srgb2lin(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * u));
+}
+// Cp shows as self-lit colour (emission) so it reads in the dark studio; AO still shades it
+const cpCol = new Float32Array(NV * 3);
+for (let i = 0; i < NV; i++) { const c = cpColor(ccp[i]); const aoC = 0.45 + 0.55 * cao[i]; cpCol.set(c.map((v) => v * aoC), 3 * i); }
+const cpAttr = new THREE.BufferAttribute(cpCol, 3);
+gBody.setAttribute('cpcol', cpAttr); gTyre.setAttribute('cpcol', cpAttr);
+const cpEmit = { value: 0 };
+function addCpEmission(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uCpEmit = cpEmit;
+    sh.vertexShader = 'attribute vec3 cpcol;\nvarying vec3 vCpCol;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vCpCol = cpcol;');
+    sh.fragmentShader = 'uniform float uCpEmit;\nvarying vec3 vCpCol;\n' +
+      sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vCpCol * uCpEmit;');
+  };
+}
+let lastMix = -1;
+function setCarColours(mix) {
+  if (Math.abs(mix - lastMix) < 1e-4) return;
+  lastMix = mix;
+  for (let i = 0; i < NV; i++) {
+    const base = cpart[i] === WHEELS ? TYRE : LIVERY;
+    const ao = cao[i];
+    for (let k = 0; k < 3; k++)
+      col[3 * i + k] = ((1 - mix) * base[k] + mix * 0.55 * cpCol[3 * i + k]) * ao;
+  }
+  colAttr.needsUpdate = true;
+}
+const CC = { metal: Number(params.get('metal') || 0.15), rough: Number(params.get('rough') || 0.34),
+             cc: Number(params.get('cc') || 1.0), ccr: Number(params.get('ccr') || 0.05), cpg: Number(params.get('cpg') || 0.55),
+             env: Number(params.get('env') || 1.0) };
+const matBody = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, metalness: CC.metal,
+  roughness: CC.rough, clearcoat: CC.cc, clearcoatRoughness: CC.ccr, envMapIntensity: CC.env });
+const matTyre = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0.0, roughness: 0.9 });
+addCpEmission(matBody); addCpEmission(matTyre);
+const carBody = new THREE.Mesh(gBody, matBody);
+const carTyre = new THREE.Mesh(gTyre, matTyre);
+const car = new THREE.Group(); car.add(carBody, carTyre);
+scene.add(car);
+function setCarLook(mix) {
+  setCarColours(mix);
+  matBody.metalness = CC.metal * (1 - mix);
+  matBody.roughness = CC.rough + 0.25 * mix;
+  matBody.clearcoat = CC.cc * (1.0 - 0.6 * mix);
+  // with scene.environment, three.js takes the env strength from scene.environmentIntensity (not the material's)
+  scene.environmentIntensity = CC.env * (1.0 - 0.5 * mix);
+  cpEmit.value = CC.cpg * mix;
+}
+const matMask = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+// ---- road: dark rolling belt, baked contact shadow, fades into the background ---
+const Y_ROAD = scene_.y_road_m ?? 0.0;
+const U_INF = tj.u_inf_m_per_video_s;                       // m per video second (constant time mapping)
+// stripe period chosen so the belt texture also loops: U_INF * 23 s = whole periods
+const LOOP_M = U_INF * TOTAL / FPS;
+const ROAD_PERIOD = LOOP_M / Math.max(1, Math.round(LOOP_M / 1.6));
+const shadowTex = await new THREE.TextureLoader().loadAsync(`${A}/road_shadow.png`);
+shadowTex.colorSpace = THREE.NoColorSpace;
+shadowTex.minFilter = THREE.LinearFilter; shadowTex.magFilter = THREE.LinearFilter;
+const bb0 = META.bbox_min, bb1 = META.bbox_max;
+const CAR_C = new THREE.Vector3((bb0[0] + bb1[0]) / 2, (bb0[1] + bb1[1]) / 2, (bb0[2] + bb1[2]) / 2);
+const roadMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uOff: { value: 0 }, uPeriod: { value: ROAD_PERIOD }, uShadow: { value: shadowTex },
+    uRect: { value: new THREE.Vector4(shj.x0, shj.x1, shj.z0, shj.z1) },
+    uBg: { value: new THREE.Vector3(13 / 255, 17 / 255, 23 / 255) },
+    uC: { value: new THREE.Vector2(CAR_C.x, CAR_C.z) }, uStripe: { value: 1.0 },
+    // grain lattice counts per loop length: the noise tiles exactly every LOOP_M along the belt
+    uG1: { value: Math.round(2.5 * LOOP_M) }, uG2: { value: Math.round(9.0 * LOOP_M) }, uLoop: { value: LOOP_M },
+  },
+  vertexShader: `
+    varying vec2 vXZ;
+    void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `
+    uniform float uOff, uPeriod, uStripe, uG1, uG2, uLoop; uniform sampler2D uShadow; uniform vec4 uRect; uniform vec3 uBg; uniform vec2 uC;
+    varying vec2 vXZ;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    // value noise whose x lattice index wraps every n cells (tileable along the belt)
+    float vnoise(vec2 p, float n) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      float i0 = mod(i.x, n), i1 = mod(i.x + 1.0, n);
+      return mix(mix(hash(vec2(i0, i.y)), hash(vec2(i1, i.y)), f.x), mix(hash(vec2(i0, i.y + 1.0)), hash(vec2(i1, i.y + 1.0)), f.x), f.y); }
+    void main() {
+      // belt coordinates move downstream with the air: x_belt = x - uOff
+      float xb = vXZ.x - uOff;
+      vec2 qp = (vXZ - uC) / vec2(vXZ.x > uC.x ? 7.0 : 5.0, 3.6);
+      float pool = 1.0 - smoothstep(0.25, 1.0, length(qp));           // lit 'tunnel floor' under the car
+      vec3 road = mix(vec3(0.085, 0.094, 0.112), vec3(0.165, 0.178, 0.205), pool);   // sRGB
+      // transverse seams every uPeriod metres (antialiased), plus streaky grain along the belt
+      float u = xb / uPeriod;
+      float d = abs(fract(u) - 0.5) * uPeriod;                         // metres to the seam
+      float aa = fwidth(xb) * 1.2;
+      float seam = 1.0 - smoothstep(0.02, 0.02 + aa + 0.015, abs(d - 0.5 * uPeriod) );
+      float grain = vnoise(vec2(xb * uG1 / uLoop + 4096.0 * uG1, vXZ.y * 14.0), uG1) * 0.6
+                  + vnoise(vec2(xb * uG2 / uLoop + 4096.0 * uG2, vXZ.y * 55.0), uG2) * 0.4;
+      float ga = clamp(1.0 - fwidth(xb) * 6.0, 0.0, 1.0);             // fade the grain where it would alias
+      road *= 1.0 + uStripe * (0.10 * (grain - 0.5) * ga + 1.25 * seam * clamp(1.0 - aa * 8.0, 0.0, 1.0));
+      // baked contact shadow (1 = unshadowed)
+      vec2 st = vec2((vXZ.x - uRect.x) / (uRect.y - uRect.x), (vXZ.y - uRect.z) / (uRect.w - uRect.z));
+      float sh = 1.0;
+      if (st.x > 0.0 && st.x < 1.0 && st.y > 0.0 && st.y < 1.0) sh = texture2D(uShadow, vec2(st.x, 1.0 - st.y)).r;
+      road *= mix(0.10, 1.0, sh);
+      // fade into the background with distance from the car (elliptical, longer downstream)
+      vec2 q = (vXZ - uC) / vec2(vXZ.x > uC.x ? 11.0 : 8.0, 6.0);
+      float fade = smoothstep(0.35, 1.0, length(q));
+      gl_FragColor = vec4(mix(road, uBg, fade), 1.0);
+    }`,
+});
+const road = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), roadMat);
+road.rotation.x = -Math.PI / 2;
+road.position.set(CAR_C.x + 8, Y_ROAD, 0);
+road.renderOrder = -1;
+scene.add(road);
+// layer mode only: the same belt without its baked contact shadow (same uniforms object, same vertex
+// shader; the fragment shader minus the one shadow line).  The full frame keeps roadMat untouched.
+const SHADOW_LINE = 'road *= mix(0.10, 1.0, sh);';
+let roadMatNS = null;
+if (LAYERED) {
+  if (!roadMat.fragmentShader.includes(SHADOW_LINE)) throw new Error('road shader: shadow line not found');
+  roadMatNS = new THREE.ShaderMaterial({ uniforms: roadMat.uniforms, vertexShader: roadMat.vertexShader,
+    fragmentShader: roadMat.fragmentShader.replace(SHADOW_LINE, '') });
+}
+
+// ---- tracers: comet ribbons through the time-averaged field ----------------------
+const P = tj.P, N = tj.N, K = tj.K, TR = tj.trail_frames;
+const maxTex = renderer.capabilities.maxTextureSize;
+const ROWS = Math.min(P, maxTex), NBLK = Math.ceil(P / ROWS);
+if (NBLK * N > maxTex) throw new Error('tracer texture too large');
+const texW = NBLK * N, texH = ROWS;
+const posData = new Float32Array(texW * texH * 4), attData = new Float32Array(texW * texH * 2);
+for (let p = 0; p < P; p++) {
+  const blk = Math.floor(p / ROWS), row = p % ROWS;
+  for (let s = 0; s < N; s++) {
+    const tx = (row * texW + blk * N + s);
+    const src = p * N + s;
+    posData[4 * tx] = tpos[3 * src]; posData[4 * tx + 1] = tpos[3 * src + 1]; posData[4 * tx + 2] = tpos[3 * src + 2];
+    posData[4 * tx + 3] = 1;
+    attData[2 * tx] = tspd[src]; attData[2 * tx + 1] = talp[src];
+  }
+}
+const posTex = new THREE.DataTexture(posData, texW, texH, THREE.RGBAFormat, THREE.FloatType);
+const attTex = new THREE.DataTexture(attData, texW, texH, THREE.RGFormat, THREE.FloatType);
+for (const t of [posTex, attTex]) { t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; }
+// which comets to draw: a fraction per rake group (paths are stored group by group, in the
+// order of tracers.json rake.groups), chosen by a fixed hash so the choice never changes
+const GROUPS = (tj.rake && tj.rake.groups) ? tj.rake.groups : ['all'];
+const GCOUNT = (tj.rake && tj.rake.group_counts) ? GROUPS.map((g) => tj.rake.group_counts[g]) : [P];
+const KEEP_DEF = { base: 0.22, low_underfloor: 0.9, front_wing_tips: 1.0, rear_wing_tips: 1.0,
+                   rear_wing_tips_backtraced: 1.0, centre_top: 0.45, wheel_wakes: 0.28, all: 0.4 };
+// per-group brightness (the coherent structures over the haze)
+const GAIN_DEF = { base: 0.85, low_underfloor: 1.5, front_wing_tips: 1.6, rear_wing_tips: 1.6,
+                   rear_wing_tips_backtraced: 1.6, centre_top: 1.1, wheel_wakes: 0.9, all: 1.0 };
+const keepArg = params.get('keep') ? params.get('keep').split(',').map(Number) : null;
+const groupOf = new Int32Array(P);
+{ let p0 = 0; GCOUNT.forEach((n, gi) => { for (let p = p0; p < p0 + n && p < P; p++) groupOf[p] = gi; p0 += n; }); }
+const hash01 = (i) => { let x = (i + 1) * 2654435761 >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+const keepPath = new Uint8Array(P);
+let NKEEP = 0;
+for (let p = 0; p < P; p++) {
+  const gi = groupOf[p];
+  const fr = keepArg ? keepArg[Math.min(gi, keepArg.length - 1)] : (KEEP_DEF[GROUPS[gi]] ?? 0.4);
+  keepPath[p] = hash01(p) < fr ? 1 : 0; NKEEP += keepPath[p];
+}
+const NC = NKEEP * K, VPC = (TR + 1) * 2;
+// speed colours: diverging, neutral at the free stream; ends from tracers.json speed_display_suggested
+// (slow = 5th percentile of visible samples, fast = 99th), the same ends the compositor's legend uses
+const SPD = Object.assign({ slow: 0.4, neutral: 1.0, fast: 1.14 }, tj.speed_display_suggested || {});
+const aPath = new Float32Array(NC * VPC), aPhase = new Float32Array(NC * VPC), aJ = new Float32Array(NC * VPC),
+      aSide = new Float32Array(NC * VPC), aGain = new Float32Array(NC * VPC);
+const tIdx = new Uint32Array(NC * TR * 6);
+let vi = 0, ii = 0;
+for (let p = 0; p < P; p++) for (let k = 0; k < K; k++) {
+  if (!keepPath[p]) continue;
+  const base = vi;
+  for (let j = 0; j <= TR; j++) for (const sd of [-1, 1]) {
+    aPath[vi] = p; aPhase[vi] = tph[p * K + k]; aJ[vi] = j; aSide[vi] = sd; aGain[vi] = GAIN_DEF[GROUPS[groupOf[p]]] ?? 1.0; vi++;
+  }
+  for (let j = 0; j < TR; j++) {
+    const a = base + 2 * j;
+    tIdx.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], ii); ii += 6;
+  }
+}
+const tg = new THREE.BufferGeometry();
+tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NC * VPC * 3), 3));  // unused (placed in the shader)
+tg.setAttribute('aPath', new THREE.BufferAttribute(aPath, 1));
+tg.setAttribute('aPhase', new THREE.BufferAttribute(aPhase, 1));
+tg.setAttribute('aJ', new THREE.BufferAttribute(aJ, 1));
+tg.setAttribute('aSide', new THREE.BufferAttribute(aSide, 1));
+tg.setAttribute('aGain', new THREE.BufferAttribute(aGain, 1));
+tg.setIndex(new THREE.BufferAttribute(tIdx, 1));
+tg.boundingSphere = new THREE.Sphere(new THREE.Vector3(5, 1, 0), 100);
+const SLOW = params.get('slow') || 'ff8a4c', FAST = params.get('fast') || '5fd8ff';
+const hex3 = (h) => `vec3(${(parseInt(h.slice(0, 2), 16) / 255).toFixed(4)}, ${(parseInt(h.slice(2, 4), 16) / 255).toFixed(4)}, ${(parseInt(h.slice(4, 6), 16) / 255).toFixed(4)})`;
+const tracerMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uPos: { value: posTex }, uAtt: { value: attTex }, uFrame: { value: 0 }, uN: { value: N }, uT: { value: TR },
+    uRows: { value: ROWS }, uRes: { value: new THREE.Vector2(W, H) }, uWidth: { value: Number(params.get('tw') || 1.4) },
+    uRef: { value: 15.0 }, uGain: { value: Number(params.get('tgain') || 0.55) },
+    uOwnVis: { value: OWN_VIS }, uGamma: { value: Number(params.get('tgamma') || 0.7) }, uSoft: { value: Number(params.get('tsoft') || 0.0) }, uHead: { value: Number(params.get('thead') || 0.2) }, uSlowR: { value: SPD.neutral - SPD.slow }, uFastR: { value: SPD.fast - SPD.neutral }, uDebug: { value: 0 }, uSlow0: { value: 0.04 }, uSlow1: { value: 0.30 }, uFast0: { value: 0.02 }, uFast1: { value: 0.12 },
+  },
+  vertexShader: `
+    precision highp float; precision highp int;
+    uniform sampler2D uPos, uAtt; uniform float uFrame, uN, uT, uRows, uWidth, uRef, uGain;
+    uniform float uSlow0, uSlow1, uFast0, uFast1, uDebug, uOwnVis, uGamma, uHead, uSlowR, uFastR; uniform vec2 uRes;
+    attribute float aPath, aPhase, aJ, aSide, aGain;
+    varying vec3 vCol; varying float vA; varying float vEdge;
+    ivec2 texel(float s, float p) {
+      float blk = floor(p / uRows), row = p - blk * uRows;
+      return ivec2(int(blk * uN + s), int(row));
+    }
+    void main() {
+      float a = mod(uFrame + aPhase, uN);               // head sample of this particle
+      float s = a - (uT - aJ);                          // this vertex's sample
+      float valid = step(0.0, s);
+      s = max(s, 0.0);
+      vec3 p = texelFetch(uPos, texel(s, aPath), 0).xyz;
+      float sn = s > 0.5 ? s - 1.0 : s + 1.0;
+      vec3 q = texelFetch(uPos, texel(sn, aPath), 0).xyz;
+      vec4 cp = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      vec4 cq = projectionMatrix * viewMatrix * vec4(q, 1.0);
+      vec2 sp = cp.xy / cp.w * uRes * 0.5, sq = cq.xy / cq.w * uRes * 0.5;
+      vec2 dir = (s > 0.5) ? sp - sq : sq - sp;
+      float L = length(dir);
+      dir = L > 1e-4 ? dir / L : vec2(1.0, 0.0);
+      vec2 nrm = vec2(-dir.y, dir.x);
+      float t = aJ / uT;                                // 0 tail .. 1 head
+      float w = uWidth * mix(0.35, 1.0, t) * clamp(uRef / max(cp.w, 0.1), 0.6, 1.8);
+      cp.xy += nrm * aSide * (w + 0.75) / (uRes * 0.5) * cp.w;
+      gl_Position = cp;
+      vec2 at = texelFetch(uAtt, texel(s, aPath), 0).rg;
+      float spd = at.r;
+      float dv = spd - 1.0;
+      float vis = mix(1.0, dv < 0.0 ? smoothstep(uSlow0, uSlow1, -dv) : smoothstep(uFast0, uFast1, dv), uOwnVis);
+      float x = dv < 0.0 ? -clamp(-dv / uSlowR, 0.0, 1.0) : clamp(dv / uFastR, 0.0, 1.0);
+      vec3 neutral = vec3(0.86, 0.89, 0.93);
+      vCol = x < 0.0 ? mix(neutral, ${hex3(SLOW)}, pow(-x, 0.6)) : mix(neutral, ${hex3(FAST)}, pow(x, 0.6));
+      vA = min(1.0, pow(max(at.g * vis, 0.0), uGamma) * valid * t * t * uGain * aGain * (w / max(w + 0.75, 1e-3) + 0.3));
+      vCol = mix(vCol, vec3(1.0), uHead * smoothstep(0.85, 1.0, t));
+      vEdge = aSide;
+      if (uDebug > 0.5) { vA = 1.0; vCol = vec3(1.0, 0.0, 0.0) + vec3(0.0, at.g, at.r); }
+    }`,
+  fragmentShader: `
+    precision highp float;
+    varying vec3 vCol; varying float vA; varying float vEdge;
+    uniform sampler2D uCarMask; uniform float uOver; uniform vec2 uRes; uniform float uSoft;
+    void main() {
+      float e = 1.0 - smoothstep(uSoft, 1.0, abs(vEdge));
+      float m = texture2D(uCarMask, gl_FragCoord.xy / uRes).r;   // 1 where the car is behind this pixel
+      float a = vA * e * (1.0 - uOver * m);
+      if (a < 0.002) discard;
+      gl_FragColor = ${params.get('fluidfloat') === '1' ? 'clamp(vec4(vCol * a, a), 0.0, 1.0)' : 'vec4(vCol * a, a)'};
+    }`,
+  transparent: true, depthTest: true, depthWrite: false, side: THREE.DoubleSide,
+  blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+  blendSrc: THREE.OneFactor, blendDst: params.get('blend') === 'add' ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor,   // premultiplied "over" (or additive)
+});
+const maskRT = new THREE.WebGLRenderTarget(W / 2, H / 2, { depthBuffer: true });
+tracerMat.uniforms.uCarMask = { value: maskRT.texture };
+tracerMat.uniforms.uOver = { value: Number(params.get('over') || 1.0) };      // REN-1: no flow drawn over the car
+const tracers = new THREE.Mesh(tg, tracerMat);
+tracers.frustumCulled = false;
+tracers.renderOrder = 5;
+scene.add(tracers);
+
+// ---- the inflow arrow (B2) ---------------------------------------------------------
+const arrowMat = new THREE.MeshStandardMaterial({ color: 0xe9eef5, emissive: 0x9fb4cc, emissiveIntensity: 0.35,
+  metalness: 0.1, roughness: 0.35, transparent: true, opacity: 1, depthWrite: true });
+const arrow = new THREE.Group();
+// V11: a short arrow over the nose (not in the camera fit); high enough to clear the car in the B2 views
+const AR = { x0: Number(params.get('arx') || -0.5), len: Number(params.get('arl') || 1.0), y: Number(params.get('ary') || 1.7), z: 0 };
+{
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, AR.len - 0.42, 32), arrowMat);
+  shaft.rotation.z = -Math.PI / 2; shaft.position.x = (AR.len - 0.42) / 2;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 40), arrowMat);
+  head.rotation.z = -Math.PI / 2; head.position.x = AR.len - 0.21;
+  arrow.add(shaft, head);
+  arrow.position.set(AR.x0, AR.y, AR.z);
+}
+scene.add(arrow);
+
+// ---- camera path: one periodic orbit --------------------------------------------------
+// azimuth: camera direction (cos el cos az, sin el, cos el sin az) from the car's centre;
+// az = 180 deg is straight upstream.  It decreases by 360 deg over the video with a periodic
+// speed profile (slow on the hero view), so position and velocity at frame 690 equal frame 0.
+const AZ0 = Number(params.get('az0') || 146), EL0 = Number(params.get('el0') || 14);
+const KSP = Number(params.get('ksp') || 0.42);
+const CB = (TEXTJ && TEXTJ.car_box) ? TEXTJ.car_box : { normal: { x0: 80, x1: 1000, y0: 362, y1: 970 }, hero: null };
+const BOX = CB.normal;                                   // the car's silhouette lives here (middle band)
+// hero weight: 1 around the loop seam (bottom band free), eased ramps either side; periodic
+function heroW(f) {
+  const h = CB.hero; if (!h || params.get('hero') === '0') return 0;
+  const g = ((f % TOTAL) + TOTAL) % TOTAL;
+  if (g >= h.full_from || g <= h.full_to) return 1;
+  if (g > h.ramp_out[0] && g < h.ramp_out[1]) return ease(1 - (g - h.ramp_out[0]) / (h.ramp_out[1] - h.ramp_out[0]));
+  if (g > h.ramp_in[0] && g < h.ramp_in[1]) return ease((g - h.ramp_in[0]) / (h.ramp_in[1] - h.ramp_in[0]));
+  return 0;
+}
+const boxAt = (f) => { const w = heroW(f), h = CB.hero || {};
+  const lerp = (k) => BOX[k] + w * ((h[k] ?? BOX[k]) - BOX[k]);
+  return { x0: lerp('x0'), x1: lerp('x1'), y0: lerp('y0'), y1: lerp('y1') }; };
+const TGT = new THREE.Vector3(CAR_C.x, Math.max(0.30, CAR_C.y * 0.8), 0);
+const FOV = 30, FPX = 0.5 * H / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+const SWING = Number(params.get('swing') || 108), ELS = Number(params.get('els') || 8);
+const ORBIT = params.get('orbit') || 'swing';
+// swing: az = AZ0 - SWING (1 - cos 2 pi u) / 2 -- at rest on the hero view at frames 0 and 690,
+// fastest through the side views, turning smoothly on the rear-3/4 view at mid-video
+function azAt(f) { const u = f / TOTAL;
+  return ORBIT === 'full' ? AZ0 - 360 * (u - KSP * Math.sin(2 * Math.PI * u) / (2 * Math.PI))
+                          : AZ0 - SWING * (1 - Math.cos(2 * Math.PI * u)) / 2; }
+// elevation: a slow rise towards the rear view plus a second harmonic that lifts the camera at
+// the two side-on passes (u = 1/4, 3/4), where a low camera only sees tyres; both terms have zero
+// slope at u = 0, so frame 690 continues frame 0 with the same position and velocity
+const EL2 = Number(params.get('el2') || 10);
+function elAt(f) { const u = f / TOTAL;
+  return EL0 + ELS * (1 - Math.cos(2 * Math.PI * u)) / 2 + EL2 * (1 - Math.cos(4 * Math.PI * u)) / 2; }
+function basis(az, el) {
+  const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
+  const dir = new THREE.Vector3(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a));
+  const fwd = dir.clone().negate();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+  return { dir, right, up };
+}
+// fit points: a subsample of the car's vertices, relative to the target
+const FIT = [];
+for (let i = 0; i < NV; i += 7) FIT.push([cpos[3 * i] - TGT.x, cpos[3 * i + 1] - TGT.y, cpos[3 * i + 2] - TGT.z]);
+function extentAt(az, el, d, withArrow) {   // projected bbox (pixels, no shift) of the fit points
+  const { dir, right, up } = basis(az, el);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const p of (withArrow ? FIT.concat(FIT_ARROW) : FIT)) {
+    const z = d - (p[0] * dir.x + p[1] * dir.y + p[2] * dir.z);
+    const u = (p[0] * right.x + p[1] * right.y + p[2] * right.z) * FPX / z;
+    const v = (p[0] * up.x + p[1] * up.y + p[2] * up.z) * FPX / z;
+    x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, -v); y1 = Math.max(y1, -v);
+  }
+  return [x0, x1, y0, y1];
+}
+// the inflow arrow joins the fit while it is on screen (the camera eases back to include it)
+const FIT_ARROW = [];
+for (let k = 0; k <= 8; k++) for (const dy of [-0.16, 0, 0.16])
+  FIT_ARROW.push([AR.x0 + AR.len * k / 8 - TGT.x, AR.y + dy - TGT.y, AR.z - TGT.z]);
+function needDist(az, el, withArrow, bx) {  // smallest distance whose projection fits the box (any shift)
+  let lo = 3, hi = 120;
+  for (let it = 0; it < 34; it++) {
+    const m = 0.5 * (lo + hi);
+    const e = extentAt(az, el, m, withArrow);
+    if (e[1] - e[0] <= bx.x1 - bx.x0 && e[3] - e[2] <= bx.y1 - bx.y0) hi = m; else lo = m;
+  }
+  return hi;
+}
+function periodicSmooth(arr, sigma) {
+  const n = arr.length, R = Math.ceil(3 * sigma), out = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0, ws = 0;
+    for (let k = -R; k <= R; k++) { const w = Math.exp(-0.5 * (k / sigma) ** 2); s += w * arr[(i + k + n) % n]; ws += w; }
+    out[i] = s / ws;
+  }
+  return out;
+}
+function periodicMax(arr, r) {
+  const n = arr.length, out = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let m = -1e9; for (let k = -r; k <= r; k++) m = Math.max(m, arr[(i + k + n) % n]); out[i] = m; }
+  return out;
+}
+const AZ = [], EL = [];
+for (let f = 0; f < TOTAL; f++) { AZ.push(azAt(f)); EL.push(elAt(f)); }
+const dReq = new Float64Array(TOTAL);
+// the arrow is no longer part of the fit (V11): the car keeps its size in B2 and the arrow may clip
+const withArrowAt = (f) => params.get('arfit') === '1' && arrowAlpha(f) > 0.001;
+for (let f = 0; f < TOTAL; f++) dReq[f] = needDist(AZ[f], EL[f], withArrowAt(f), boxAt(f));
+// zoom range: keep the car from swelling on the narrow (head-on) views, relaxed on the hero framing
+const dMaxReq = Math.max(...dReq);
+const ZOOM = Number(params.get('zoom') || 0.78);
+const ZR = (CB.hero && CB.hero.zoom_relax) || 0;
+let dS = periodicSmooth(periodicMax(dReq.map((d, f) => Math.max(d, ZOOM * (1 - ZR * heroW(f)) * dMaxReq)), 18), 14);
+for (let it = 0; it < 6; it++) {                     // containment after smoothing
+  let ok = true;
+  for (let f = 0; f < TOTAL; f++) if (dS[f] < dReq[f]) { ok = false; }
+  if (ok) break;
+  dS = periodicSmooth(periodicMax(Array.from(dS).map((d, f) => Math.max(d, dReq[f] * 1.01)), 18), 14);
+}
+const DIST = Array.from(dS).map((d) => d * 1.015);
+// shifts: centre the projected car in the box, smoothed
+const SX = new Float64Array(TOTAL), SY = new Float64Array(TOTAL);
+for (let f = 0; f < TOTAL; f++) {
+  const e = extentAt(AZ[f], EL[f], DIST[f], withArrowAt(f));
+  const bx = boxAt(f);
+  SX[f] = 0.5 * (bx.x0 + bx.x1) - W / 2 - 0.5 * (e[0] + e[1]);
+  SY[f] = 0.5 * (bx.y0 + bx.y1) - H / 2 - 0.5 * (e[2] + e[3]);
+}
+const SXs = periodicSmooth(SX, 10), SYs = periodicSmooth(SY, 10);
+window.CAMERA_PATH = { AZ, EL, DIST, SX: Array.from(SXs), SY: Array.from(SYs), dReq: Array.from(dReq) };
+
+function setCamera(f) {
+  const ff = ((f % TOTAL) + TOTAL) % TOTAL;
+  const { dir } = basis(AZ[ff], EL[ff]);
+  camera.position.copy(TGT).addScaledVector(dir, DIST[ff]);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(TGT);
+  camera.updateProjectionMatrix();
+  // principal-point shift (pixels -> NDC): x' = x + sx
+  camera.projectionMatrix.elements[8] = -2 * SXs[ff] / W;
+  camera.projectionMatrix.elements[9] = 2 * SYs[ff] / H;
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  camera.updateMatrixWorld();
+}
+function project(v) {
+  const p = v.clone().project(camera);
+  return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z];
+}
+
+// ---- underside inset (B5): camera under the hidden road, looking up -------------------
+const INSET = (TEXTJ && TEXTJ.inset) ? TEXTJ.inset.rect : { x: 64, y: 1004, w: 726, h: 210 };   // bottom band, left
+const INSET_TOP = 8;                                      // the "From below" label sits outside, to the right
+const insetCam = new THREE.PerspectiveCamera(20, INSET.w / INSET.h, 0.05, 400);
+{
+  // under the (hidden) road looking up, slightly from upstream and the side so the floor reads in 3D;
+  // up = +z puts the nose on the left (screen right = +x, downstream)
+  const c = new THREE.Vector3(CAR_C.x, 0.2, 0);
+  insetCam.position.set(c.x - 2.0, -15.0, -2.6);
+  insetCam.up.set(0, 0, 1);
+  insetCam.lookAt(c);
+  insetCam.updateMatrixWorld(); insetCam.updateProjectionMatrix();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < NV; i += 11) {
+    const q = new THREE.Vector3(cpos[3 * i], cpos[3 * i + 1], cpos[3 * i + 2]).project(insetCam);
+    x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
+  }
+  // fit the car into the panel below the label strip, 8 px side margins
+  const availW = (INSET.w - 24) / INSET.w * 2, availH = (INSET.h - INSET_TOP - 8) / INSET.h * 2;
+  const zoom = Math.min(availW / (x1 - x0), availH / (y1 - y0));
+  insetCam.zoom = zoom; insetCam.updateProjectionMatrix();
+  // centre: shift so the car's projected box sits in the area under the label strip
+  const cx = 0.5 * (x0 + x1) * zoom, cy = 0.5 * (y0 + y1) * zoom;
+  const ty = 1 - 2 * (INSET_TOP + (INSET.h - INSET_TOP) / 2) / INSET.h;    // NDC y of the target centre
+  insetCam.projectionMatrix.elements[8] += cx; insetCam.projectionMatrix.elements[9] += cy - ty;   // NDC shift = -P8, -P9
+  insetCam.projectionMatrixInverse.copy(insetCam.projectionMatrix).invert();
+}
+const INSET_BG = new THREE.Color(0x161d27);
+
+// ---- frame --------------------------------------------------------------------------
+function drawMain(f, mask) {
+  renderer.setViewport(0, 0, W, H); renderer.setScissorTest(false);
+  if (mask) {
+    renderer.setClearColor(0x000000, 1); renderer.clear();
+    road.visible = tracers.visible = arrow.visible = false;
+    carBody.material = carTyre.material = matMask;
+    scene.environment = null;
+    renderer.render(scene, camera);
+    carBody.material = matBody; carTyre.material = matTyre;
+    scene.environment = envTex;
+    return;
+  }
+  // car silhouette (half resolution) for the tracers' attenuation over the car
+  road.visible = tracers.visible = arrow.visible = false;
+  carBody.material = carTyre.material = matMask; scene.environment = null; scene.background = null;
+  renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  carBody.material = matBody; carTyre.material = matTyre; scene.environment = envTex;
+  renderer.setViewport(0, 0, W, H);
+  renderer.setClearColor(BG, 1); renderer.clear();
+  road.visible = true; tracers.visible = true;
+  const aa = arrowAlpha(f);
+  arrow.visible = aa > 0.003; arrowMat.opacity = aa;
+  renderer.render(scene, camera);
+}
+function drawInset(f) {
+  const a = insetAlpha(f);
+  if (a <= 0.003) return null;
+  const y = H - INSET.y - INSET.h;
+  renderer.setViewport(INSET.x, y, INSET.w, INSET.h);
+  renderer.setScissor(INSET.x, y, INSET.w, INSET.h);
+  renderer.setScissorTest(true);
+  // fade by blending the inset background with the main background
+  const bg = BG.clone().lerp(INSET_BG, a);
+  renderer.setClearColor(bg, 1); renderer.clear();
+  road.visible = tracers.visible = arrow.visible = false;
+  const keep = lastMix;
+  setCarLook(a);                                    // full Cp in the inset (faded with the inset)
+  renderer.render(scene, insetCam);
+  setCarLook(keep < 0 ? 0 : keep);
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, W, H);
+  return [INSET.x, INSET.y, INSET.w, INSET.h, a];
+}
+
+// ---- layer mode: one element per call into the transparent canvas (see the header) ------------
+function setColorWrite(mats, on) { for (const m of mats) m.colorWrite = on; }
+// ?fluidfloat=1: the fluid layer is drawn into a 4x multisampled half-float target instead of the
+// 8-bit canvas (same draw calls, same depth pre-pass, same blend functions), so the tracers'
+// premultiplied colour and coverage are accumulated without 8-bit rounding; read with readLayerFloat16
+// The tracer fragment output is then clamped to [0, 1] in the shader (tracerMat): an 8-bit target clamps it
+// before blending, a float target does not, and a varying extrapolated to a pixel centre outside a thin
+// triangle (MSAA) can leave [0, 1]; without the clamp single pixels came out up to 42 levels too bright.
+const FLUID_FLOAT = params.get('fluidfloat') === '1';
+let _fluidRT = null;
+function fluidTarget() {
+  if (!_fluidRT) _fluidRT = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4,
+    depthBuffer: true, stencilBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  return _fluidRT;
+}
+// the resolved half-float fluid target as premultiplied RGBA, 16-bit unorm (round(v * 65535),
+// little-endian, rows bottom to top), base64
+window.readLayerFloat16 = () => {
+  const gl = renderer.getContext();
+  const fb = renderer.properties.get(fluidTarget()).__webglFramebuffer;
+  const f32 = new Float32Array(W * H * 4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.FLOAT, f32);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const u16 = new Uint16Array(W * H * 4);
+  for (let i = 0; i < f32.length; i++) u16[i] = Math.round(Math.min(1, Math.max(0, f32[i])) * 65535);
+  const buf = new Uint8Array(u16.buffer);
+  let s = '';
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+function drawLayer(f, layer) {
+  renderer.setRenderTarget(null);
+  renderer.setViewport(0, 0, W, H); renderer.setScissorTest(false);
+  scene.background = null; scene.environment = envTex;
+  carBody.material = matBody; carTyre.material = matTyre;
+  const aa = arrowAlpha(f);
+  if (layer === 'background_road' || layer === 'road_full') {
+    // opaque, like the full frame's clear + belt; the car, arrow and tracers are not drawn
+    road.material = layer === 'road_full' ? roadMat : roadMatNS;
+    road.visible = true; car.visible = false; tracers.visible = false; arrow.visible = false;
+    renderer.setClearColor(BG, 1); renderer.clear();
+    renderer.render(scene, camera);
+    road.material = roadMat; car.visible = true;
+    return;
+  }
+  if (layer === 'car' || layer === 'car_gloss' || layer === 'car_cp') {
+    renderer.setClearColor(0x000000, 0); renderer.clear();
+    road.visible = true; car.visible = true; tracers.visible = false; arrow.visible = false;
+    setColorWrite([roadMat], false);                 // the belt hides what is below it, as in the full frame
+    renderer.render(scene, camera);
+    setColorWrite([roadMat], true);
+    return;
+  }
+  if (layer === 'arrow') {
+    renderer.setClearColor(0x000000, 0); renderer.clear();
+    road.visible = true; car.visible = true; tracers.visible = false;
+    arrow.visible = aa > 0.003; arrowMat.opacity = aa;
+    setColorWrite([roadMat, matBody, matTyre], false);
+    renderer.render(scene, camera);
+    setColorWrite([roadMat, matBody, matTyre], true);
+    return;
+  }
+  if (layer === 'fluid') {
+    // the car silhouette for the tracers' holdout, exactly as drawMain makes it
+    road.visible = tracers.visible = arrow.visible = false;
+    carBody.material = carTyre.material = matMask; scene.environment = null; scene.background = null;
+    renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, camera);
+    renderer.setRenderTarget(FLUID_FLOAT ? fluidTarget() : null);
+    carBody.material = matBody; carTyre.material = matTyre; scene.environment = envTex;
+    renderer.setViewport(0, 0, W, H);
+    renderer.setClearColor(0x000000, 0); renderer.clear();
+    road.visible = true; tracers.visible = true; car.visible = true;
+    arrow.visible = aa > 0.003; arrowMat.opacity = aa;
+    // belt, car and arrow write depth only (same programs and order as the full frame), so the
+    // tracers pass and fail the depth test exactly as they do there; they blend into 0,0,0,0
+    setColorWrite([roadMat, matBody, matTyre, arrowMat], false);
+    renderer.render(scene, camera);
+    setColorWrite([roadMat, matBody, matTyre, arrowMat], true);
+    renderer.setRenderTarget(null);
+    return;
+  }
+  if (layer === 'inset') {
+    renderer.setClearColor(0x000000, 0); renderer.clear();
+    drawInset(f);                                     // its own opaque rect (scissored clear + car)
+    return;
+  }
+  throw new Error(`drawLayer: ${layer}`);
+}
+// frames on which a layer pass has anything to draw: the arrow and the inset use the same
+// visibility tests as the full frame (arrowAlpha / insetAlpha > 0.003); everything else is on all frames
+window.layerFrames = (pass) => {
+  const fr = [];
+  for (let f = 0; f < TOTAL; f++) {
+    if (pass === 'arrow' && !(arrowAlpha(f) > 0.003)) continue;
+    if (pass === 'inset' && !(insetAlpha(f) > 0.003)) continue;
+    fr.push(f);
+  }
+  return fr;
+};
+// the canvas as premultiplied RGBA8 (rows bottom to top), base64; read straight from the drawing buffer
+window.readLayerRGBA = () => {
+  const gl = renderer.getContext();
+  const buf = new Uint8Array(W * H * 4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+  let s = '';
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+
+window.renderFrame = async (f, opts = {}) => {
+  f = Math.round(f);
+  setCamera(f);
+  tracerMat.uniforms.uFrame.value = ((f % TOTAL) + TOTAL) % TOTAL;
+  tracerMat.uniforms.uGain.value = Number(params.get('tgain') || 0.55) * tracerGain(f);
+  roadMat.uniforms.uOff.value = (U_INF * (f / FPS)) % LOOP_M;   // whole stripe periods and grain tiles per loop
+  const layer = opts.layer || LAYER;
+  if (!LAYER_NAMES.includes(layer)) throw new Error(`unknown layer ${layer}`);
+  if (layer !== 'full' && !LAYERED) throw new Error('layer passes need the transparent canvas: load the page with ?layer=<name>');
+  const mix = opts.cp !== undefined ? opts.cp : (layer === 'car_gloss' ? 0 : layer === 'car_cp' ? 1 : cpMix(f));
+  setCarLook(mix);
+  const mask = !!opts.mask;
+  let inset = null;
+  if (layer !== 'full' && !mask) {
+    drawLayer(f, layer);
+    if (insetAlpha(f) > 0.001) inset = [INSET.x, INSET.y, INSET.w, INSET.h, insetAlpha(f)];
+  } else {
+  drawMain(f, mask);
+  if (!mask && opts.inset !== false) inset = drawInset(f);
+  else if (insetAlpha(f) > 0.001) inset = [INSET.x, INSET.y, INSET.w, INSET.h, insetAlpha(f)];   // rect only (mask pass)
+  }
+  // metadata for the compositor
+  const mid = new THREE.Vector3(AR.x0 + 0.5 * AR.len, AR.y, AR.z);
+  const lab = project(mid);
+  return {
+    frame: f, az: AZ[f % TOTAL], el: EL[f % TOTAL], dist: DIST[f % TOTAL],
+    shift: [SXs[f % TOTAL], SYs[f % TOTAL]],
+    cam: camera.position.toArray(), target: TGT.toArray(),
+    arrow: { alpha: arrowAlpha(f), mid: lab, tip: project(new THREE.Vector3(AR.x0 + AR.len, AR.y, AR.z)),
+             tail: project(new THREE.Vector3(AR.x0, AR.y, AR.z)) },
+    inset, cp_mix: mix, road_period_m: ROAD_PERIOD, u_inf_m_per_video_s: U_INF,
+  };
+};
+window.__dbg = { tracerMat, renderer, scene, tracers, camera, tpos, tspd, talp, tph, tg, posTex, attTex, P, N, K, TR };
+window.SCENE_INFO = { text_json: !!TEXTJ, speed_display: SPD, keep: KEEP_DEF, groups: GROUPS, nkeep: NKEEP, P, N, K, TR, NKEEP, comets: NC, U_INF, ROAD_PERIOD, NV, tris: cidx.length / 3, maxTex,
+  cp_range: [CP_LO, CP_HI], cp_reference: CP_LOCAL ? 'local far field (car_cp_local.f32)' : 'inlet plane (car_cp.f32)',
+  cp_stops: CP_STOPS, tracer_cols: [SLOW, FAST], box: BOX, hero_w0: heroW(0), inset: INSET, dMin: Math.min(...DIST), dMax: Math.max(...DIST),
+  dReqMin: Math.min(...dReq), dReqMax: dMaxReq };
+// ---- voxel overlay still (window.renderVoxel): the smooth mesh, the run's solid cells that
+// touch fluid as wire cubes (one cell each) and the Bouzidi wall points as dots, from the hero
+// camera's direction but close in on the front wing and nose ------------------------------------
+let VOX = null;
+async function buildVox() {
+  const vc = await bin('voxels_surface.f32', Float32Array);
+  const wp = await bin('wall_points.f32', Float32Array);
+  const cell = scene_.cell_m ?? (scene_.overlay && scene_.overlay.cube_size_m);
+  const nv = vc.length / 3, nw = wp.length / 3;
+  // translucent faces
+  const boxG = new THREE.BoxGeometry(cell, cell, cell);
+  const faceM = new THREE.MeshBasicMaterial({ color: 0x4cc9ff, transparent: true, opacity: Number(params.get('vface') || 0.10),
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const faces = new THREE.InstancedMesh(boxG, faceM, nv);
+  const m4 = new THREE.Matrix4();
+  for (let i = 0; i < nv; i++) { m4.makeTranslation(vc[3 * i], vc[3 * i + 1], vc[3 * i + 2]); faces.setMatrixAt(i, m4); }
+  // wire edges: 12 per cube
+  const h = cell / 2, E = [];
+  const cs = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  const ed = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const lp = new Float32Array(nv * 24 * 3);
+  let k = 0;
+  for (let i = 0; i < nv; i++) for (const [a, b] of ed) for (const c of [cs[a], cs[b]]) {
+    lp[k++] = vc[3 * i] + c[0] * h; lp[k++] = vc[3 * i + 1] + c[1] * h; lp[k++] = vc[3 * i + 2] + c[2] * h; }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3));
+  const lineM = new THREE.LineBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: Number(params.get('vwire') || 0.75) });
+  const wire = new THREE.LineSegments(lg, lineM);
+  // wall points: dots pulled 1 mm-equivalent towards the camera in depth so they sit on the surface.
+  // V18: drawn small and half-transparent, every vsub-th point (the legend still counts all of them)
+  const VSUB = Math.max(1, Number(params.get('vsub') || 2));
+  const wps = new Float32Array(Math.ceil(nw / VSUB) * 3);
+  for (let i = 0, j = 0; i < nw; i += VSUB, j++) wps.set(wp.subarray(3 * i, 3 * i + 3), 3 * j);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(wps, 3));
+  const ptM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+    uniforms: { uSize: { value: Number(params.get('vpt') || 2.4) }, uCol: { value: new THREE.Color(0xffd166) },
+                uA: { value: Number(params.get('valpha') || 0.75) } },
+    vertexShader: `uniform float uSize; void main() { vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      c.z -= 0.0015 * c.w; gl_Position = c; gl_PointSize = uSize; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uA; void main() { vec2 d = gl_PointCoord - 0.5; float r = length(d);
+      if (r > 0.5) discard; gl_FragColor = vec4(uCol, uA * smoothstep(0.5, 0.25, r)); }` });
+  const pts = new THREE.Points(pg, ptM);
+  VOX = { faces, wire, pts, cell, nv, nw, vc, vsub: VSUB, n_drawn: wps.length / 3 };
+  scene.add(faces); scene.add(wire); scene.add(pts);
+}
+window.renderVoxel = async (o = {}) => {
+  if (!VOX) await buildVox();
+  const az = o.az ?? AZ0, el = o.el ?? 22, dist = o.dist ?? 2.6;
+  const T = new THREE.Vector3(...(o.target || [0.55, 0.22, 0.45]));
+  const { dir } = basis(az, el);
+  camera.position.copy(T).addScaledVector(dir, dist); camera.up.set(0, 1, 0); camera.lookAt(T);
+  camera.updateProjectionMatrix(); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); camera.updateMatrixWorld();
+  setCarLook(0);
+  // V18: fewer reflections on the mesh for this still, so the cubes on the wing top stay visible
+  const envKeep = scene.environmentIntensity;
+  scene.environmentIntensity = Number(o.env ?? params.get('venv') ?? 0.35);
+  const keyKeep = keyLight.intensity; keyLight.intensity = Number(o.key ?? 0.6 * KEY);
+  road.visible = true; tracers.visible = false; arrow.visible = false;
+  VOX.faces.visible = VOX.wire.visible = VOX.pts.visible = true;
+  renderer.setViewport(0, 0, W, H); renderer.setScissorTest(false);
+  renderer.setClearColor(BG, 1); renderer.clear(); renderer.render(scene, camera);
+  VOX.faces.visible = VOX.wire.visible = VOX.pts.visible = false; tracers.visible = true;
+  scene.environmentIntensity = envKeep; keyLight.intensity = keyKeep;
+  // the cube to label: the solid cell nearest the requested point that faces the camera
+  const L = new THREE.Vector3(...(o.label || [0.25, 0.30, 0.95]));
+  let best = -1, bd = 1e9;
+  for (let i = 0; i < VOX.nv; i++) { const dx = VOX.vc[3 * i] - L.x, dy = VOX.vc[3 * i + 1] - L.y, dz = VOX.vc[3 * i + 2] - L.z;
+    const d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = i; } }
+  const c = new THREE.Vector3(VOX.vc[3 * best], VOX.vc[3 * best + 1], VOX.vc[3 * best + 2]), hh = VOX.cell / 2;
+  const corners = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) corners.push(project(new THREE.Vector3(c.x + sx * hh, c.y + sy * hh, c.z + sz * hh)));
+  return { cell_m: VOX.cell, n_voxels: VOX.nv, n_wall_points: VOX.nw, wall_points_drawn: VOX.n_drawn, wall_point_subsample: VOX.vsub, label_cube_centre: c.toArray(), label_cube_corners_px: corners,
+           cam: camera.position.toArray(), target: T.toArray(), az, el, dist };
+};
+await window.renderFrame(0);
+window.__ready = true;
+</script>
+</body>
+</html>

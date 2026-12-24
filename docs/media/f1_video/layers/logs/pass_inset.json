@@ -1,0 +1,23 @@
+{
+ "pass": "inset",
+ "page_layer": "inset",
+ "dir": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/06_inset_underside",
+ "frames": 68,
+ "first": 416,
+ "last": 483,
+ "span": [
+  416,
+  483
+ ],
+ "span_frames": 68,
+ "wall_s": 30.925,
+ "render_s_per_frame": 0.4527205882352942,
+ "wall_s_per_frame": 0.4547794117647059,
+ "worker_errors": 0,
+ "worker_max": {
+  "premul_violations": 0,
+  "nonzero_alpha_px": 152460,
+  "opaque_px": 152460
+ },
+ "query": "layer=inset"
+}

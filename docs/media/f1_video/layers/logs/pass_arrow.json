@@ -1,0 +1,23 @@
+{
+ "pass": "arrow",
+ "page_layer": "arrow",
+ "dir": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/04_arrow",
+ "frames": 90,
+ "first": 86,
+ "last": 175,
+ "span": [
+  86,
+  175
+ ],
+ "span_frames": 90,
+ "wall_s": 52.143,
+ "render_s_per_frame": 0.5780888888888891,
+ "wall_s_per_frame": 0.5793666666666667,
+ "worker_errors": 0,
+ "worker_max": {
+  "premul_violations": 0,
+  "nonzero_alpha_px": 5026,
+  "opaque_px": 4676
+ },
+ "query": "layer=arrow"
+}

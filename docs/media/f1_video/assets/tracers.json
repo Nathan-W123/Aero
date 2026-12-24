@@ -1,0 +1,63 @@
+{
+ "P": 4234,
+ "N": 230,
+ "K": 3,
+ "fps": 30,
+ "steps_per_second": 360,
+ "steps_per_frame": 12.0,
+ "trail_frames": 40,
+ "u_inf_m_per_video_s": 1.7999999450683593,
+ "u_inf_m_per_frame": 0.05999999816894532,
+ "cell_m": 0.04999999847412109,
+ "u0_lattice": 0.1,
+ "video_frames": 690,
+ "loops_per_video": 3,
+ "rake": {
+  "x_m": -0.7500259298515319,
+  "ahead_of_nose_m": 0.75,
+  "groups": [
+   "base",
+   "low_underfloor",
+   "front_wing_tips",
+   "centre_top",
+   "wheel_wakes",
+   "rear_wing_tips_backtraced"
+  ],
+  "group_counts": {
+   "base": 1600,
+   "low_underfloor": 640,
+   "front_wing_tips": 600,
+   "centre_top": 400,
+   "wheel_wakes": 500,
+   "rear_wing_tips_backtraced": 494
+  }
+ },
+ "speed_note": "tracer_speed = |u|/U_inf of the time-averaged field at the sample (U_inf = u0 = 0.1)",
+ "speed_percentiles_visible": {
+  "p1": 0.12199571083354745,
+  "p5": 0.19769044478503875,
+  "p50": 0.6809515542167242,
+  "p95": 1.0712086745752911,
+  "p99": 1.1509924918362477
+ },
+ "speed_display_suggested": {
+  "slow": 0.15,
+  "neutral": 1.0,
+  "fast": 1.2,
+  "rule": "diverging, neutral at the free stream (1.0); slow end = 5th percentile of visible samples, fast end = 99th, rounded outward to 0.05 (the field is mostly slower than U_inf behind the car)"
+ },
+ "legend": "slower <- free stream -> faster",
+ "alpha_rule": {
+  "disturbance": "smoothstep(0.18, 0.45, |u - U_inf x|/U_inf), 9-frame moving average along the path",
+  "life": "smoothstep over the first 8 frames x fade-out over 15 frames ending 40 frames before the path's end (sample N-1-T), so a wrapping trail is invisible",
+  "kill": "alpha 0 from the first sample within 0.5 cell (25 mm) of the car surface (exact generator SDF, every RK4 substep) or outside x<11.0 m, 0.004<y<3.5 m, |z|<2.9 m; faded over 10 frames before; killed paths keep their last good position from there on"
+ },
+ "phase_rule": "particle (p, k) at video frame f sits at sample a = (f + phase[p, k]) mod N of path p; its trail covers samples max(0, a - T) .. a; phase[p, k] = (r_p + floor(k N / K)) mod N, r_p random",
+ "files": {
+  "tracer_pos": "float32 (P, N, 3) metres",
+  "tracer_speed": "float32 (P, N)",
+  "tracer_alpha": "float32 (P, N)",
+  "tracer_phase": "int32 (P, K)"
+ },
+ "note": "Paths are RK4 (6 substeps per frame) through the run's time-averaged velocity (steps 6000-12000, u = 0 in solid nodes), trilinear in the lattice-node grid; one constant time mapping S lattice steps per video second for tracers and the rolling road (road speed = u_inf_m_per_video_s)."
+}

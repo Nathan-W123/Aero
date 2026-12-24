@@ -1,0 +1,23 @@
+grid 384x80x128 = 3.93M cells; solid 19122 (STL voxels 19107, differ 85); geometry 0.7s
+setup {"nu": 0.0010000000305175792, "omega": 1.988071570214685, "tau": 0.5030000000915528, "L_cells": 110.0000033569337, "R_contact_cells": 7.20000021972657, "wheel_omega": 0.013888888465033637, "n_links": 58144, "links_per_part": {"front_wing": 5022, "rear_wing": 4512, "suspension": 2814, "wheels": 12158, "floor+diffuser": 14602, "body": 19036}, "wheel_contact_speed_max": 0.10077070219135002, "frontal_area_cells": 580.0}
+step    250  Cd +4.7345  Cl -0.6332  |u|max/u0 1.61  rho [0.7907,1.2000]  Cl parts front_wing:-0.123 rear_wing:-0.283 suspension:-0.041 wheels:+0.349 floor+diffuser:-0.820 body:+0.285  0.781 s/step
+step    500  Cd +2.6946  Cl +0.0452  |u|max/u0 1.49  rho [0.7958,1.1929]  Cl parts front_wing:-0.098 rear_wing:-0.152 suspension:-0.034 wheels:+0.385 floor+diffuser:-0.666 body:+0.611  0.771 s/step
+step    750  Cd +2.2272  Cl +0.1057  |u|max/u0 1.81  rho [0.7965,1.1956]  Cl parts front_wing:-0.110 rear_wing:-0.156 suspension:-0.029 wheels:+0.291 floor+diffuser:-0.200 body:+0.310  0.744 s/step
+step   1000  Cd +2.0601  Cl -0.1399  |u|max/u0 2.08  rho [0.7976,1.2025]  Cl parts front_wing:-0.091 rear_wing:-0.149 suspension:-0.018 wheels:+0.242 floor+diffuser:-0.393 body:+0.269  0.744 s/step
+step   1250  Cd +1.8453  Cl -0.2346  |u|max/u0 2.35  rho [0.8045,1.2077]  Cl parts front_wing:-0.082 rear_wing:-0.073 suspension:-0.011 wheels:+0.145 floor+diffuser:-0.006 body:-0.207  0.744 s/step
+step   1500  Cd +1.7473  Cl -0.1078  |u|max/u0 3.26  rho [0.8020,1.1928]  Cl parts front_wing:-0.081 rear_wing:-0.065 suspension:-0.022 wheels:+0.080 floor+diffuser:+0.148 body:-0.167  0.745 s/step
+step   1750  Cd +1.7403  Cl +0.0519  |u|max/u0 2.92  rho [0.8011,1.1968]  Cl parts front_wing:-0.125 rear_wing:-0.093 suspension:-0.004 wheels:+0.107 floor+diffuser:-0.138 body:+0.305  0.731 s/step
+step   2000  Cd +1.6696  Cl +0.1546  |u|max/u0 2.40  rho [0.8046,1.1936]  Cl parts front_wing:-0.165 rear_wing:-0.073 suspension:-0.014 wheels:+0.138 floor+diffuser:+0.137 body:+0.131  0.736 s/step
+step   2250  Cd +1.6398  Cl +0.0986  |u|max/u0 2.61  rho [0.8040,1.2028]  Cl parts front_wing:-0.103 rear_wing:-0.106 suspension:-0.022 wheels:+0.219 floor+diffuser:-0.056 body:+0.167  0.729 s/step
+step   2500  Cd +1.6339  Cl +0.1751  |u|max/u0 3.05  rho [0.8004,1.1979]  Cl parts front_wing:-0.105 rear_wing:-0.044 suspension:-0.003 wheels:+0.247 floor+diffuser:-0.155 body:+0.235  0.735 s/step
+step   2750  Cd +1.6470  Cl +0.2508  |u|max/u0 2.80  rho [0.7991,1.1958]  Cl parts front_wing:-0.102 rear_wing:-0.040 suspension:-0.002 wheels:+0.235 floor+diffuser:-0.017 body:+0.176  0.730 s/step
+step   3000  Cd +1.6483  Cl +0.2655  |u|max/u0 3.38  rho [0.7994,1.1936]  Cl parts front_wing:-0.081 rear_wing:-0.067 suspension:-0.009 wheels:+0.206 floor+diffuser:+0.039 body:+0.177  0.725 s/step
+step   3250  Cd +1.6467  Cl +0.2381  |u|max/u0 3.60  rho [0.8013,1.1954]  Cl parts front_wing:-0.107 rear_wing:-0.050 suspension:+0.002 wheels:+0.271 floor+diffuser:-0.086 body:+0.209  0.717 s/step
+step   3500  Cd +1.5981  Cl +0.2253  |u|max/u0 3.66  rho [0.7994,1.1944]  Cl parts front_wing:-0.100 rear_wing:-0.035 suspension:+0.005 wheels:+0.233 floor+diffuser:-0.098 body:+0.220  0.719 s/step
+step   3750  Cd +1.6288  Cl +0.2217  |u|max/u0 3.17  rho [0.7983,1.1962]  Cl parts front_wing:-0.092 rear_wing:-0.060 suspension:-0.008 wheels:+0.210 floor+diffuser:-0.109 body:+0.281  0.716 s/step
+step   4000  Cd +1.6019  Cl +0.2455  |u|max/u0 2.96  rho [0.7977,1.1925]  Cl parts front_wing:-0.084 rear_wing:-0.073 suspension:-0.016 wheels:+0.216 floor+diffuser:-0.053 body:+0.256  0.717 s/step
+step   4250  Cd +1.5674  Cl +0.2865  |u|max/u0 4.00  rho [0.7974,1.1936]  Cl parts front_wing:-0.082 rear_wing:-0.027 suspension:-0.006 wheels:+0.230 floor+diffuser:-0.045 body:+0.215  0.715 s/step
+step   4500  Cd +1.5996  Cl +0.3345  |u|max/u0 3.14  rho [0.7991,1.1923]  Cl parts front_wing:-0.089 rear_wing:-0.038 suspension:-0.005 wheels:+0.266 floor+diffuser:-0.042 body:+0.242  0.713 s/step
+step   4750  Cd +1.6309  Cl +0.2623  |u|max/u0 2.87  rho [0.7982,1.1941]  Cl parts front_wing:-0.075 rear_wing:-0.059 suspension:+0.001 wheels:+0.273 floor+diffuser:-0.051 body:+0.174  0.708 s/step
+step   5000  Cd +1.5877  Cl +0.3259  |u|max/u0 3.07  rho [0.7989,1.1951]  Cl parts front_wing:-0.087 rear_wing:-0.029 suspension:+0.003 wheels:+0.283 floor+diffuser:-0.041 body:+0.197  0.706 s/step
+step   5250  Cd +1.6030  Cl +0.3422  |u|max/u0 3.26  rho [0.7966,1.1932]  Cl parts front_wing:-0.081 rear_wing:-0.054 suspension:+0.004 wheels:+0.292 floor+diffuser:-0.046 body:+0.226  0.692 s/step

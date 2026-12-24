@@ -1,0 +1,1047 @@
+{
+ "re": {
+  "value": 2750.0,
+  "display": "2,750",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.re_L (Re = u0 L / nu on the car length L)"
+ },
+ "u0_lattice": {
+  "value": 0.1,
+  "display": "0.1",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.u0 (lattice units)"
+ },
+ "mach_lattice": {
+  "value": 0.17320508075688773,
+  "display": "0.17",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "u0 / c_s with the lattice sound speed c_s = 1/sqrt(3): u0*sqrt(3)"
+ },
+ "grid": {
+  "value": [
+   384,
+   80,
+   128
+  ],
+  "display": "384 × 80 × 128",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.dims (nx, ny, nz)"
+ },
+ "cells": {
+  "value": 3932160,
+  "display": "3.9 million",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.cells = nx*ny*nz",
+  "display_exact": "3,932,160"
+ },
+ "steps": {
+  "value": 12000,
+  "display": "12,000",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.steps_done"
+ },
+ "wall_time": {
+  "value": 5157.923034906387,
+  "display": "86",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.wall_s / 60, rounded to minutes",
+  "unit": "minutes",
+  "display_seconds": "5,158 s"
+ },
+ "s_per_step": {
+  "value": 0.42982691957553226,
+  "display": "0.43 s",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.s_per_step"
+ },
+ "mlups": {
+  "value": 9.148240421710051,
+  "display": "9.1 million cell updates/s",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "cells / s_per_step / 1e6"
+ },
+ "cores": {
+  "value": 4,
+  "display": "4",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.host.cores (os.cpu_count() in the run)"
+ },
+ "cpu_model": {
+  "value": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "display": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "source": "/proc/cpuinfo",
+  "how": "first 'model name' line of the CURRENT VM (not on screen). The run recorded only its core count (summary.host.cores); it finished before this VM booted, so the CPU model is probably the same VM type but not recorded"
+ },
+ "cell_size": {
+  "value": 49.99999847412109,
+  "display": "50 mm",
+  "source": "car2/runs/s40_re2750/summary.json + car_run.py",
+  "how": "CAR_LENGTH_M / info.L_cells (= 1 / scale, scale 0.02 cells per mm)"
+ },
+ "car_length": {
+  "value": 5.5,
+  "display": "5.5 m",
+  "source": "car2/car_run.py",
+  "how": "CAR_LENGTH_M (the Re length)",
+  "cells": "110 cells"
+ },
+ "avg_window": {
+  "value": [
+   6000,
+   12000
+  ],
+  "display": "6,000–12,000",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.avg_from to steps_done"
+ },
+ "flow_throughs": {
+  "value": 10.909090576171874,
+  "display": "10.9",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "steps * u0 / L_cells: car lengths of air passed the car"
+ },
+ "flow_throughs_avg": {
+  "value": 5.454545288085937,
+  "display": "5.5",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "averaging window in car lengths of air"
+ },
+ "lattice": {
+  "value": "D3Q19",
+  "display": "D3Q19",
+  "source": "car2/car_run.py",
+  "how": "Solver3D(lattice=...) in make_solver"
+ },
+ "q_velocities": {
+  "value": 19,
+  "display": "19",
+  "source": "car2/car_run.py",
+  "how": "the Q of D3Q19: discrete velocities c_i per cell (one at rest)"
+ },
+ "distributions_per_step": {
+  "value": 74711040,
+  "display": "75 million",
+  "source": "car2/car_run.py + car2/runs/s40_re2750/summary.json",
+  "how": "Q * cells: f_i values updated every step"
+ },
+ "collision": {
+  "value": "regularized",
+  "display": "regularized",
+  "source": "car2/car_run.py",
+  "how": "Solver3D(collision=...)"
+ },
+ "les_model": {
+  "value": "smagorinsky_neq",
+  "display": "smagorinsky_neq",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.info.les_model (Smagorinsky Cs = 0.16 from make_solver's default)"
+ },
+ "bouzidi": {
+  "value": true,
+  "display": "Bouzidi interpolated bounce-back",
+  "source": "car2/car_run.py",
+  "how": "Solver3D(bouzidi=True)"
+ },
+ "tau": {
+  "value": 0.512000000366211,
+  "display": "0.512",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.info.tau (molecular relaxation time)"
+ },
+ "nu_lattice": {
+  "value": 0.004000000122070317,
+  "display": "0.0040",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "summary.info.nu = u0 L_cells / Re"
+ },
+ "frontal_area": {
+  "value": 1.4499999114990247,
+  "display": "1.45 m²",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "info.frontal_area_cells * cell_size^2 (the Cd/Cl reference area)",
+  "cells": 580.0
+ },
+ "road_speed": {
+  "value": 1.0077070219135003,
+  "display": "1.008 u0",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "info.wheel_contact_speed_max / u0 (tyre contact patch moves with the road at u0; wall_bc='road')"
+ },
+ "n_links": {
+  "value": 58144,
+  "display": "58,144",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "Bouzidi wall links"
+ },
+ "upstream_noise_final": {
+  "value": 0.013055277118853816,
+  "display": "1.3% of u0",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "upstream transverse rms / u0 at step 12000 (limit 0.03 = 3%, car_run.py --noise-max)"
+ },
+ "upstream_noise_max_after_1500": {
+  "value": 0.019678883700591926,
+  "display": "2.0% of u0",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "max upstream noise from step 1500 on (the validity check starts at 1500)"
+ },
+ "cd": {
+  "value": 1.9453883979252509,
+  "display": "1.95",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "mean of history cd/cl[6000:12000] (steps 6001-12000); equals summary.cd_mean/cl_mean",
+  "display3": "1.945"
+ },
+ "cl": {
+  "value": 0.38584275198046575,
+  "display": "+0.39",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "mean of history cd/cl[6000:12000] (steps 6001-12000); equals summary.cd_mean/cl_mean; positive = lift",
+  "display3": "+0.386"
+ },
+ "cl_word": {
+  "value": "lift",
+  "display": "lift",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "sign of the mean Cl (y up: positive = lift)"
+ },
+ "cd_ci95": {
+  "value": 0.0036453899185106236,
+  "display": "±0.004",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "95% half-width, batch means of 6 x 1000 steps, Student t (not on screen)"
+ },
+ "cl_ci95": {
+  "value": 0.0031162342044493826,
+  "display": "±0.003",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "95% half-width, batch means of 6 x 1000 steps, Student t (not on screen)"
+ },
+ "cd_halves": {
+  "value": [
+   1.9481023704863194,
+   1.9426744253641821
+  ],
+  "display": "1.948 / 1.943",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "means over steps 6001-9000 and 9001-12000"
+ },
+ "cl_halves": {
+  "value": [
+   0.3856961411346661,
+   0.38598936282626545
+  ],
+  "display": "+0.386 / +0.386",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "means over steps 6001-9000 and 9001-12000"
+ },
+ "converged_cl_halves_equal_3dp": {
+  "value": true,
+  "display": "yes",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "both halves give the same Cl to 3 decimals"
+ },
+ "part_cl.front_wing": {
+  "value": 0.04779187542877593,
+  "display": "+0.05",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 0, 1] / qA, mean",
+  "display3": "+0.048",
+  "halves": [
+   0.047799034482538784,
+   0.047784716375013074
+  ]
+ },
+ "part_cd.front_wing": {
+  "value": 0.27031589964401814,
+  "display": "0.27",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 0, 0] / qA, mean",
+  "display3": "0.270"
+ },
+ "part_cl.rear_wing": {
+  "value": -0.025965848512174004,
+  "display": "−0.03",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 1, 1] / qA, mean",
+  "display3": "−0.026",
+  "halves": [
+   -0.026117518949338402,
+   -0.025814178075009606
+  ]
+ },
+ "part_cd.rear_wing": {
+  "value": 0.05616032708441885,
+  "display": "0.06",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 1, 0] / qA, mean",
+  "display3": "0.056"
+ },
+ "part_cl.suspension": {
+  "value": -0.03704165551181299,
+  "display": "−0.04",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 2, 1] / qA, mean",
+  "display3": "−0.037",
+  "halves": [
+   -0.03704983301385163,
+   -0.03703347800977434
+  ]
+ },
+ "part_cd.suspension": {
+  "value": 0.24096001586431365,
+  "display": "0.24",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 2, 0] / qA, mean",
+  "display3": "0.241"
+ },
+ "part_cl.wheels": {
+  "value": 0.3078796351348947,
+  "display": "+0.31",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 3, 1] / qA, mean",
+  "display3": "+0.308",
+  "halves": [
+   0.3080313691941957,
+   0.30772790107559367
+  ]
+ },
+ "part_cd.wheels": {
+  "value": 1.0972158442496196,
+  "display": "1.10",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 3, 0] / qA, mean",
+  "display3": "1.097"
+ },
+ "part_cl.floor+diffuser": {
+  "value": -0.29604271788659065,
+  "display": "−0.30",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 4, 1] / qA, mean",
+  "display3": "−0.296",
+  "halves": [
+   -0.2962947053090251,
+   -0.2957907304641562
+  ]
+ },
+ "part_cd.floor+diffuser": {
+  "value": 0.1832132502375354,
+  "display": "0.18",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 4, 0] / qA, mean",
+  "display3": "0.183"
+ },
+ "part_cl.body": {
+  "value": 0.38922146332737007,
+  "display": "+0.39",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 5, 1] / qA, mean",
+  "display3": "+0.389",
+  "halves": [
+   0.38932779473014406,
+   0.38911513192459596
+  ]
+ },
+ "part_cd.body": {
+  "value": 0.0975230608453451,
+  "display": "0.10",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "parts[6000:, 5, 0] / qA, mean",
+  "display3": "0.098"
+ },
+ "floor_share_of_downforce": {
+  "value": 0.8245161813611713,
+  "display": "82%",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "Cl_floor / (sum of Cl over the parts with Cl < 0: floor+diffuser, rear_wing, suspension)"
+ },
+ "wings_net_cl": {
+  "value": 0.021826026916601925,
+  "display": "+0.02",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "Cl_front_wing + Cl_rear_wing (positive: the pair lifts)",
+  "display3": "+0.022"
+ },
+ "body_plus_wheels_cl": {
+  "value": 0.6971010984622648,
+  "display": "+0.70",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "Cl_wheels + Cl_body"
+ },
+ "downforce_parts_cl": {
+  "value": -0.3590502219105776,
+  "display": "−0.36",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "sum of the negative part Cl"
+ },
+ "wheels_share_of_drag": {
+  "value": 0.5640086295465707,
+  "display": "56%",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "Cd_wheels / Cd"
+ },
+ "part_cl_rounded_sum": {
+  "value": 0.38,
+  "display": "+0.38",
+  "source": "car2/runs/s40_re2750/history.npz",
+  "how": "sum of the six 2-decimal part values as shown (differs from the total by rounding)"
+ },
+ "air.nu": {
+  "value": 1.5059335081087635e-05,
+  "display": "1.506e-05 m²/s",
+  "source": "assumption",
+  "how": "Sutherland: mu = 1.716e-5 (T/273.15)^1.5 (273.15+110.4)/(T+110.4) Pa s, rho = p/(R T), T = 293.15 K, p = 101325 Pa, R = 287.05 J/(kg K)"
+ },
+ "air.sound_speed": {
+  "value": 343.23197767690584,
+  "display": "343 m/s",
+  "source": "assumption",
+  "how": "sqrt(1.4 R T) at 20 C"
+ },
+ "real_f1.re_200kmh": {
+  "value": 20290109.351460643,
+  "display": "20 million",
+  "source": "assumption + car_run.py",
+  "how": "U L / nu with U = 200 km/h, L = 5.5 m (CAR_LENGTH_M), nu = air.nu",
+  "ratio_to_run": "7,378x the run's Re"
+ },
+ "real_f1.mach_200kmh": {
+  "value": 0.1618600805541831,
+  "display": "0.16",
+  "source": "assumption",
+  "how": "U / sound speed"
+ },
+ "real_f1.re_300kmh": {
+  "value": 30435164.027190965,
+  "display": "30 million",
+  "source": "assumption + car_run.py",
+  "how": "U L / nu with U = 300 km/h, L = 5.5 m (CAR_LENGTH_M), nu = air.nu",
+  "ratio_to_run": "11,067x the run's Re"
+ },
+ "real_f1.mach_300kmh": {
+  "value": 0.24279012083127463,
+  "display": "0.24",
+  "source": "assumption",
+  "how": "U / sound speed"
+ },
+ "real_f1.speeds_kmh": {
+  "value": [
+   200.0,
+   300.0
+  ],
+  "display": "200–300 km/h",
+  "source": "assumption",
+  "how": "two stated road speeds for the comparison"
+ },
+ "real_f1.re_range": {
+  "value": [
+   20290109.351460643,
+   30435164.027190965
+  ],
+  "display": "20–30 million",
+  "source": "assumption",
+  "how": "real_f1.re_200kmh to re_300kmh"
+ },
+ "run_re_as_real_speed": {
+  "value": 0.007529667540543818,
+  "display": "7.5 mm/s",
+  "source": "assumption + summary.json",
+  "how": "speed at which a 5.5 m car in 20 C air would have the run's Re (Re nu / L); not on screen"
+ },
+ "lattice_mach_as_real_speed": {
+  "value": 214.01828068274915,
+  "display": "214 km/h",
+  "source": "assumption",
+  "how": "lattice Mach * sound speed in air (only the compressibility matches, not Re); not on screen"
+ },
+ "chord_re.front_wing": {
+  "value": 250.0,
+  "display": "250",
+  "source": "/home/user/Aero/samples/stl/make_tunnel_car.py",
+  "how": "Re * chord / L with chord 0.5 m (FRONT_WING in make_tunnel_car.py)",
+  "chord_cells": 10.0,
+  "thickness_cells": 2.2
+ },
+ "chord_re.rear_main": {
+  "value": 170.00000000000003,
+  "display": "170",
+  "source": "/home/user/Aero/samples/stl/make_tunnel_car.py",
+  "how": "Re * chord / L with chord 0.34 m (REAR_MAIN in make_tunnel_car.py)",
+  "chord_cells": 6.8,
+  "thickness_cells": 2.2
+ },
+ "chord_re.rear_flap": {
+  "value": 135.0,
+  "display": "135",
+  "source": "/home/user/Aero/samples/stl/make_tunnel_car.py",
+  "how": "Re * chord / L with chord 0.27 m (REAR_FLAP in make_tunnel_car.py)",
+  "chord_cells": 5.4,
+  "thickness_cells": 2.2
+ },
+ "cp.near_wall_p01_p99": {
+  "value": [
+   -1.1300112439981782,
+   1.1252258585103665
+  ],
+  "display": "−1.13 … +1.13",
+  "source": "car2/runs/s40_re2750/mean_fields.npz",
+  "how": "Cp = (rho - rho_inf)/3 / (0.5 u0^2), rho_inf = mean rho in car_run.py's upstream box (1.00085); fluid nodes that touch the car (6-neighbour)",
+  "p05_p50_p95": [
+   -0.6249572469583833,
+   -0.26015297907508256,
+   0.16673151316327994
+  ]
+ },
+ "cp.near_wall_extremes": {
+  "value": [
+   -16.56780497568763,
+   17.43471765182498
+  ],
+  "display": "−16.6 / +17.4",
+  "source": "car2/runs/s40_re2750/mean_fields.npz",
+  "how": "Cp = (rho - rho_inf)/3 / (0.5 u0^2), rho_inf = mean rho in car_run.py's upstream box (1.00085); fluid nodes that touch the car (6-neighbour); the extremes sit at the tyre-road contact (y = 0) and are clipped in any legend"
+ },
+ "cp.under_floor_mean": {
+  "value": -0.26054420439496806,
+  "display": "−0.26",
+  "source": "car2/runs/s40_re2750/mean_fields.npz",
+  "how": "mean Cp over fluid nodes between the road and the floor+diffuser underside"
+ },
+ "u.under_floor_mean": {
+  "value": 0.5948871374130249,
+  "display": "0.59 u0",
+  "source": "car2/runs/s40_re2750/mean_fields.npz",
+  "how": "mean streamwise velocity under the floor / u0"
+ },
+ "cp.legend_range": {
+  "value": [
+   -0.75,
+   0.75
+  ],
+  "display": "−0.75 … +0.75",
+  "source": "assets/car_meta.json",
+  "how": "car_meta.json cp_range_suggested: the inlet-referenced range (car.html ?cpref=inlet). Not on screen: the video colours by cp_local.range and its legend has words only (fix N6)",
+  "status": "final"
+ },
+ "sphere.re": {
+  "value": 100.0,
+  "display": "100",
+  "source": "validate_refinement.json",
+  "how": "validate_refinement.json re"
+ },
+ "sphere.err_coarse": {
+  "value": 0.06435814422431374,
+  "display": "+6.4%",
+  "source": "validate_refinement.json",
+  "how": "Cd_plain / Cd_all-fine - 1",
+  "cd": 1.3645291424930674,
+  "grid": "96x48x48",
+  "across": 14.0
+ },
+ "sphere.err_local": {
+  "value": 0.0029356364598762674,
+  "display": "+0.3%",
+  "source": "validate_refinement.json",
+  "how": "Cd_refined / Cd_all-fine - 1",
+  "cd": 1.2857842178599563,
+  "grid": "96x48x48 + 2x block (10, 39, 10, 39, 18, 61)"
+ },
+ "sphere.cd_fine": {
+  "value": 1.2820206712351634,
+  "display": "1.2820",
+  "source": "validate_refinement.json",
+  "how": "uniform 2x grid (the reference)",
+  "grid": "192x96x96"
+ },
+ "sphere.cost_local": {
+  "value": 5.268568302741472,
+  "display": "5.3×",
+  "source": "validate_refinement.json",
+  "how": "sec_refined / sec_plain, seconds per tunnel step (same simulated time)"
+ },
+ "sphere.cost_uniform": {
+  "value": 38.737400328776644,
+  "display": "39×",
+  "source": "validate_refinement.json",
+  "how": "sec_all-fine / sec_plain; the all-fine sec is already 2 fine steps per tunnel step",
+  "display1": "38.7×"
+ },
+ "sphere.err_coarse_abs": {
+  "value": 0.06435814422431374,
+  "display": "6.4%",
+  "source": "validate_refinement.json",
+  "how": "|Cd_plain / Cd_all-fine - 1| (drag high)"
+ },
+ "sphere.err_local_abs": {
+  "value": 0.0029356364598762674,
+  "display": "0.3%",
+  "source": "validate_refinement.json",
+  "how": "|Cd_refined / Cd_all-fine - 1| (drag high)"
+ },
+ "sphere.refine_factor": {
+  "value": 2.0,
+  "display": "2×",
+  "source": "validate_refinement.json",
+  "how": "refinement ratio: cells across the sphere, refined block / plain (28 / 14; the all-fine grid has the same 28)",
+  "across_plain": 14.0,
+  "across_refined": 28.0,
+  "across_fine": 28.0
+ },
+ "sphere.local_vs_uniform": {
+  "value": 7.352547808599129,
+  "display": "7.4×",
+  "source": "validate_refinement.json",
+  "how": "sec_all-fine / sec_refined: how much cheaper local refinement is than refining everywhere (not on screen)"
+ },
+ "sphere.log_table": {
+  "value": [
+   "plain                14   1.3645        +6.4%       1.0x",
+   "refined              28   1.2858        +0.3%       5.3x",
+   "all-fine             28   1.2820        +0.0%      38.7x"
+  ],
+  "display": "",
+  "source": "validate_refinement.log",
+  "how": "the printed table rows; the JSON-derived values above agree to the printed rounding"
+ },
+ "sphere.earlier_claims": {
+  "value": {
+   "user_notes": [
+    "5–7x",
+    "20–30x"
+   ],
+   "last_video": [
+    "20–40x",
+    "4–7x cheaper"
+   ]
+  },
+  "display": "superseded",
+  "source": "task notes / docs/media/f1_car_story.py",
+  "how": "the log says: local block 5.3x the coarse grid per step, uniform 2x 38.7x, so local is 7.4x cheaper than uniform; use these"
+ },
+ "size30": {
+  "value": {
+   "status": "final",
+   "dims": [
+    288,
+    60,
+    96
+   ],
+   "cells": 1658880,
+   "steps": 9000,
+   "avg_from": 4500,
+   "wall_s": 2079.734064102173,
+   "cd": 1.9848409091137862,
+   "cl": 0.49028056890708266,
+   "parts_cl": {
+    "front_wing": 0.1452744238844293,
+    "rear_wing": -0.017768062322670048,
+    "suspension": -0.06023639563105478,
+    "wheels": 0.29017447326840023,
+    "floor+diffuser": -0.30798207083770035,
+    "body": 0.4408182005456748
+   },
+   "parts_cd": {
+    "front_wing": 0.3059198474789319,
+    "rear_wing": 0.04171900336887313,
+    "suspension": 0.2297352134783143,
+    "wheels": 1.1122253552175605,
+    "floor+diffuser": 0.21166919298579467,
+    "body": 0.08357229658431188
+   },
+   "cd_vs_size40": 0.020280017723253163,
+   "cl_minus_size40": 0.10443781692661691,
+   "cl_rel_size40": 0.27067455949491137,
+   "flow_throughs": 10.909090576171875,
+   "flow_throughs_avg": 5.454545288085938,
+   "part_cl_minus_size40": {
+    "front_wing": 0.09748254845565336,
+    "rear_wing": 0.008197786189503956,
+    "suspension": -0.023194740119241795,
+    "wheels": -0.017705161866494457,
+    "floor+diffuser": -0.011939352951109705,
+    "body": 0.05159673721830471
+   },
+   "cl_halves": [
+    0.4886767877475807,
+    0.49188435006658476
+   ],
+   "cd_halves": [
+    1.9895273204991726,
+    1.9801544977283998
+   ]
+  },
+  "display": "Cd 1.98, Cl +0.49 (+2.0% / +0.10 vs Size 40)",
+  "source": "car2/runs/s30_re2750/summary.json",
+  "how": "summary.json of the Size-30 run (288x60x96), its own second-half window"
+ },
+ "size30.floor_share": {
+  "value": 0.7979088591563879,
+  "display": "80%",
+  "source": "car2/runs/s30_re2750/summary.json",
+  "how": "as floor_share_of_downforce, Size 30"
+ },
+ "size30.wings_net_cl": {
+  "value": 0.12750636156175923,
+  "display": "+0.13",
+  "source": "car2/runs/s30_re2750/summary.json",
+  "how": "as wings_net_cl, Size 30"
+ },
+ "rejected_higher_re": {
+  "value": {
+   "re5500": "invalid at step 3750: upstream noise 0.030 u0 > 0.03",
+   "re11000": "aborted: Re 11000 free stream corrupted by grid-scale noise",
+   "re11000_last_umax_over_u0": 3.26
+  },
+  "display": "Re 5,500 and 11,000 rejected",
+  "source": "car2/runs",
+  "how": "s40_re5500/summary.json status; LADDER_DONE; last |u|max/u0 in s40_re11000/run.log"
+ },
+ "ref.closure_m2": {
+  "value": 2.0317081350640365e-14,
+  "display": "2.0e-14",
+  "source": "assets mesh",
+  "how": "max |sum of n dA| over the whole closed car mesh (0 = closed)"
+ },
+ "ref.cp_ff_profile": {
+  "value": {
+   "0.0": -0.06635212951620587,
+   "2.75": -0.1659270304298961,
+   "5.5": -0.2004423539212856
+  },
+  "display": "0 m −0.07 / 2.75 m −0.17 / 5.5 m −0.20",
+  "source": "car2/runs/s40_re2750/mean_fields.npz",
+  "how": "far-field Cp vs the inlet plane at the nose, mid-car and tail (|z| > 2.6 m and 2.75 < y < 3.75 m (next to the periodic sides, under the slip ceiling))"
+ },
+ "part_cl_local.front_wing": {
+  "value": 0.051909962125862436,
+  "display": "+0.05",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "solver part Cl (inlet-plane reference) + (1/A_ref) sum over the part's wetted mesh faces of Cp_ff(x) (n dA)_y, Cp_ff(x) = mean Cp over fluid nodes with |z| > 2.6 m and 2.75 < y < 3.75 m (next to the periodic sides, under the slip ceiling) at each x; tyre-road contact caps excluded",
+  "solver": 0.04779187542877593,
+  "range_all_defs_s40": [
+   0.05138281020406864,
+   0.051909962125862436
+  ],
+  "range_all_defs_s30": [
+   0.14923258568034256,
+   0.14981983353057152
+  ]
+ },
+ "part_cl_local.rear_wing": {
+  "value": -0.02987590723232779,
+  "display": "−0.03",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "solver part Cl (inlet-plane reference) + (1/A_ref) sum over the part's wetted mesh faces of Cp_ff(x) (n dA)_y, Cp_ff(x) = mean Cp over fluid nodes with |z| > 2.6 m and 2.75 < y < 3.75 m (next to the periodic sides, under the slip ceiling) at each x; tyre-road contact caps excluded",
+  "solver": -0.025965848512174004,
+  "range_all_defs_s40": [
+   -0.03043031406490404,
+   -0.02987590723232779
+  ],
+  "range_all_defs_s30": [
+   -0.022507456026670206,
+   -0.02194595701784438
+  ]
+ },
+ "part_cl_local.suspension": {
+  "value": -0.03287672012006955,
+  "display": "−0.03",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "solver part Cl (inlet-plane reference) + (1/A_ref) sum over the part's wetted mesh faces of Cp_ff(x) (n dA)_y, Cp_ff(x) = mean Cp over fluid nodes with |z| > 2.6 m and 2.75 < y < 3.75 m (next to the periodic sides, under the slip ceiling) at each x; tyre-road contact caps excluded",
+  "solver": -0.03704165551181299,
+  "range_all_defs_s40": [
+   -0.03287672012006955,
+   -0.03230181504427664
+  ],
+  "range_all_defs_s30": [
+   -0.055758251146811495,
+   -0.05514561338170987
+  ]
+ },
+ "part_cl_local.wheels": {
+  "value": 0.29724199761695724,
+  "display": "+0.30",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "solver part Cl (inlet-plane reference) + (1/A_ref) sum over the part's wetted mesh faces of Cp_ff(x) (n dA)_y, Cp_ff(x) = mean Cp over fluid nodes with |z| > 2.6 m and 2.75 < y < 3.75 m (next to the periodic sides, under the slip ceiling) at each x; tyre-road contact caps excluded",
+  "solver": 0.3078796351348947,
+  "range_all_defs_s40": [
+   0.2958778295972031,
+   0.2972995785681172
+  ],
+  "range_all_defs_s30": [
+   0.27714957448085137,
+   0.2786992559531291
+  ]
+ },
+ "part_cl_local.floor+diffuser": {
+  "value": -0.056876803312061464,
+  "display": "−0.06",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "solver part Cl (inlet-plane reference) + (1/A_ref) sum over the part's wetted mesh faces of Cp_ff(x) (n dA)_y, Cp_ff(x) = mean Cp over fluid nodes with |z| > 2.6 m and 2.75 < y < 3.75 m (next to the periodic sides, under the slip ceiling) at each x; tyre-road contact caps excluded",
+  "solver": -0.29604271788659065,
+  "range_all_defs_s40": [
+   -0.057576165816546176,
+   -0.02296148597694536
+  ],
+  "range_all_defs_s30": [
+   -0.046404513938084924,
+   -0.004401040454931171
+  ]
+ },
+ "part_cl_local.body": {
+  "value": 0.14575078716942647,
+  "display": "+0.15",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "solver part Cl (inlet-plane reference) + (1/A_ref) sum over the part's wetted mesh faces of Cp_ff(x) (n dA)_y, Cp_ff(x) = mean Cp over fluid nodes with |z| > 2.6 m and 2.75 < y < 3.75 m (next to the periodic sides, under the slip ceiling) at each x; tyre-road contact caps excluded",
+  "solver": 0.38922146332737007,
+  "range_all_defs_s40": [
+   0.11221059647385984,
+   0.14658909954625038
+  ],
+  "range_all_defs_s30": [
+   0.13283667344015437,
+   0.17462257166521494
+  ]
+ },
+ "bar.whole_car": {
+  "value": 0.38584275198046575,
+  "display": "+0.39",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "the run's total Cl (summary.cl_mean, history mean); closed surface, so the reference cancels except on the contact caps",
+  "label": "Whole car",
+  "members": null,
+  "solver_inlet_ref": 0.38584275198046575,
+  "range_s40_all_defs": [
+   0.38584275198046575,
+   0.38584275198046575
+  ],
+  "range_s30_all_defs": [
+   0.49028056890708266,
+   0.49028056890708266
+  ]
+ },
+ "bar.floor": {
+  "value": -0.056876803312061464,
+  "display": "−0.06",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "sum of part_cl_local over floor+diffuser",
+  "label": "Floor + diffuser",
+  "members": [
+   "floor+diffuser"
+  ],
+  "solver_inlet_ref": -0.29604271788659065,
+  "range_s40_all_defs": [
+   -0.057576165816546176,
+   -0.02296148597694536
+  ],
+  "range_s30_all_defs": [
+   -0.046404513938084924,
+   -0.004401040454931171
+  ]
+ },
+ "bar.wings": {
+  "value": 0.022034054893534646,
+  "display": "+0.02",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "sum of part_cl_local over front_wing, rear_wing",
+  "label": "Wings",
+  "members": [
+   "front_wing",
+   "rear_wing"
+  ],
+  "solver_inlet_ref": 0.021826026916601925,
+  "range_s40_all_defs": [
+   0.02109276545773768,
+   0.022034054893534646
+  ],
+  "range_s30_all_defs": [
+   0.12689197839946476,
+   0.12787387651272714
+  ]
+ },
+ "bar.wheels_susp": {
+  "value": 0.2643652774968877,
+  "display": "+0.26",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "sum of part_cl_local over wheels, suspension",
+  "label": "Wheels + suspension",
+  "members": [
+   "wheels",
+   "suspension"
+  ],
+  "solver_inlet_ref": 0.2708379796230817,
+  "range_s40_all_defs": [
+   0.26357601455292645,
+   0.26442599733839545
+  ],
+  "range_s30_all_defs": [
+   0.2220039610991415,
+   0.22294534689760342
+  ]
+ },
+ "bar.body": {
+  "value": 0.14575078716942647,
+  "display": "+0.15",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "sum of part_cl_local over body",
+  "label": "Body",
+  "members": [
+   "body"
+  ],
+  "solver_inlet_ref": 0.38922146332737007,
+  "range_s40_all_defs": [
+   0.11221059647385984,
+   0.14658909954625038
+  ],
+  "range_s30_all_defs": [
+   0.13283667344015437,
+   0.17462257166521494
+  ]
+ },
+ "ref.net_up_area_m2": {
+  "value": {
+   "front_wing": -0.07728497912049115,
+   "rear_wing": 0.028195935959125507,
+   "suspension": -0.029208397832611865,
+   "wheels": 0.09651116798690573,
+   "floor+diffuser": -2.0397594244902812,
+   "body": 2.1174498190593747
+  },
+  "display": "floor -2.04 m², body +2.12 m²",
+  "source": "assets mesh",
+  "how": "sum of (n dA)_y over each part's wetted faces (negative = net downward-facing)"
+ },
+ "ref.ambient_share": {
+  "value": {
+   "front_wing": 0.0041180866970865065,
+   "rear_wing": -0.003910058720153785,
+   "suspension": 0.004164935391743438,
+   "wheels": -0.010637637517937448,
+   "floor+diffuser": 0.23916591457452918,
+   "body": -0.2434706761579436
+  },
+  "display": "floor −0.24, body +0.24",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "solver Cl minus re-referenced Cl: the part of each solver value that is the tunnel's ambient suction (primary def)"
+ },
+ "ref.wheels_surface_integral": {
+  "value": [
+   0.15362383653455094,
+   0.7284469034404611
+  ],
+  "display": "+0.15 / +0.73",
+  "source": "assets/checks.json cp.pressure_integral",
+  "how": "wheels: -sum(Cp n dA)/A_ref without / with the contact patches (inlet ref, pressure only); solver +0.31"
+ },
+ "ref.sum_local": {
+  "value": 0.37527331624778737,
+  "display": "+0.38",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "sum of the six re-referenced parts (wetted surface); the total minus this is the contact caps' share",
+  "contact_cap_share": 0.010569437167923537
+ },
+ "u.under_floor_s40": {
+  "value": 0.5948871374130249,
+  "display": "0.6×",
+  "source": "car2/runs/s40_re2750/mean_fields.npz",
+  "how": "mean ux / u0 over fluid nodes between the road and the floor+diffuser underside (Size 40)",
+  "nodes": 5832,
+  "median_gap_cells": 3.0,
+  "size30": 0.6633235216140747
+ },
+ "cp_local.floor_underside_median": {
+  "value": -0.06909137217489576,
+  "display": "−0.07",
+  "source": "assets/checks.json cp.local",
+  "how": "median display Cp (vs local far field) of floor vertices facing down (n_y < -0.7)",
+  "floor_top": -0.07918774100874912,
+  "body_up": -0.06999342918117298,
+  "inlet_ref": {
+   "floor_underside": -0.23099136659401695,
+   "floor_top": -0.26147596752856084,
+   "body_up": -0.24971525412012707
+  }
+ },
+ "cp_local.range": {
+  "value": [
+   -0.4,
+   0.4
+  ],
+  "display": "−0.4 … +0.4",
+  "source": "assets/car_meta.json cp_local_range_suggested",
+  "how": "symmetric, max |5th, 95th percentile| of the vertices with w_tyre = 1, rounded up to 0.1 (the colour map car.html uses; not on screen)"
+ },
+ "claim.wings_no_net_downforce": {
+  "value": true,
+  "display": "yes",
+  "source": "car2/runs/s40_re2750/mean_fields.npz + assets/car_pos.f32, car_idx.u32, car_part.u8 + car2/runs/s40_re2750/summary.json",
+  "how": "front + rear wing Cl >= 0 on both grids, inlet reference and all five local references (min +0.021, max +0.128)",
+  "values": [
+   0.022034054893534646,
+   0.02189163083649274,
+   0.021343103545399027,
+   0.02112101744843245,
+   0.02109276545773768,
+   0.12787387651272714,
+   0.1277155058891005,
+   0.12714454011393667,
+   0.12689197839946476,
+   0.12689951597321858,
+   0.021826026916601925,
+   0.12750636156175923
+  ]
+ },
+ "claim.no_ground_effect_suction": {
+  "value": true,
+  "display": "supported",
+  "source": "assets/checks.json cp + cp.local",
+  "how": "the floor's underside is in no more suction than the top of the car, in either reference (local: underside -0.069 vs body top -0.070; inlet: -0.231 vs -0.250); under-floor air 0.59 u0 (Size 30: 0.66); re-referenced floor Cl -0.058 .. -0.023 (solver, inlet ref: -0.296)"
+ },
+ "tracer_speed_range": {
+  "value": [
+   0.15,
+   1.2
+  ],
+  "display": "0.15× … 1.2×",
+  "source": "assets/tracers.json",
+  "how": "speed_display_suggested slow/fast (|u| / U_inf at the colour map's ends; diverging, neutral at the free stream (1.0); slow end = 5th percentile of visible samples, fast end = 99th, rounded outward to 0.05 (the field is mostly slower than U_inf behind the car))",
+  "display_lo": "0.15×",
+  "display_hi": "1.2×"
+ },
+ "tracer_trail_frames": {
+  "value": 40,
+  "display": "40",
+  "source": "assets/tracers.json",
+  "how": "trail length, frames"
+ },
+ "voxel.cell_mm": {
+  "value": 49.99999847412109,
+  "display": "50 mm",
+  "source": "assets/scene.json",
+  "how": "cell_m * 1000"
+ },
+ "voxel.mesh_mm": {
+  "value": 9.0,
+  "display": "9 mm",
+  "source": "assets/car_meta.json",
+  "how": "mesh_spacing_m * 1000 (marching-cubes spacing of the smooth mesh)"
+ },
+ "voxel.surface_cells": {
+  "value": 9216,
+  "display": "9,216",
+  "source": "assets/voxels_surface.f32",
+  "how": "file size / 12 (whole car): solid cells with a fluid 6-neighbour"
+ },
+ "voxel.wall_points": {
+  "value": 58144,
+  "display": "58,144",
+  "source": "assets/wall_points.f32",
+  "how": "file size / 12 (whole car): Bouzidi wall points = the run's n_links"
+ },
+ "voxel.wall_point_median_mm": {
+  "value": 0.13322064015613977,
+  "display": "0.13 mm",
+  "source": "assets/checks.json voxels.abs_sdf_at_wall_points_mm.p50",
+  "how": "median |car_sdf| at the wall points: how far the solver's wall sits from the smooth surface",
+  "p99": 8.843244147865082
+ }
+}

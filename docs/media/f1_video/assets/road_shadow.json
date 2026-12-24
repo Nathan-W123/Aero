@@ -1,0 +1,26 @@
+{
+ "x0": -0.5,
+ "x1": 6.1,
+ "z0": -1.45,
+ "z1": 1.45,
+ "y_road": 0.0,
+ "width": 1024,
+ "height": 448,
+ "texel_m": [
+  0.0064453125,
+  0.006473214285714285
+ ],
+ "mapping": "pixel (row r, col c) is the texel centred at x = x0 + (c + 0.5)(x1 - x0)/width, z = z0 + (r + 0.5)(z1 - z0)/height; image row 0 is z0. With three.js TextureLoader (flipY = true): u = (x - x0)/(x1 - x0), v = 1 - (z - z0)/(z1 - z0).",
+ "value": "grey, 1 = unshadowed: multiply the road colour by it",
+ "light_direction_to_light": [
+  -0.19477234678290495,
+  0.9738617339145248,
+  0.11686340806974296
+ ],
+ "penumbra_k": 6.0,
+ "mix_shadow_ao": [
+  0.6,
+  1.0
+ ],
+ "also": "road_shadow.f32: the same image as float32 (height, width), undithered"
+}

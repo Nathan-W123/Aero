@@ -1,0 +1,23 @@
+{
+ "pass": "car",
+ "page_layer": "car",
+ "dir": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/03_car",
+ "frames": 690,
+ "first": 0,
+ "last": 689,
+ "span": [
+  0,
+  689
+ ],
+ "span_frames": 690,
+ "wall_s": 405.199,
+ "render_s_per_frame": 0.5869,
+ "wall_s_per_frame": 0.5872449275362319,
+ "worker_errors": 0,
+ "worker_max": {
+  "premul_violations": 0,
+  "nonzero_alpha_px": 185903,
+  "opaque_px": 183404
+ },
+ "query": "layer=car"
+}

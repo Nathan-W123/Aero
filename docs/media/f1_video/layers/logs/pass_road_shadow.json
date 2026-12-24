@@ -1,0 +1,25 @@
+{
+ "pass": "road_shadow",
+ "page_layer": "road_full",
+ "dir": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/02_road_shadow",
+ "frames": 690,
+ "first": 0,
+ "last": 689,
+ "span": [
+  0,
+  689
+ ],
+ "span_frames": 690,
+ "wall_s": 339.492,
+ "render_s_per_frame": 0.4915362318840581,
+ "wall_s_per_frame": 0.49201739130434785,
+ "worker_errors": 0,
+ "worker_max": {
+  "fit_max_err": 1,
+  "fit_px_err_gt1": 0,
+  "shadow_px": 236943,
+  "max_alpha": 227,
+  "n_gt_f_violations": 0
+ },
+ "query": "layer=road_full"
+}

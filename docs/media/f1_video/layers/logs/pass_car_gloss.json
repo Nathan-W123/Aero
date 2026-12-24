@@ -1,0 +1,23 @@
+{
+ "pass": "car_gloss",
+ "page_layer": "car_gloss",
+ "dir": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/alt_car_gloss",
+ "frames": 690,
+ "first": 0,
+ "last": 689,
+ "span": [
+  0,
+  689
+ ],
+ "span_frames": 690,
+ "wall_s": 442.548,
+ "render_s_per_frame": 0.6410188405797109,
+ "wall_s_per_frame": 0.6413739130434782,
+ "worker_errors": 0,
+ "worker_max": {
+  "premul_violations": 0,
+  "nonzero_alpha_px": 185903,
+  "opaque_px": 183404
+ },
+ "query": "layer=car_gloss"
+}

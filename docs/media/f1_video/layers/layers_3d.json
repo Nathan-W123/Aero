@@ -1,0 +1,404 @@
+{
+ "canvas": [
+  1080,
+  1350
+ ],
+ "fps": 30,
+ "frames": 690,
+ "format": "RGBA PNG, straight (un-premultiplied) alpha, 8-bit sRGB, file name = video frame number %04d.png; a layer has files only for its span.",
+ "blend": "Normal (straight-alpha over), bottom to top in 'order'.",
+ "folder": "layers/png",
+ "common_method": "Rendered by car.html?layer=<page layer> in headless Chromium (SwiftShader WebGL2, 4x MSAA), same camera, lights, environment, sRGB output and draw order as the full frame; read with gl.readPixels (premultiplied RGBA8) and converted by layer_matte.py.",
+ "order_note": "The order is the GPU's draw order in car.html: belt (opaque, renderOrder -1), car (opaque), arrow (transparent, renderOrder 0), tracers (transparent, renderOrder 5), then the inset in its own viewport. The tracers are blended over the car with their car holdout baked in, so the fluid layer sits ABOVE the car (the first plan had it below). Measured on all 690 frames with the same layer files: this order passes on every frame (p99.9 |diff| <= 2, max 49 levels); fluid below the car fails on 657 of 690 frames (p99.9 up to 19, max 230). The arrow never overlaps the car (min distance about 79 px) and touches the tracers on 11 pixels in 4 frames at tracer alpha 1/255, so its place between car and fluid only follows the draw order.",
+ "layers": [
+  {
+   "name": "01_background_road",
+   "order": 1,
+   "in_stack": true,
+   "span": [
+    0,
+    689
+   ],
+   "files": 690,
+   "folder": "layers/png/01_background_road",
+   "page_layer": "background_road",
+   "contents": "Opaque: background colour #0d1117 plus the rolling-road belt (lit pool, seams, grain, fade into the background). No contact shadow, no car.",
+   "method": "Opaque layer (alpha 255). The belt is drawn with the road shader minus its one shadow line (`road *= mix(0.10, 1.0, sh);`): same uniforms object, vertex shader and draw as the full frame, over the same opaque clear.",
+   "command": "cd render && node capture_layers.mjs background_road span",
+   "seconds_per_frame": 0.254,
+   "seconds_per_frame_note": "wall time per frame of the pass (render + read-back; PNG conversion runs in a parallel worker), page load (~13 s) excluded",
+   "pass_wall_s": 175.4,
+   "worker_check": {
+    "min_alpha": 255
+   }
+  },
+  {
+   "name": "02_road_shadow",
+   "order": 2,
+   "in_stack": true,
+   "span": [
+    0,
+    689
+   ],
+   "files": 690,
+   "folder": "layers/png/02_road_shadow",
+   "page_layer": "road_full",
+   "contents": "The car's baked contact shadow on the belt, as a black layer.",
+   "method": "Two opaque renders per frame in one page: the belt without the shadow line (N, = layer 01) and the unmodified belt of the full frame (F). Colour black; alpha = the integer a in 0..255 that makes round(N (1 - a/255)) closest to F on all three channels (least-squares start, then the best of a-2..a+2). Black 'over' multiplies by (1 - a), the same multiply the shader applies (mix(0.10, 1, sh), then the fade into the background). Measured fit error over all 690 frames: max 1 level.",
+   "command": "cd render && node capture_layers.mjs road_shadow span",
+   "seconds_per_frame": 0.492,
+   "seconds_per_frame_note": "wall time per frame of the pass (render + read-back; PNG conversion runs in a parallel worker), page load (~13 s) excluded",
+   "pass_wall_s": 339.5,
+   "worker_check": {
+    "fit_max_err": 1,
+    "fit_px_err_gt1": 0,
+    "shadow_px": 236943,
+    "max_alpha": 227,
+    "n_gt_f_violations": 0
+   }
+  },
+  {
+   "name": "03_car",
+   "order": 3,
+   "in_stack": true,
+   "span": [
+    0,
+    689
+   ],
+   "files": 690,
+   "folder": "layers/png/03_car",
+   "page_layer": "car",
+   "contents": "The car exactly as in the video, including the beat-5 gloss -> pressure-colour ramp (cp_mix 408-420 in, 540-552 out).",
+   "method": "Transparent canvas (alpha: true, cleared to 0,0,0,0). The belt is drawn depth-only (colorWrite false, same program) so it cuts the tyre contact caps exactly as in the full frame; then the car. The car is opaque, so the resolved canvas is premultiplied colour Cp and coverage A: alpha = A, colour = round(255 Cp / A).",
+   "command": "cd render && node capture_layers.mjs car span",
+   "seconds_per_frame": 0.587,
+   "seconds_per_frame_note": "wall time per frame of the pass (render + read-back; PNG conversion runs in a parallel worker), page load (~13 s) excluded",
+   "pass_wall_s": 405.2,
+   "worker_check": {
+    "premul_violations": 0,
+    "nonzero_alpha_px": 185903,
+    "opaque_px": 183404
+   }
+  },
+  {
+   "name": "04_arrow",
+   "order": 4,
+   "in_stack": true,
+   "span": [
+    86,
+    175
+   ],
+   "files": 90,
+   "folder": "layers/png/04_arrow",
+   "page_layer": "arrow",
+   "contents": "The beat-2 inflow arrow (3D, with its card fade as opacity). Never overlaps the car.",
+   "method": "Transparent canvas; belt and car depth-only; the arrow's MeshStandardMaterial uses Normal blending (SRC_ALPHA, ONE_MINUS_SRC_ALPHA; alpha ONE, ONE_MINUS_SRC_ALPHA), so blended into 0,0,0,0 the canvas holds (C a, a): alpha = A, colour = round(255 Cp / A).",
+   "command": "cd render && node capture_layers.mjs arrow span",
+   "seconds_per_frame": 0.579,
+   "seconds_per_frame_note": "wall time per frame of the pass (render + read-back; PNG conversion runs in a parallel worker), page load (~13 s) excluded",
+   "pass_wall_s": 52.1,
+   "worker_check": {
+    "premul_violations": 0,
+    "nonzero_alpha_px": 5026,
+    "opaque_px": 4676
+   }
+  },
+  {
+   "name": "05_fluid",
+   "order": 5,
+   "in_stack": true,
+   "span": [
+    0,
+    689
+   ],
+   "files": 690,
+   "folder": "layers/png/05_fluid",
+   "page_layer": "fluid",
+   "contents": "The flow tracers, already held out where the car (and the arrow) hide them, dimmed during the Cp beat exactly as in the video.",
+   "method": "Tracer ShaderMaterial: CustomBlending, AddEquation, src ONE, dst ONE_MINUS_SRC_ALPHA, fragment output (vCol a, a), i.e. premultiplied 'over' on colour and alpha. Blended into 0,0,0,0 the canvas holds the accumulated premultiplied colour and alpha 1 - prod(1 - a_i), which is a Normal straight-alpha layer after colour = round(255 Cp / A). The page blends the tracers into a 4x MSAA half-float render target (?fluidfloat=1, read with readLayerFloat16 as 16-bit premultiplied RGBA) instead of the 8-bit canvas, so Cp / A is not divided out of 8-bit values: at low alpha the colour is the tracer's own colour, not one of a few rounded greys (alpha = round(255 A), colour = round(255 Cp / A)). Occlusion as in the full frame: the half-resolution car silhouette (uCarMask, uOver 1) is rendered by the same code, and the belt, the car and (on its frames) the arrow are drawn depth-only before the tracers, so the tracers pass and fail the depth test per MSAA sample exactly as in the full frame.",
+   "command": "cd render && node capture_layers.mjs fluid span",
+   "seconds_per_frame": 1.162,
+   "seconds_per_frame_note": "wall time per frame of the pass (render + read-back; PNG conversion runs in a parallel worker), page load (~13 s) excluded",
+   "pass_wall_s": 801.4,
+   "worker_check": {
+    "premul_violations": 2,
+    "nonzero_alpha_px": 196340,
+    "opaque_px": 204,
+    "dropped_px_alpha_below_half_level": 710
+   }
+  },
+  {
+   "name": "06_inset_underside",
+   "order": 6,
+   "in_stack": true,
+   "span": [
+    416,
+    483
+   ],
+   "files": 68,
+   "folder": "layers/png/06_inset_underside",
+   "page_layer": "inset",
+   "contents": "The beat-5 underside view: its 726 x 210 panel at x 64, y 1004 (background fading from #0d1117 to #161d27) with the car seen from below in full Cp (faded with the panel).",
+   "method": "Transparent canvas cleared to 0,0,0,0, then the full frame's own drawInset (scissored opaque clear + car). Opaque inside the panel, transparent outside; read as premultiplied and converted like the others (alpha is 0 or 255).",
+   "command": "cd render && node capture_layers.mjs inset span",
+   "seconds_per_frame": 0.455,
+   "seconds_per_frame_note": "wall time per frame of the pass (render + read-back; PNG conversion runs in a parallel worker), page load (~13 s) excluded",
+   "pass_wall_s": 30.9,
+   "worker_check": {
+    "premul_violations": 0,
+    "nonzero_alpha_px": 152460,
+    "opaque_px": 152460
+   }
+  },
+  {
+   "name": "alt_car_gloss",
+   "order": null,
+   "in_stack": false,
+   "span": [
+    0,
+    689
+   ],
+   "files": 690,
+   "folder": "layers/png/alt_car_gloss",
+   "page_layer": "car_gloss",
+   "contents": "ALTERNATE (not in the stack): the car always glossy black (cp mix 0), all frames.",
+   "method": "As 03_car with setCarLook(0) on every frame.",
+   "command": "cd render && node capture_layers.mjs car_gloss span",
+   "seconds_per_frame": 0.641,
+   "seconds_per_frame_note": "wall time per frame of the pass (render + read-back; PNG conversion runs in a parallel worker), page load (~13 s) excluded",
+   "pass_wall_s": 442.5,
+   "worker_check": {
+    "premul_violations": 0,
+    "nonzero_alpha_px": 185903,
+    "opaque_px": 183404
+   }
+  },
+  {
+   "name": "alt_car_cp",
+   "order": null,
+   "in_stack": false,
+   "span": [
+    0,
+    689
+   ],
+   "files": 690,
+   "folder": "layers/png/alt_car_cp",
+   "page_layer": "car_cp",
+   "contents": "ALTERNATE (not in the stack): the car always pressure-coloured (cp mix 1), all frames.",
+   "method": "As 03_car with setCarLook(1) on every frame.",
+   "command": "cd render && node capture_layers.mjs car_cp span",
+   "seconds_per_frame": 0.6,
+   "seconds_per_frame_note": "wall time per frame of the pass (render + read-back; PNG conversion runs in a parallel worker), page load (~13 s) excluded",
+   "pass_wall_s": 414.2,
+   "worker_check": {
+    "premul_violations": 0,
+    "nonzero_alpha_px": 185903,
+    "opaque_px": 183404
+   }
+  }
+ ],
+ "stack_check": {
+  "reference": "/tmp/claude-0/s/085857966881/scratchpad/video_ref/render/final_v3/frames3d",
+  "command": "cd render && python3 stack_3d.py --frames all --workers 3 --json ../layers/logs/stack_3d_all.json",
+  "order": [
+   "01_background_road",
+   "02_road_shadow",
+   "03_car",
+   "04_arrow",
+   "05_fluid",
+   "06_inset_underside"
+  ],
+  "float": false,
+  "frames": 690,
+  "mean_of_means": 0.04671083079859247,
+  "max_mean": 0.05629401005944216,
+  "max_p999": 2.0,
+  "max_abs": 49,
+  "frames_failing": [],
+  "frames_identical": 0,
+  "car_edge_max_mean_abs": 1.1103939461384376,
+  "car_edge_signed_mean_range": [
+   -0.8170487424883152,
+   -0.21651366296236646
+  ],
+  "car_edge_max_p999": 32.0,
+  "per_channel_max_mean": [
+   0.05887860082304527,
+   0.05613100137174211,
+   0.054181069958847736
+  ],
+  "per_channel_max_p999": [
+   2.0,
+   2.0,
+   2.0
+  ],
+  "max_px_gt4": 347,
+  "car_edge_no_fluid_max": 2,
+  "car_edge_no_fluid_signed_mean_range": [
+   -0.026554856743535988,
+   0.028119507908611598
+  ],
+  "car_edge_with_fluid_max": 49,
+  "car_edge_with_fluid_signed_mean_range": [
+   -0.9462087959376883,
+   -0.24345991561181435
+  ],
+  "fluid_edge_max_mean_abs": 0.21861710013967897,
+  "fluid_edge_signed_mean_range": [
+   -0.031181401340825685,
+   0.03179915707806507
+  ],
+  "fluid_edge_max_p999": 14.0,
+  "off_car_edge_px_gt4_total": 40,
+  "off_car_edge_frames_with_px_gt4": 38,
+  "off_car_edge_max_px_gt4": 2,
+  "off_car_edge_max_abs": 7,
+  "off_car_edge_note": "pixels more than 4 levels off that are not on or next to the car layer's anti-aliased outline (0 < car alpha < 255, grown by 1 px)",
+  "worst10_by_p999": [
+   {
+    "frame": 335,
+    "mean": 0.05629401005944216,
+    "p999": 2.0,
+    "max": 33,
+    "px_gt4": 266
+   },
+   {
+    "frame": 338,
+    "mean": 0.05623411065386374,
+    "p999": 2.0,
+    "max": 33,
+    "px_gt4": 248
+   },
+   {
+    "frame": 336,
+    "mean": 0.05617169638774577,
+    "p999": 2.0,
+    "max": 33,
+    "px_gt4": 268
+   },
+   {
+    "frame": 342,
+    "mean": 0.056146090534979425,
+    "p999": 2.0,
+    "max": 34,
+    "px_gt4": 268
+   },
+   {
+    "frame": 340,
+    "mean": 0.05612482853223594,
+    "p999": 2.0,
+    "max": 31,
+    "px_gt4": 255
+   },
+   {
+    "frame": 337,
+    "mean": 0.05609830818472794,
+    "p999": 2.0,
+    "max": 30,
+    "px_gt4": 262
+   },
+   {
+    "frame": 343,
+    "mean": 0.056072930955647006,
+    "p999": 2.0,
+    "max": 33,
+    "px_gt4": 279
+   },
+   {
+    "frame": 347,
+    "mean": 0.05603657978966621,
+    "p999": 2.0,
+    "max": 34,
+    "px_gt4": 274
+   },
+   {
+    "frame": 339,
+    "mean": 0.05600411522633745,
+    "p999": 2.0,
+    "max": 31,
+    "px_gt4": 242
+   },
+   {
+    "frame": 341,
+    "mean": 0.05599131229995428,
+    "p999": 2.0,
+    "max": 34,
+    "px_gt4": 263
+   }
+  ],
+  "worst10_by_mean": [
+   {
+    "frame": 335,
+    "mean": 0.05629401005944216,
+    "p999": 2.0,
+    "max": 33,
+    "px_gt4": 266
+   },
+   {
+    "frame": 338,
+    "mean": 0.05623411065386374,
+    "p999": 2.0,
+    "max": 33,
+    "px_gt4": 248
+   },
+   {
+    "frame": 336,
+    "mean": 0.05617169638774577,
+    "p999": 2.0,
+    "max": 33,
+    "px_gt4": 268
+   },
+   {
+    "frame": 342,
+    "mean": 0.056146090534979425,
+    "p999": 2.0,
+    "max": 34,
+    "px_gt4": 268
+   },
+   {
+    "frame": 340,
+    "mean": 0.05612482853223594,
+    "p999": 2.0,
+    "max": 31,
+    "px_gt4": 255
+   },
+   {
+    "frame": 337,
+    "mean": 0.05609830818472794,
+    "p999": 2.0,
+    "max": 30,
+    "px_gt4": 262
+   },
+   {
+    "frame": 343,
+    "mean": 0.056072930955647006,
+    "p999": 2.0,
+    "max": 33,
+    "px_gt4": 279
+   },
+   {
+    "frame": 347,
+    "mean": 0.05603657978966621,
+    "p999": 2.0,
+    "max": 34,
+    "px_gt4": 274
+   },
+   {
+    "frame": 339,
+    "mean": 0.05600411522633745,
+    "p999": 2.0,
+    "max": 31,
+    "px_gt4": 242
+   },
+   {
+    "frame": 341,
+    "mean": 0.05599131229995428,
+    "p999": 2.0,
+    "max": 34,
+    "px_gt4": 263
+   }
+  ],
+  "halo_note": "car_edge = 1-px band on both sides of the car silhouette (reference masks/). Split by whether the fluid layer has alpha there: without a tracer the car matte is exact (max |diff| car_edge_no_fluid_max, signed mean within car_edge_no_fluid_signed_mean_range levels: no halo). Where a tracer passes behind the anti-aliased silhouette the GPU blends it into only the uncovered MSAA samples of that pixel; two separately resolved layers cannot hold that within-pixel correlation, so those pixels come out slightly darker (car_edge_with_fluid_signed_mean_range, single pixels up to car_edge_with_fluid_max levels). It stays inside the target on every frame (max_px_gt4 pixels > 4 levels per frame at most). Away from the car outline (off_car_edge_*: not on or next to a pixel with 0 < car alpha < 255) the pixels more than 4 levels off are counted separately."
+ },
+ "rerender_all": "cd render && ./render_layers_3d.sh"
+}

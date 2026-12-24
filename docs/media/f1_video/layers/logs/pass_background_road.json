@@ -1,0 +1,21 @@
+{
+ "pass": "background_road",
+ "page_layer": "background_road",
+ "dir": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/01_background_road",
+ "frames": 690,
+ "first": 0,
+ "last": 689,
+ "span": [
+  0,
+  689
+ ],
+ "span_frames": 690,
+ "wall_s": 175.417,
+ "render_s_per_frame": 0.2539115942028984,
+ "wall_s_per_frame": 0.25422753623188404,
+ "worker_errors": 0,
+ "worker_max": {
+  "min_alpha": 255
+ },
+ "query": "layer=background_road"
+}

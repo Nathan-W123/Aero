@@ -1,0 +1,463 @@
+{
+ "_about": [
+  "Every on-screen word of the Aero F1 video (and the voxel still), as templates. Edit 'text' (one line) or 'lines' (one list item per line), then run the commands in edit/HOW_TO_EDIT_TEXT.md (one command: python3 edit/apply_wording.py).",
+  "{key} is filled with a computed value: any numbers.json key gives its display string (e.g. {re}); 'uses' says what each value is, plus any local values only that entry has. Never type a number by hand: use a placeholder. The unit and sign words inside those values (million, km/h, m, mm, lift, downforce) are the unit.* and word.* entries.",
+  "edit/copy_status.md (written by compute_numbers.py on every run) shows what each entry shows now: the filled text, the current values, its layer, frames and font size.",
+  "x^{sup} is superscript markup, not a placeholder. 'where', 'layer', 'uses' and 'used_by' are comments: the scripts read only 'text' / 'lines'. Positions, sizes and timing are not here (compute_numbers.py)."
+ ],
+ "entries": {
+  "b1.headline": {
+   "lines": [
+    "I built a wind tunnel",
+    "from scratch and put",
+    "an F1 car in it."
+   ],
+   "where": "B1 hero headline, top band; poster frame 0. One list item = one line (three lines: two do not fit at this size).",
+   "layer": "10_b1_headline",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b2.caption": {
+   "lines": [
+    "Air and road at the same speed",
+    "Re {re} on the car’s {car_length} length"
+   ],
+   "where": "B2 caption, top band",
+   "layer": "11_b2_caption",
+   "uses": {
+    "re": "Reynolds number on the car length",
+    "car_length": "car length"
+   },
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b2.compare": {
+   "lines": [
+    "A real F1 car at {real_f1.speeds_kmh} in {air_temp_c} °C air:",
+    "Re {real_f1.re_range}"
+   ],
+   "where": "B2 real-car line under the caption",
+   "layer": "11_b2_caption",
+   "uses": {
+    "real_f1.speeds_kmh": "the two stated road speeds",
+    "air_temp_c": "air temperature of the stated assumption, from compute_numbers.py AIR_T_K",
+    "real_f1.re_range": "real-car Re range"
+   },
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b2.air_label": {
+   "text": "Air",
+   "where": "B2 label next to the 3D inflow arrow (placed from the renderer's arrow position, clear of the car)",
+   "layer": "12_b2_air_label",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b3.context": {
+   "text": "Every cell, every step (BGK form, {q_velocities} velocities cᵢ):",
+   "where": "B3 line above the equation, top band, centred",
+   "layer": "14_b3_equation",
+   "uses": {
+    "q_velocities": "lattice velocities per cell"
+   },
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b3.equation": {
+   "lines": [
+    "fᵢ(x + cᵢΔt, t + Δt)",
+    "= fᵢ(x, t) − (1/τ) [fᵢ(x, t) − fᵢ^{eq}(x, t)]"
+   ],
+   "where": "B3 equation, top band, centred; rendered to numbers/equation.png. '^{eq}' is superscript markup, not a placeholder.",
+   "layer": "14_b3_equation",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b3.method": {
+   "lines": [
+    "No Navier–Stokes solver.",
+    "Just particle distributions streaming",
+    "and colliding on a lattice."
+   ],
+   "where": "B3 method line, bottom band",
+   "layer": "15_b3_method",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b4.caption": {
+   "lines": [
+    "{cells} cells · {steps} steps",
+    "{wall_time} minutes on {cores} CPU cores"
+   ],
+   "where": "B4 caption, top band",
+   "layer": "16_b4_caption",
+   "uses": {
+    "cells": "grid cells",
+    "steps": "time steps",
+    "wall_time": "run time in minutes",
+    "cores": "CPU cores"
+   },
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b4.readout.cd": {
+   "text": "Cd {cd}",
+   "where": "B4 readout, drag part of the big line",
+   "layer": "17_b4_readout",
+   "uses": {
+    "cd": "this frame's running drag estimate (2 decimals; the final frames show numbers.json cd), or the hidden mark before step 100"
+   },
+   "used_by": "compute_numbers.py -> numbers/readout.json"
+  },
+  "b4.readout.cl": {
+   "text": "Cl {cl}",
+   "where": "B4 readout, lift part of the big line while counting",
+   "layer": "17_b4_readout",
+   "uses": {
+    "cl": "this frame's running lift estimate (signed, 2 decimals), or the hidden mark before step 100"
+   },
+   "used_by": "compute_numbers.py -> numbers/readout.json"
+  },
+  "b4.readout.cl_final": {
+   "text": "Cl {cl} ({cl_word})",
+   "where": "B4 readout, lift part of the big line on the final frames",
+   "layer": "17_b4_readout",
+   "uses": {
+    "cl": "the run's mean Cl",
+    "cl_word": "'lift' or 'downforce' from the sign"
+   },
+   "used_by": "compute_numbers.py -> numbers/readout.json"
+  },
+  "b4.readout.hidden": {
+   "text": "–",
+   "where": "B4 readout: what replaces the Cd / Cl value while fewer than 100 steps are counted (start of the count)",
+   "layer": "17_b4_readout",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/readout.json"
+  },
+  "b4.readout.line": {
+   "text": "{cd_text}  ·  {cl_text}",
+   "where": "B4 readout: how the drag and lift parts are joined on the big line",
+   "layer": "17_b4_readout",
+   "uses": {
+    "cd_text": "the filled b4.readout.cd",
+    "cl_text": "the filled b4.readout.cl or b4.readout.cl_final"
+   },
+   "used_by": "compute_numbers.py -> numbers/readout.json"
+  },
+  "b4.readout.step": {
+   "text": "step {step}",
+   "where": "B4 readout, the step counter under the big line",
+   "layer": "17_b4_readout",
+   "uses": {
+    "step": "this frame's step (thousands separator)"
+   },
+   "used_by": "compute_numbers.py -> numbers/readout.json"
+  },
+  "b4.readout.note_counting": {
+   "text": "replaying the force history",
+   "where": "B4 readout, small line above the big line while the counter runs",
+   "layer": "17_b4_readout",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/readout.json"
+  },
+  "b4.readout.note_final": {
+   "text": "mean of steps {avg_window}",
+   "where": "B4 readout, small line above the big line on the final frames",
+   "layer": "17_b4_readout",
+   "uses": {
+    "avg_window": "the averaging window"
+   },
+   "used_by": "compute_numbers.py -> numbers/readout.json"
+  },
+  "b4.sparkline_label": {
+   "text": "Cl",
+   "where": "B4 label above the sparkline (bottom band, right). Read by render/compose.py at render time.",
+   "layer": "18_b4_sparkline",
+   "uses": {},
+   "used_by": "render/compose.py (read directly)"
+  },
+  "b5.title": {
+   "text": "Pressure on the car vs the air around it",
+   "where": "B5 title, top band",
+   "layer": "21_b5_claims",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b5.claim1": {
+   "text": "No ground-effect suction.",
+   "where": "B5 first claim, top band. Backed by numbers.json claim.no_ground_effect_suction.",
+   "layer": "21_b5_claims",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b5.claim2": {
+   "text": "The wings make no net downforce.",
+   "where": "B5 second claim, top band. Backed by numbers.json claim.wings_no_net_downforce.",
+   "layer": "21_b5_claims",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b5.inset_label": {
+   "text": "From below",
+   "where": "B5 label right of the underside inset, bottom band, right-aligned",
+   "layer": "22_b5_inset_frame_label",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b5.cp_legend.high": {
+   "text": "pressure",
+   "where": "B5 Cp legend word at the top of the colour bar",
+   "layer": "23_b5_cp_legend",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b5.cp_legend.low": {
+   "text": "suction",
+   "where": "B5 Cp legend word at the bottom of the colour bar",
+   "layer": "23_b5_cp_legend",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b5.bars_title": {
+   "text": "Lift by part",
+   "where": "B5 bars title, bottom band",
+   "layer": "24_b5_bars",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b5.bars_axis.down": {
+   "text": "← downforce",
+   "where": "B5 bars axis word left of the zero line",
+   "layer": "24_b5_bars",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b5.bars_axis.lift": {
+   "text": "lift →",
+   "where": "B5 bars axis word right of the zero line",
+   "layer": "24_b5_bars",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b5.bar_label.whole_car": {
+   "text": "Whole car",
+   "where": "B5 bar row label; also numbers.json bar.whole_car.label",
+   "layer": "24_b5_bars",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json + numbers.json (bar labels)"
+  },
+  "b5.bar_label.floor": {
+   "text": "Floor + diffuser",
+   "where": "B5 bar row label; also numbers.json bar.floor.label",
+   "layer": "24_b5_bars",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json + numbers.json (bar labels)"
+  },
+  "b5.bar_label.wings": {
+   "text": "Wings",
+   "where": "B5 bar row label; also numbers.json bar.wings.label",
+   "layer": "24_b5_bars",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json + numbers.json (bar labels)"
+  },
+  "b5.bar_label.wheels_susp": {
+   "text": "Wheels + suspension",
+   "where": "B5 bar row label; also numbers.json bar.wheels_susp.label",
+   "layer": "24_b5_bars",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json + numbers.json (bar labels)"
+  },
+  "b5.bar_label.body": {
+   "text": "Body",
+   "where": "B5 bar row label; also numbers.json bar.body.label",
+   "layer": "24_b5_bars",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json + numbers.json (bar labels)"
+  },
+  "b5.bar_value.whole_car": {
+   "text": "{cl} ({cl_word})",
+   "where": "B5 the only number in the bars: the whole car's Cl, right-aligned in the label column",
+   "layer": "24_b5_bars",
+   "uses": {
+    "cl": "the run's mean Cl",
+    "cl_word": "'lift' or 'downforce'"
+   },
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b6.check": {
+   "lines": [
+    "Sphere check, local {sphere.refine_factor} refinement:",
+    "grid error {sphere.err_coarse_abs} → {sphere.err_local_abs}, at {sphere.cost_local} the cost"
+   ],
+   "where": "B6 sphere check, top band",
+   "layer": "25_b6_sphere",
+   "uses": {
+    "sphere.refine_factor": "refinement ratio",
+    "sphere.err_coarse_abs": "coarse-grid error",
+    "sphere.err_local_abs": "locally refined error",
+    "sphere.cost_local": "cost of local refinement"
+   },
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b7.end_title": {
+   "text": "Aero",
+   "where": "B7 end card title, top band, centred",
+   "layer": "26_b7_end_card",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b7.end_sub": {
+   "text": "a wind tunnel written from scratch",
+   "where": "B7 end card line under the title, centred",
+   "layer": "26_b7_end_card",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "persist.re": {
+   "text": "Re {re}",
+   "where": "Re tag, bottom right",
+   "layer": "20_re_tag",
+   "uses": {
+    "re": "Reynolds number"
+   },
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "legend.tracers": {
+   "text": "slower ← free stream → faster",
+   "where": "tracer legend words above the colour gradient (the gradient is as wide as this line), bottom left",
+   "layer": "13_tracer_legend",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "legend.tracers.lo": {
+   "text": "{tracer_speed_range.display_lo}",
+   "where": "tracer legend: speed under the left (slow) end",
+   "layer": "13_tracer_legend",
+   "uses": {
+    "tracer_speed_range.display_lo": "slow end speed / free stream"
+   },
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "legend.tracers.hi": {
+   "text": "{tracer_speed_range.display_hi}",
+   "where": "tracer legend: speed under the right (fast) end",
+   "layer": "13_tracer_legend",
+   "uses": {
+    "tracer_speed_range.display_hi": "fast end speed / free stream"
+   },
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "unit.million": {
+   "text": "million",
+   "where": "unit word of the big counts: {cells} in the B4 caption and {real_f1.re_range} in the B2 real-car line",
+   "layer": "11_b2_caption, 16_b4_caption",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers.json displays cells, real_f1.re_range (also real_f1.re_200kmh / re_300kmh, not on screen)"
+  },
+  "unit.km_h": {
+   "text": "km/h",
+   "where": "unit of the two road speeds, {real_f1.speeds_kmh} in the B2 real-car line",
+   "layer": "11_b2_caption",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers.json display real_f1.speeds_kmh"
+  },
+  "unit.m": {
+   "text": "m",
+   "where": "unit of {car_length} in the B2 caption",
+   "layer": "11_b2_caption",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers.json display car_length"
+  },
+  "unit.mm": {
+   "text": "mm",
+   "where": "unit of the voxel still's lengths: {voxel.cell_mm}, {voxel.mesh_mm}, {voxel.wall_point_median_mm}",
+   "layer": "(still only)",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers.json displays voxel.cell_mm, voxel.mesh_mm, voxel.wall_point_median_mm"
+  },
+  "word.lift": {
+   "text": "lift",
+   "where": "{cl_word} when the car's mean Cl is positive: the B4 readout's final line and the B5 whole-car bar value",
+   "layer": "17_b4_readout, 24_b5_bars",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers.json display cl_word"
+  },
+  "word.downforce": {
+   "text": "downforce",
+   "where": "{cl_word} when the car's mean Cl is negative (same places as word.lift; this run lifts, so it is not on screen now)",
+   "layer": "17_b4_readout, 24_b5_bars",
+   "uses": {},
+   "used_by": "compute_numbers.py -> numbers.json display cl_word"
+  },
+  "voxel.title": {
+   "text": "What the solver sees",
+   "where": "voxel-overlay still (stills/voxel_overlay.png), title",
+   "layer": "(still only)",
+   "uses": {},
+   "used_by": "render/compose_voxel.py (read directly; run make_stills.py <render> --voxel)"
+  },
+  "voxel.subtitle": {
+   "text": "The front wing and nose on the {voxel.cell_mm} lattice",
+   "where": "voxel-overlay still, line under the title",
+   "layer": "(still only)",
+   "uses": {
+    "voxel.cell_mm": "cell size"
+   },
+   "used_by": "render/compose_voxel.py (read directly; run make_stills.py <render> --voxel)"
+  },
+  "voxel.cell_label": {
+   "lines": [
+    "1 cell",
+    "= {voxel.cell_mm}"
+   ],
+   "where": "voxel-overlay still, label on the highlighted cube",
+   "layer": "(still only)",
+   "uses": {
+    "voxel.cell_mm": "cell size"
+   },
+   "used_by": "render/compose_voxel.py (read directly; run make_stills.py <render> --voxel)"
+  },
+  "voxel.legend_cubes": {
+   "text": "solid cells touching the fluid (whole car): {voxel.surface_cells}",
+   "where": "voxel-overlay still, legend row 1",
+   "layer": "(still only)",
+   "uses": {
+    "voxel.surface_cells": "count"
+   },
+   "used_by": "render/compose_voxel.py (read directly; run make_stills.py <render> --voxel)"
+  },
+  "voxel.legend_wall_points": {
+   "text": "Bouzidi wall points (whole car): {voxel.wall_points}",
+   "where": "voxel-overlay still, legend row 2",
+   "layer": "(still only)",
+   "uses": {
+    "voxel.wall_points": "count"
+   },
+   "used_by": "render/compose_voxel.py (read directly; run make_stills.py <render> --voxel)"
+  },
+  "voxel.legend_wall_points_subsample": {
+   "text": ", 1 in {subsample} drawn",
+   "where": "voxel-overlay still, appended to legend row 2 when only every n-th wall point is drawn",
+   "layer": "(still only)",
+   "uses": {
+    "subsample": "the page's wall_point_subsample"
+   },
+   "used_by": "render/compose_voxel.py (read directly; run make_stills.py <render> --voxel)"
+  },
+  "voxel.legend_mesh": {
+   "text": "smooth surface ({voxel.mesh_mm} mesh), drawn for comparison",
+   "where": "voxel-overlay still, legend row 3",
+   "layer": "(still only)",
+   "uses": {
+    "voxel.mesh_mm": "mesh spacing"
+   },
+   "used_by": "render/compose_voxel.py (read directly; run make_stills.py <render> --voxel)"
+  },
+  "voxel.legend_wall_note": {
+   "text": "wall points sit on the smooth surface (median {voxel.wall_point_median_mm})",
+   "where": "voxel-overlay still, legend row 4",
+   "layer": "(still only)",
+   "uses": {
+    "voxel.wall_point_median_mm": "median distance"
+   },
+   "used_by": "render/compose_voxel.py (read directly; run make_stills.py <render> --voxel)"
+  }
+ }
+}
