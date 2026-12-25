@@ -7,6 +7,10 @@
 Independent of the build agents' own checks: it reads only layers.json, the layer PNGs and the
 reference frames.
 
+--ref DIR        the flattened frames to compare with. Default: layers.json "reference_frames" (relative to
+                 the pipeline folder): the current cut's own flattened frames, render/final_text/frames for
+                 the smoke cut (layers/build_layers_json.py CUT). Without that key --ref is required.
+
 Stacking: bottom -> top in layers.json 'order', every layer a straight-alpha RGBA PNG,
 Normal blend ("over") in 8-bit sRGB, starting from opaque black:
     out = src * a + dst * (1 - a),  a = alpha / 255
@@ -30,6 +34,9 @@ Target: every channel mean < 0.5 and p99.9 <= 4 on every frame.
 --write-3d DIR   also writes the round8 stack of the 3D in-stack layers only (RGB PNG, %04d.png),
                  i.e. the video without text, and compares it with <ref>/../frames3d if present.
 --write-all DIR  writes the round8 stack of all in-stack layers (RGB PNG).
+                 Both are refused (render/out_guard.py) if DIR is or goes through a symlink, lies inside
+                 video_ref (or another frozen folder), holds symlinks, or is the reference's own folder.
+                 Frames are written to a temporary file and renamed into place.
 """
 import argparse
 import json
@@ -44,7 +51,9 @@ import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_REF = "/tmp/claude-0/s/085857966881/scratchpad/video_ref/render/final_v3/frames"   # the posted video's frames
+ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / "render"))
+from out_guard import check_out_dir, safe_save            # noqa: E402
 SCALE_OUT = "scale=in_color_matrix=bt709:in_range=tv:flags=accurate_rnd+full_chroma_int"   # as make_movs.py
 MOV_CHUNK = 10
 TARGET_MEAN = 0.5
@@ -136,12 +145,12 @@ def stack_frame(f, have):
             else:
                 s3 = np.clip(acc_r, 0, 255).astype(np.uint8)
             if G.get("write_3d"):
-                Image.fromarray(s3).save(Path(G["write_3d"]) / f"{f:04d}.png", compress_level=1)
+                safe_save(Image.fromarray(s3), Path(G["write_3d"]) / f"{f:04d}.png", compress_level=1)
     ref = np.asarray(Image.open(Path(G["ref"]) / f"{f:04d}.png").convert("RGB"))
     res["round8"], s_all = stats(acc_r, ref)
     res["float"], _ = stats(acc_f, ref)
     if G.get("write_all"):
-        Image.fromarray(s_all).save(Path(G["write_all"]) / f"{f:04d}.png", compress_level=1)
+        safe_save(Image.fromarray(s_all), Path(G["write_all"]) / f"{f:04d}.png", compress_level=1)
     res["layers_present"] = used
     res["seconds"] = round(time.time() - t0, 3)
     return res
@@ -209,7 +218,7 @@ def parse_frames(s, n):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--manifest", default=str(HERE / "layers.json"))
-    ap.add_argument("--ref", default=DEFAULT_REF)
+    ap.add_argument("--ref", default=None, help="default: layers.json reference_frames")
     ap.add_argument("--frames", default="all")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--json", default=None)
@@ -223,12 +232,27 @@ def main():
 
     man = json.loads(Path(a.manifest).read_text())
     root = Path(a.manifest).resolve().parent
+    if a.ref is None:
+        if not man.get("reference_frames"):
+            raise SystemExit("no --ref given and layers.json has no reference_frames: give --ref <flattened frames>")
+        a.ref = str((root.parent / man["reference_frames"]).resolve())
+        ref_from = "layers.json reference_frames (" + man["reference_frames"] + ")"
+    else:
+        ref_from = "--ref"
+    if not Path(a.ref).is_dir():
+        raise SystemExit(f"reference frames not found: {a.ref}")
     layers = sorted([L for L in man["layers"] if L["in_stack"]], key=lambda L: L["order"])
     last_3d = [L["name"] for L in layers if L["kind"] == "3d"][-1]
     ref3d = Path(a.ref).parent / "frames3d"
-    for d in (a.write_3d, a.write_all):
+    for opt, d in (("--write-3d", a.write_3d), ("--write-all", a.write_all)):
         if d:
-            os.makedirs(d, exist_ok=True)
+            p = check_out_dir(d, f"{opt} folder")
+            for r in (a.ref, ref3d):
+                if Path(r).exists() and os.path.realpath(p) == os.path.realpath(r):
+                    raise SystemExit(f"refused: {opt} {d} is the reference folder {r} itself")
+            os.makedirs(p, exist_ok=True)
+            check_out_dir(p, f"{opt} folder")
+            setattr(a, opt[2:].replace("-", "_"), str(p))
     cfg = {
         "layers": [{"name": L["name"], "png_dir": L["files"]["png_dir"], "mov": L["files"]["mov"]["path"],
                     "mov_first": L["files"]["mov"]["first_video_frame"], "mov_frames": L["files"]["mov"]["frames"]}
@@ -240,7 +264,7 @@ def main():
     frames = parse_frames(a.frames, man["frames"])
     print(f"stacking {len(layers)} layers ({', '.join(L['name'] for L in layers)}) on {len(frames)} frames, "
           f"{a.workers} workers; source {a.source}" + (f" ({a.mov_decode} decode)" if a.source == "mov" else "")
-          + f"; reference {a.ref}", flush=True)
+          + f"; reference {a.ref} ({ref_from})", flush=True)
     t0 = time.time()
     results = []
     with Pool(a.workers, initializer=init, initargs=(cfg,)) as pool:
@@ -266,8 +290,14 @@ def main():
     out = {
         "command": "cd layers && python3 stack.py " + " ".join(sys.argv[1:]),
         "manifest": str(Path(a.manifest).resolve()),
+        "cut": man.get("cut"),
         "reference": a.ref,
+        "reference_from": ref_from,
+        "reference_resolved": os.path.realpath(a.ref),
+        "reference_rel": (os.path.relpath(os.path.realpath(a.ref), os.path.realpath(root.parent))
+                          if os.path.realpath(a.ref).startswith(os.path.realpath(root.parent) + os.sep) else None),
         "reference_3d": cfg["ref3d"],
+        "frames_checked": "all" if len(frames) == man["frames"] else a.frames,
         "stack_order_bottom_to_top": [L["name"] for L in layers],
         "source": a.source if a.source == "png" else f"mov ({a.mov_decode} decode, BT.709 limited range)",
         "blend": "normal (straight-alpha over), 8-bit sRGB, from opaque black; missing PNG = transparent",

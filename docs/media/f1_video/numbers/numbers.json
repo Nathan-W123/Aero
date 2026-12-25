@@ -66,12 +66,6 @@
   "source": "car2/runs/s40_re2750/summary.json",
   "how": "summary.host.cores (os.cpu_count() in the run)"
  },
- "cpu_model": {
-  "value": "Intel(R) Xeon(R) Processor @ 2.10GHz",
-  "display": "Intel(R) Xeon(R) Processor @ 2.10GHz",
-  "source": "/proc/cpuinfo",
-  "how": "first 'model name' line of the CURRENT VM (not on screen). The run recorded only its core count (summary.host.cores); it finished before this VM booted, so the CPU model is probably the same VM type but not recorded"
- },
  "cell_size": {
   "value": 49.99999847412109,
   "display": "50 mm",
@@ -618,6 +612,87 @@
   "source": "task notes / docs/media/f1_car_story.py",
   "how": "the log says: local block 5.3x the coarse grid per step, uniform 2x 38.7x, so local is 7.4x cheaper than uniform; use these"
  },
+ "sphere.run_date": {
+  "value": "2026-12-21",
+  "display": "2026-12-21",
+  "source": "validate_refinement.json",
+  "how": "file time (UTC) of validate_refinement.json: the JSON itself has no timestamp (not on screen)"
+ },
+ "sphere.head_rerun": {
+  "value": {
+   "status": "final",
+   "commit": "a4e6775717ef93cb1ffd95b8cb6bb3f0c373185c",
+   "ran": [
+    "2026-12-25T06:01:33Z",
+    "2026-12-25T06:21:01Z"
+   ],
+   "solver_last_changed": {
+    "commit": "d24a785fa7b952d3482881c0dd8e869aeab99717",
+    "date": "2026-12-23T21:27:32+00:00",
+    "subject": "Local (non-equilibrium) Smagorinsky LES option",
+    "note": "last commit touching aero/ (git log -1 -- aero)"
+   },
+   "args": {
+    "re": 100.0,
+    "collision": "regularized",
+    "steps": 3000
+   },
+   "cd": {
+    "plain": 1.3645291424930674,
+    "refined": 1.2857842178599563,
+    "all-fine": 1.2820206712351634
+   },
+   "cd_on_screen_run": {
+    "plain": 1.3645291424930674,
+    "refined": 1.2857842178599563,
+    "all-fine": 1.2820206712351634
+   },
+   "err_local": 0.0029356364598762674,
+   "err_coarse": 0.06435814422431374,
+   "max_cd_change": 0.0,
+   "same_display": true
+  },
+  "display": "0.3% (on screen 0.3%: same)",
+  "source": "validate_refinement_head.json",
+  "how": "tools/validate_refinement.py re-run on the Aero HEAD in validate_refinement_head_source.json (git archive of aero/ and tools/, same default arguments): |Cd_refined / Cd_all-fine - 1|; the on-screen value still comes from validate_refinement.json. Its timings are not used (other jobs ran next to it). Not on screen"
+ },
+ "smoke_run.steps": {
+  "value": [
+   12000,
+   26820
+  ],
+  "display": "12,000–26,820",
+  "source": "car2/runs/s40_re2750_unsteady/run_info.json",
+  "how": "run_info step0 .. final_step: the Size-40 Re-2,750 case continued from the force run's last checkpoint (ckpt_step12000_copy.npz), so its steps follow the force run's",
+  "snapshot_every": 12,
+  "snapshots": 1236
+ },
+ "smoke_run.wall_time": {
+  "value": 6791.5773248672485,
+  "display": "113",
+  "source": "car2/runs/s40_re2750_unsteady/run_info.json",
+  "how": "sum of run_info sessions wall_s / 60, minutes",
+  "unit": "minutes",
+  "display_seconds": "6,792 s"
+ },
+ "smoke_run.threads": {
+  "value": 4,
+  "display": "4",
+  "source": "car2/runs/s40_re2750_unsteady/run_info.json",
+  "how": "run_info numba_threads"
+ },
+ "compute_total_minutes": {
+  "value": 11949.500359773636,
+  "display": "199",
+  "source": "car2/runs/s40_re2750_unsteady/run_info.json + car2/runs/s40_re2750/summary.json",
+  "how": "force run wall_s + smoke continuation wall_s, minutes (not on screen; the B4 caption's minutes are the force run's)"
+ },
+ "smoke_run.snapshots_used": {
+  "value": 987,
+  "display": "987",
+  "source": "smoke/final/data/gen_log.json",
+  "how": "gen_log summary.snapshots_loaded: snapshots smoke/final/gen_smoke.py read for the 690 video frames and their pre-roll"
+ },
  "size30": {
   "value": {
    "status": "final",
@@ -685,6 +760,24 @@
   "display": "+0.13",
   "source": "car2/runs/s30_re2750/summary.json",
   "how": "as wings_net_cl, Size 30"
+ },
+ "size30.cd_vs_size40": {
+  "value": 0.020280017723253163,
+  "display": "+2%",
+  "source": "car2/runs/s30_re2750/summary.json + car2/runs/s40_re2750/history.npz",
+  "how": "Cd_Size30 / Cd_Size40 - 1 = 1.9848 / 1.9454 - 1 = +2.03% (each over its own second half), shown to whole percent"
+ },
+ "size30.cl_word": {
+  "value": 0.49028056890708266,
+  "display": "lift",
+  "source": "car2/runs/s30_re2750/summary.json",
+  "how": "sign of the Size-30 mean Cl (+0.490): word.lift if positive, else word.downforce"
+ },
+ "claim.lift_sign_both_grids": {
+  "value": true,
+  "display": "yes",
+  "source": "car2/runs/s30_re2750/summary.json + car2/runs/s40_re2750/history.npz",
+  "how": "the mean Cl has the same sign on both grids (Size 40 +0.386, Size 30 +0.490); the card's 'still' rests on it. The size does not hold: Cl +27% on Size 30"
  },
  "rejected_higher_re": {
   "value": {
@@ -1043,5 +1136,51 @@
   "source": "assets/checks.json voxels.abs_sdf_at_wall_points_mm.p50",
   "how": "median |car_sdf| at the wall points: how far the solver's wall sits from the smooth surface",
   "p99": 8.843244147865082
+ },
+ "rejected_higher_re.wings_cl": {
+  "value": {
+   "re5500": {
+    "front": -0.007769388674117697,
+    "rear": -0.046793087661334436,
+    "net": -0.05456247633545213,
+    "steps": [
+     1876,
+     3750
+    ],
+    "same_as_summary_parts_cl": true,
+    "re": 5500.0
+   },
+   "re2750_same_window": {
+    "front": 0.04761077426243256,
+    "rear": -0.0333767387384152,
+    "net": 0.014234035524017363,
+    "steps": [
+     1876,
+     3750
+    ]
+   },
+   "re11000": {
+    "front": -0.09922503825170305,
+    "rear": -0.08352827963686339,
+    "net": -0.18275331788856644,
+    "steps": [
+     1,
+     5000
+    ]
+   }
+  },
+  "display": "front + rear −0.055 at Re 5,500",
+  "source": "car2/runs",
+  "how": "front_wing + rear_wing Cl = mean of history.npz parts[:, :, 1] / qA: s40_re5500 over the second half of the 3,750 steps it ran (= its summary.json parts_cl), s40_re2750 over the same steps, s40_re11000 over all its steps. Not on screen"
+ },
+ "tunnel.blockage": {
+  "value": 0.056640625,
+  "display": "5.7%",
+  "source": "car2/runs/s40_re2750/summary.json",
+  "how": "frontal_area / (ny * cell_size * nz * cell_size): the car's frontal area over the tunnel cross-section (height to the slip ceiling x periodic span). Not on screen",
+  "height_m": "4.0 m",
+  "span_m": "6.4 m",
+  "cross_section_m2": "25.6 m²",
+  "frontal_area_m2": "1.45 m²"
  }
 }

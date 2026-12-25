@@ -49,20 +49,20 @@
   "B5": {
    "frames": [
     420,
-    547
+    539
    ],
    "seconds": [
     14.0,
-    18.266666666666666
+    18.0
    ]
   },
   "B6": {
    "frames": [
-    548,
+    540,
     615
    ],
    "seconds": [
-    18.266666666666666,
+    18.0,
     20.533333333333335
    ]
   },
@@ -114,15 +114,15 @@
   {
    "id": "b2.caption",
    "beat": "B2",
-   "text": "Air and road at the same speed\nRe 2,750 on the car’s 5.5 m length",
-   "size_px": 44,
+   "text": "Air and road at the same speed",
+   "size_px": 47,
    "band": "top",
    "align": "left",
    "box": [
     64,
     68,
-    798.5,
-    175.5
+    779.4,
+    127.2
    ],
    "frames": {
     "fade_in": [
@@ -141,8 +141,6 @@
    "mode": "settle",
    "tnum": false,
    "number_keys": [
-    "re",
-    "car_length",
     "road_speed"
    ],
    "note": "the road moves at u0 (summary info.wheel_contact_speed_max / u0 = 1.008 u0); the lattice Mach 0.17 is not shown (it would contradict Re 2,750 for real air)"
@@ -150,15 +148,15 @@
   {
    "id": "b2.compare",
    "beat": "B2",
-   "text": "A real F1 car at 200–300 km/h in 20 °C air:\nRe 20–30 million",
+   "text": "Re 2,750 (a real F1 car at speed: 20–30 million)",
    "size_px": 38,
    "band": "top",
    "align": "left",
    "box": [
     64,
-    187.5,
-    847.3,
-    281.3
+    139.2,
+    929.7,
+    188.2
    ],
    "frames": {
     "fade_in": [
@@ -177,11 +175,11 @@
    "mode": "settle",
    "tnum": false,
    "number_keys": [
-    "real_f1.speeds_kmh",
     "real_f1.re_range",
-    "air.nu"
+    "air.nu",
+    "re"
    ],
-   "note": "assumptions: L = 5.5 m, air at 20 C and 1 atm (nu from Sutherland), 200 and 300 km/h; see numbers.json"
+   "note": "small text (readout size, as the persistent Re tag; fix3 T5/VC-4): the run's Re and the real-car range. Assumptions: L = 5.5 m, air at 20 C and 1 atm (nu from Sutherland), 200 and 300 km/h; see numbers.json"
   },
   {
    "id": "b2.air_label",
@@ -216,40 +214,6 @@
    "note": "in the scene, next to the 3D inflow arrow ahead of the nose; position by the renderer (not over the car)"
   },
   {
-   "id": "b3.context",
-   "beat": "B3",
-   "text": "Every cell, every step (BGK form, 19 velocities cᵢ):",
-   "size_px": 38,
-   "band": "top",
-   "align": "center",
-   "box": [
-    79.1,
-    68,
-    1000.9,
-    117.0
-   ],
-   "frames": {
-    "fade_in": [
-     176,
-     179
-    ],
-    "full": [
-     180,
-     261
-    ],
-    "fade_out": [
-     262,
-     265
-    ]
-   },
-   "mode": "settle",
-   "tnum": false,
-   "number_keys": [
-    "q_velocities"
-   ],
-   "note": "the run itself uses regularized collision with a per-cell relaxation time (LES smagorinsky_neq); the equation is the textbook BGK form of the same update"
-  },
-  {
    "id": "b3.equation",
    "beat": "B3",
    "text": "fᵢ(x + cᵢΔt, t + Δt)\n= fᵢ(x, t) − (1/τ) [fᵢ(x, t) − fᵢ^{eq}(x, t)]",
@@ -258,9 +222,9 @@
    "align": "center",
    "box": [
     144.1,
-    133.0,
+    68,
     935.9,
-    254.8
+    189.8
    ],
    "frames": {
     "fade_in": [
@@ -303,20 +267,20 @@
    },
    "png_xy": [
     136,
-    125
+    60
    ]
   },
   {
    "id": "b3.method",
    "beat": "B3",
-   "text": "No Navier–Stokes solver.\nJust particle distributions streaming\nand colliding on a lattice.",
-   "size_px": 44,
+   "text": "No Navier–Stokes solver.\nParticle distributions stream and collide.",
+   "size_px": 47,
    "band": "bottom",
    "align": "left",
    "box": [
     64,
-    1000.6,
-    849.5,
+    1045.3,
+    995.8,
     1160.0
    ],
    "frames": {
@@ -336,20 +300,20 @@
    "mode": "settle",
    "tnum": false,
    "number_keys": [],
-   "note": "the storyboard line verbatim, 3 lines; bottom band (the top band holds the equation)"
+   "note": "bottom band (the top band holds the equation); lattice Boltzmann streams particle distributions, not particles (fix3 T3)"
   },
   {
    "id": "b4.caption",
    "beat": "B4",
-   "text": "3.9 million cells · 12,000 steps\n86 minutes on 4 CPU cores",
-   "size_px": 44,
+   "text": "3.9 million cells · 86 min on 4 CPU cores",
+   "size_px": 47,
    "band": "top",
    "align": "left",
    "box": [
     64,
     68,
-    717.9,
-    175.5
+    984.5,
+    127.2
    ],
    "frames": {
     "fade_in": [
@@ -369,23 +333,22 @@
    "tnum": false,
    "number_keys": [
     "cells",
-    "steps",
     "wall_time",
     "cores"
    ]
   },
   {
-   "id": "b5.title",
+   "id": "b5.claim2",
    "beat": "B5",
-   "text": "Pressure on the car vs the air around it",
-   "size_px": 44,
+   "text": "The wings make no net downforce.",
+   "size_px": 50,
    "band": "top",
    "align": "left",
    "box": [
     64,
     68,
-    894.9,
-    123.6
+    923.2,
+    130.8
    ],
    "frames": {
     "fade_in": [
@@ -394,81 +357,11 @@
     ],
     "full": [
      420,
-     543
+     535
     ],
     "fade_out": [
-     544,
-     547
-    ]
-   },
-   "mode": "settle",
-   "tnum": false,
-   "number_keys": [
-    "ref.cp_ff_profile"
-   ],
-   "note": "the colours are Cp relative to the tunnel's own static pressure at the same x (assets car_cp_local.f32)"
-  },
-  {
-   "id": "b5.claim1",
-   "beat": "B5",
-   "text": "No ground-effect suction.",
-   "size_px": 58,
-   "band": "top",
-   "align": "left",
-   "box": [
-    64,
-    137.6,
-    805.3,
-    209.0
-   ],
-   "frames": {
-    "fade_in": [
-     416,
-     419
-    ],
-    "full": [
-     420,
-     543
-    ],
-    "fade_out": [
-     544,
-     547
-    ]
-   },
-   "mode": "settle",
-   "tnum": false,
-   "number_keys": [
-    "claim.no_ground_effect_suction",
-    "cp_local.floor_underside_median",
-    "u.under_floor_s40"
-   ],
-   "note": "the floor's underside is in no more suction than the top of the car, in either reference (local: underside -0.069 vs body top -0.070; inlet: -0.231 vs -0.250); under-floor air 0.59 u0 (Size 30: 0.66); re-referenced floor Cl -0.058 .. -0.023 (solver, inlet ref: -0.296)"
-  },
-  {
-   "id": "b5.claim2",
-   "beat": "B5",
-   "text": "The wings make no net downforce.",
-   "size_px": 44,
-   "band": "top",
-   "align": "left",
-   "box": [
-    64,
-    213.0,
-    821.0,
-    268.6
-   ],
-   "frames": {
-    "fade_in": [
-     416,
-     419
-    ],
-    "full": [
-     420,
-     543
-    ],
-    "fade_out": [
-     544,
-     547
+     536,
+     539
     ]
    },
    "mode": "settle",
@@ -476,84 +369,20 @@
    "number_keys": [
     "claim.wings_no_net_downforce"
    ],
-   "note": "front + rear wing Cl >= 0 on both grids, inlet reference and all five local references (min +0.021, max +0.128)"
+   "note": "front + rear wing Cl >= 0 on both grids, inlet reference and all five local references (min +0.021, max +0.128); the lead claim (b5.claim1 is off): claim sizes, 50 px"
   },
   {
-   "id": "b5.inset_label",
-   "beat": "B5",
-   "text": "From below",
-   "size_px": 38,
-   "band": "bottom",
-   "align": "right",
-   "box": [
-    794.9,
-    1004,
-    1016.0,
-    1053.0
-   ],
-   "frames": {
-    "fade_in": [
-     416,
-     419
-    ],
-    "full": [
-     420,
-     479
-    ],
-    "fade_out": [
-     480,
-     483
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": [],
-   "note": "label of the underside inset (camera below the hidden road, looking up), right of the inset"
-  },
-  {
-   "id": "b5.cp_legend.high",
-   "beat": "B5",
-   "text": "pressure",
-   "size_px": 38,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    840,
-    1104,
-    1010.5,
-    1153.0
-   ],
-   "frames": {
-    "fade_in": [
-     416,
-     419
-    ],
-    "full": [
-     420,
-     543
-    ],
-    "fade_out": [
-     544,
-     547
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": [],
-   "note": "vertical colour bar at x 818: top = pressure (warm), bottom = suction (cool), middle = the surrounding air"
-  },
-  {
-   "id": "b5.cp_legend.low",
+   "id": "b5.cp_key.low",
    "beat": "B5",
    "text": "suction",
    "size_px": 38,
-   "band": "bottom",
+   "band": "top",
    "align": "left",
    "box": [
-    840,
-    1165.0,
-    984.5,
-    1214.0
+    116,
+    148.8,
+    260.5,
+    197.8
    ],
    "frames": {
     "fade_in": [
@@ -562,330 +391,72 @@
     ],
     "full": [
      420,
-     543
+     535
     ],
     "fade_out": [
-     544,
-     547
+     536,
+     539
     ]
    },
-   "mode": "static",
+   "mode": "settle",
    "tnum": false,
-   "number_keys": []
+   "number_keys": [],
+   "copy_key": "b5.cp_legend.low",
+   "note": "colour key: the cool chip is the car's Cp colour for suction (Cp below the surrounding air)"
   },
   {
-   "id": "b5.bars_title",
+   "id": "b5.cp_key.high",
    "beat": "B5",
-   "text": "Lift by part",
+   "text": "pressure",
    "size_px": 38,
-   "band": "bottom",
+   "band": "top",
    "align": "left",
    "box": [
-    64,
-    1004,
-    270.0,
-    1053.0
+    352.5,
+    148.8,
+    523.0,
+    197.8
    ],
    "frames": {
     "fade_in": [
-     484,
-     487
+     416,
+     419
     ],
     "full": [
-     488,
-     547
+     420,
+     535
     ],
     "fade_out": [
-     548,
-     551
+     536,
+     539
     ]
    },
-   "mode": "static",
+   "mode": "settle",
    "tnum": false,
-   "number_keys": []
-  },
-  {
-   "id": "b5.bars_axis.down",
-   "beat": "B5",
-   "text": "← downforce",
-   "size_px": 32,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    297.6,
-    1010,
-    510.0,
-    1051.8
-   ],
-   "frames": {
-    "fade_in": [
-     484,
-     487
-    ],
-    "full": [
-     488,
-     547
-    ],
-    "fade_out": [
-     548,
-     551
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": []
-  },
-  {
-   "id": "b5.bars_axis.lift",
-   "beat": "B5",
-   "text": "lift →",
-   "size_px": 32,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    530,
-    1010,
-    614.6,
-    1051.8
-   ],
-   "frames": {
-    "fade_in": [
-     484,
-     487
-    ],
-    "full": [
-     488,
-     547
-    ],
-    "fade_out": [
-     548,
-     551
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": []
-  },
-  {
-   "id": "b5.bar_label.whole_car",
-   "beat": "B5",
-   "text": "Whole car",
-   "size_px": 38,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    64,
-    1056,
-    258.6,
-    1105.0
-   ],
-   "frames": {
-    "fade_in": [
-     484,
-     487
-    ],
-    "full": [
-     488,
-     547
-    ],
-    "fade_out": [
-     548,
-     551
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": [
-    "bar.whole_car"
-   ]
-  },
-  {
-   "id": "b5.bar_label.floor",
-   "beat": "B5",
-   "text": "Floor + diffuser",
-   "size_px": 38,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    64,
-    1110,
-    354.5,
-    1159.0
-   ],
-   "frames": {
-    "fade_in": [
-     484,
-     487
-    ],
-    "full": [
-     488,
-     547
-    ],
-    "fade_out": [
-     548,
-     551
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": [
-    "bar.floor"
-   ]
-  },
-  {
-   "id": "b5.bar_label.wings",
-   "beat": "B5",
-   "text": "Wings",
-   "size_px": 38,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    64,
-    1152,
-    188.7,
-    1201.0
-   ],
-   "frames": {
-    "fade_in": [
-     484,
-     487
-    ],
-    "full": [
-     488,
-     547
-    ],
-    "fade_out": [
-     548,
-     551
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": [
-    "bar.wings"
-   ]
-  },
-  {
-   "id": "b5.bar_label.wheels_susp",
-   "beat": "B5",
-   "text": "Wheels + suspension",
-   "size_px": 38,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    64,
-    1194,
-    468.8,
-    1243.0
-   ],
-   "frames": {
-    "fade_in": [
-     484,
-     487
-    ],
-    "full": [
-     488,
-     547
-    ],
-    "fade_out": [
-     548,
-     551
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": [
-    "bar.wheels_susp"
-   ]
-  },
-  {
-   "id": "b5.bar_label.body",
-   "beat": "B5",
-   "text": "Body",
-   "size_px": 38,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    64,
-    1236,
-    165.7,
-    1285.0
-   ],
-   "frames": {
-    "fade_in": [
-     484,
-     487
-    ],
-    "full": [
-     488,
-     547
-    ],
-    "fade_out": [
-     548,
-     551
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": [
-    "bar.body"
-   ]
-  },
-  {
-   "id": "b5.bar_value.whole_car",
-   "beat": "B5",
-   "text": "+0.39 (lift)",
-   "size_px": 38,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    292.2,
-    1056,
-    496.0,
-    1105.0
-   ],
-   "frames": {
-    "fade_in": [
-     484,
-     487
-    ],
-    "full": [
-     488,
-     547
-    ],
-    "fade_out": [
-     548,
-     551
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": [
-    "cl",
-    "cl_word"
-   ],
-   "note": "the only number in the bars: the run's total Cl (reference-independent), right-aligned in the label column"
+   "number_keys": [],
+   "copy_key": "b5.cp_legend.high",
+   "note": "colour key: the warm chip is the car's Cp colour for pressure"
   },
   {
    "id": "b6.check",
    "beat": "B6",
-   "text": "Sphere check, local 2× refinement:\ngrid error 6.4% → 0.3%, at 5.3× the cost",
-   "size_px": 44,
+   "text": "Sphere drag: local refinement\nmatches refining everywhere to 0.3%",
+   "size_px": 47,
    "band": "top",
    "align": "left",
    "box": [
     64,
     68,
-    936.4,
-    175.5
+    934.0,
+    182.7
    ],
    "frames": {
     "fade_in": [
-     548,
-     551
+     540,
+     543
     ],
     "full": [
-     552,
+     544,
      611
     ],
     "fade_out": [
@@ -896,12 +467,9 @@
    "mode": "settle",
    "tnum": false,
    "number_keys": [
-    "sphere.refine_factor",
-    "sphere.err_coarse_abs",
-    "sphere.err_local_abs",
-    "sphere.cost_local"
+    "sphere.err_local_abs"
    ],
-   "note": "errors vs the uniformly refined (2x) grid at Re 100 (validate_refinement.json); uniform refinement costs 39× (in numbers.md / the post, not on screen)"
+   "note": "sphere drag (Cd) with a local 2x block vs the same sphere on a grid refined 2x everywhere, Re 100 (validate_refinement.json): a test of the local-refinement code (which the car run does not use), not of the sphere's true drag (all three grids read high: tunnel blockage); fix3 T2 names what was compared. Uniform refinement costs 39× (in numbers.md / the post, not on screen)"
   },
   {
    "id": "b7.end_title",
@@ -999,104 +567,6 @@
     "re"
    ],
    "note": "bottom-right, baseline on the clock row; from B3 (B2's caption already says Re 2,750), out before B7"
-  },
-  {
-   "id": "legend.tracers",
-   "beat": "B2-B3",
-   "text": "slower ← free stream → faster",
-   "size_px": 32,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    64,
-    1190,
-    537.9,
-    1231.8
-   ],
-   "frames": {
-    "fade_in": [
-     86,
-     89
-    ],
-    "full": [
-     90,
-     261
-    ],
-    "fade_out": [
-     262,
-     265
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": [],
-   "note": "small, bottom-left; gradient bar under it with the end speeds (fix REN-2)"
-  },
-  {
-   "id": "legend.tracers.lo",
-   "beat": "B2-B3",
-   "text": "0.15×",
-   "size_px": 28,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    64,
-    1247.8,
-    143.9,
-    1286.0
-   ],
-   "frames": {
-    "fade_in": [
-     86,
-     89
-    ],
-    "full": [
-     90,
-     261
-    ],
-    "fade_out": [
-     262,
-     265
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": [
-    "tracer_speed_range"
-   ]
-  },
-  {
-   "id": "legend.tracers.hi",
-   "beat": "B2-B3",
-   "text": "1.2×",
-   "size_px": 28,
-   "band": "bottom",
-   "align": "left",
-   "box": [
-    473.8,
-    1247.8,
-    537.9,
-    1286.0
-   ],
-   "frames": {
-    "fade_in": [
-     86,
-     89
-    ],
-    "full": [
-     90,
-     261
-    ],
-    "fade_out": [
-     262,
-     265
-    ]
-   },
-   "mode": "static",
-   "tnum": false,
-   "number_keys": [
-    "tracer_speed_range"
-   ]
   }
  ],
  "cp_legend": {
@@ -1124,11 +594,11 @@
    ],
    "full": [
     420,
-    543
+    535
    ],
    "fade_out": [
-    544,
-    547
+    536,
+    539
    ]
   }
  },
@@ -1138,8 +608,8 @@
    420
   ],
   "out": [
-   540,
-   552
+   532,
+   544
   ]
  },
  "inset": {
@@ -1150,6 +620,21 @@
    "h": 210
   },
   "frames": {
+   "fade_in": [
+    -1,
+    -1
+   ],
+   "full": [
+    -1,
+    -1
+   ],
+   "fade_out": [
+    -1,
+    -1
+   ]
+  },
+  "enabled": false,
+  "frames_if_enabled": {
    "fade_in": [
     416,
     419
@@ -1162,7 +647,8 @@
     480,
     483
    ]
-  }
+  },
+  "note": "group b5.inset is off: 'frames' is a window that is never on screen, so car.html (which reads it) draws no inset and compose.py no outline; 'frames_if_enabled' is its window when on"
  },
  "car_box": {
   "normal": {
@@ -1186,6 +672,369 @@
     40,
     110
    ]
+  }
+ },
+ "cp_key": {
+  "enabled": true,
+  "words": [
+   "suction",
+   "pressure"
+  ],
+  "word_ids": [
+   "b5.cp_key.low",
+   "b5.cp_key.high"
+  ],
+  "layout": {
+   "word_px": 38,
+   "gap_above": 18,
+   "chip_w": 40,
+   "chip_h": 26,
+   "chip_radius": 6,
+   "chip_gap": 12,
+   "pair_gap": 40,
+   "t_low": 0.1,
+   "t_high": 0.9,
+   "outline_px": 3
+  },
+  "frames": {
+   "fade_in": [
+    416,
+    419
+   ],
+   "full": [
+    420,
+    535
+   ],
+   "fade_out": [
+    536,
+    539
+   ]
+  },
+  "chips": "compose.py draws each chip left of its word: chip_w x chip_h, chip_gap px before the word, centred on the word's cap height, filled with the Cp colour at t_low / t_high, outline_px black outline; it moves with its word's settle"
+ },
+ "groups": {
+  "b1.headline": {
+   "enabled": true,
+   "layer": "10_b1_headline",
+   "elements": [
+    "b1.headline"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b1.headline"
+   ],
+   "source": "copy.json groups"
+  },
+  "b2.caption": {
+   "enabled": true,
+   "layer": "11_b2_caption",
+   "elements": [
+    "b2.caption"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b2.caption"
+   ],
+   "source": "copy.json groups"
+  },
+  "b2.compare": {
+   "enabled": true,
+   "layer": "11_b2_caption",
+   "elements": [
+    "b2.compare"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b2.compare"
+   ],
+   "source": "copy.json groups"
+  },
+  "b2.air_label": {
+   "enabled": true,
+   "layer": "12_b2_air_label",
+   "elements": [
+    "b2.air_label"
+   ],
+   "graphics": [
+    "b2.arrow3d"
+   ],
+   "copy_entries": [
+    "b2.air_label"
+   ],
+   "source": "copy.json groups"
+  },
+  "tracer_legend": {
+   "enabled": false,
+   "layer": "13_tracer_legend",
+   "elements": [
+    "legend.tracers",
+    "legend.tracers.lo",
+    "legend.tracers.hi"
+   ],
+   "graphics": [
+    "legend.tracers.bar"
+   ],
+   "copy_entries": [
+    "legend.tracers*"
+   ],
+   "source": "copy.json groups"
+  },
+  "b3.context": {
+   "enabled": false,
+   "layer": "14_b3_equation",
+   "elements": [
+    "b3.context"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b3.context"
+   ],
+   "source": "copy.json groups"
+  },
+  "b3.equation": {
+   "enabled": true,
+   "layer": "14_b3_equation",
+   "elements": [
+    "b3.equation"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b3.equation"
+   ],
+   "source": "copy.json groups"
+  },
+  "b3.method": {
+   "enabled": true,
+   "layer": "15_b3_method",
+   "elements": [
+    "b3.method"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b3.method"
+   ],
+   "source": "copy.json groups"
+  },
+  "b4.caption": {
+   "enabled": true,
+   "layer": "16_b4_caption",
+   "elements": [
+    "b4.caption"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b4.caption"
+   ],
+   "source": "copy.json groups"
+  },
+  "b4.readout": {
+   "enabled": true,
+   "layer": "17_b4_readout",
+   "elements": [],
+   "graphics": [
+    "b4.readout.line",
+    "b4.readout.step"
+   ],
+   "copy_entries": [
+    "b4.readout.cd",
+    "b4.readout.cl",
+    "b4.readout.cl_final",
+    "b4.readout.hidden",
+    "b4.readout.line",
+    "b4.readout.step"
+   ],
+   "source": "copy.json groups"
+  },
+  "b4.readout.note": {
+   "enabled": false,
+   "layer": "17_b4_readout",
+   "elements": [],
+   "graphics": [
+    "b4.readout.note"
+   ],
+   "copy_entries": [
+    "b4.readout.note_*"
+   ],
+   "source": "copy.json groups"
+  },
+  "b4.sparkline": {
+   "enabled": false,
+   "layer": "18_b4_sparkline",
+   "elements": [],
+   "graphics": [
+    "b4.sparkline",
+    "b4.sparkline.label"
+   ],
+   "copy_entries": [
+    "b4.sparkline_label"
+   ],
+   "source": "copy.json groups"
+  },
+  "b4.progress": {
+   "enabled": false,
+   "layer": "19_b4_progress",
+   "elements": [],
+   "graphics": [
+    "b4.timeline"
+   ],
+   "copy_entries": [],
+   "source": "copy.json groups"
+  },
+  "persist.re": {
+   "enabled": true,
+   "layer": "20_re_tag",
+   "elements": [
+    "persist.re"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "persist.re"
+   ],
+   "source": "copy.json groups"
+  },
+  "b5.title": {
+   "enabled": false,
+   "layer": "21_b5_claims",
+   "elements": [
+    "b5.title"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b5.title"
+   ],
+   "source": "copy.json groups"
+  },
+  "b5.claim1": {
+   "enabled": false,
+   "layer": "21_b5_claims",
+   "elements": [
+    "b5.claim1"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b5.claim1"
+   ],
+   "source": "copy.json groups"
+  },
+  "b5.claim2": {
+   "enabled": true,
+   "layer": "21_b5_claims",
+   "elements": [
+    "b5.claim2"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b5.claim2"
+   ],
+   "source": "copy.json groups"
+  },
+  "b5.cp_key": {
+   "enabled": true,
+   "layer": "21_b5_claims",
+   "elements": [
+    "b5.cp_key.low",
+    "b5.cp_key.high"
+   ],
+   "graphics": [
+    "b5.cp_key.chip.low",
+    "b5.cp_key.chip.high"
+   ],
+   "copy_entries": [
+    "b5.cp_legend.low",
+    "b5.cp_legend.high"
+   ],
+   "source": "copy.json groups"
+  },
+  "b5.inset": {
+   "enabled": false,
+   "layer": "22_b5_inset_frame_label",
+   "layer_3d": "06_inset_underside",
+   "elements": [
+    "b5.inset_label"
+   ],
+   "graphics": [
+    "b5.inset"
+   ],
+   "copy_entries": [
+    "b5.inset_label"
+   ],
+   "source": "copy.json groups"
+  },
+  "b5.cp_legend": {
+   "enabled": false,
+   "layer": "23_b5_cp_legend",
+   "elements": [
+    "b5.cp_legend.high",
+    "b5.cp_legend.low"
+   ],
+   "graphics": [
+    "b5.cp_legend.bar"
+   ],
+   "copy_entries": [
+    "b5.cp_legend.high",
+    "b5.cp_legend.low"
+   ],
+   "source": "copy.json groups"
+  },
+  "b5.bars": {
+   "enabled": false,
+   "layer": "24_b5_bars",
+   "elements": [
+    "b5.bars_title",
+    "b5.bars_axis.*",
+    "b5.bar_label.*",
+    "b5.bar_value.*"
+   ],
+   "graphics": [
+    "b5.bar.*",
+    "b5.bars.axis",
+    "b5.bars.sep"
+   ],
+   "copy_entries": [
+    "b5.bars_title",
+    "b5.bars_axis.*",
+    "b5.bar_label.*",
+    "b5.bar_value.*"
+   ],
+   "source": "copy.json groups"
+  },
+  "b6.check": {
+   "enabled": true,
+   "layer": "25_b6_sphere",
+   "elements": [
+    "b6.check"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b6.check"
+   ],
+   "source": "copy.json groups"
+  },
+  "b6.grid": {
+   "enabled": false,
+   "layer": "25_b6_sphere",
+   "elements": [
+    "b6.grid"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b6.grid"
+   ],
+   "source": "copy.json groups"
+  },
+  "b7.end_card": {
+   "enabled": true,
+   "layer": "26_b7_end_card",
+   "elements": [
+    "b7.end_title",
+    "b7.end_sub"
+   ],
+   "graphics": [],
+   "copy_entries": [
+    "b7.end_title",
+    "b7.end_sub"
+   ],
+   "source": "copy.json groups"
   }
  },
  "bars": [
@@ -1374,11 +1223,11 @@
    ],
    "full": [
     420,
-    543
+    535
    ],
    "fade_out": [
-    544,
-    547
+    536,
+    539
    ]
   },
   "b5_inset": {
@@ -1416,20 +1265,20 @@
    ],
    "full": [
     420,
-    543
+    535
    ],
    "fade_out": [
-    544,
-    547
+    536,
+    539
    ]
   },
   "b6": {
    "fade_in": [
-    548,
-    551
+    540,
+    543
    ],
    "full": [
-    552,
+    544,
     611
    ],
    "fade_out": [
@@ -1480,7 +1329,7 @@
    ]
   }
  },
- "frame_rule": "fade_in/full/fade_out are inclusive frame ranges; alpha per style.json animation; mode 'settle' = galaxy settle (alpha as the card, words rise 12 px with a 2-frame stagger over 14 frames from 'full'[0])",
+ "frame_rule": "fade_in/full/fade_out are inclusive frame ranges; alpha per style.json animation; mode 'settle' = galaxy settle (alpha as the card, words rise 12 px with a 2-frame stagger over 14 frames from the first visible frame; a card of more than 8 words staggers 14/(n-1) frames so its last word starts 14 frames after the first: style.json animation.settle.max_spread_frames_this_video)",
  "layout_checks": [
   {
    "id": "b1.headline",
@@ -1490,12 +1339,12 @@
   {
    "id": "b2.caption",
    "ok": true,
-   "detail": "box [64, 68, 798, 176]"
+   "detail": "box [64, 68, 779, 127]"
   },
   {
    "id": "b2.compare",
    "ok": true,
-   "detail": "box [64, 188, 847, 281]"
+   "detail": "box [64, 139, 930, 188]"
   },
   {
    "id": "b2.air_label",
@@ -1503,104 +1352,39 @@
    "detail": "w 69 (position by renderer)"
   },
   {
-   "id": "b3.context",
-   "ok": true,
-   "detail": "box [79, 68, 1001, 117]"
-  },
-  {
    "id": "b3.equation",
    "ok": true,
-   "detail": "box [144, 133, 936, 255]"
+   "detail": "box [144, 68, 936, 190]"
   },
   {
    "id": "b3.method",
    "ok": true,
-   "detail": "box [64, 1001, 850, 1160]"
+   "detail": "box [64, 1045, 996, 1160]"
   },
   {
    "id": "b4.caption",
    "ok": true,
-   "detail": "box [64, 68, 718, 176]"
-  },
-  {
-   "id": "b5.title",
-   "ok": true,
-   "detail": "box [64, 68, 895, 124]"
-  },
-  {
-   "id": "b5.claim1",
-   "ok": true,
-   "detail": "box [64, 138, 805, 209]"
+   "detail": "box [64, 68, 984, 127]"
   },
   {
    "id": "b5.claim2",
    "ok": true,
-   "detail": "box [64, 213, 821, 269]"
+   "detail": "box [64, 68, 923, 131]"
   },
   {
-   "id": "b5.inset_label",
+   "id": "b5.cp_key.low",
    "ok": true,
-   "detail": "box [795, 1004, 1016, 1053]"
+   "detail": "box [116, 149, 260, 198]"
   },
   {
-   "id": "b5.cp_legend.high",
+   "id": "b5.cp_key.high",
    "ok": true,
-   "detail": "box [840, 1104, 1010, 1153]"
-  },
-  {
-   "id": "b5.cp_legend.low",
-   "ok": true,
-   "detail": "box [840, 1165, 984, 1214]"
-  },
-  {
-   "id": "b5.bars_title",
-   "ok": true,
-   "detail": "box [64, 1004, 270, 1053]"
-  },
-  {
-   "id": "b5.bars_axis.down",
-   "ok": true,
-   "detail": "box [298, 1010, 510, 1052]"
-  },
-  {
-   "id": "b5.bars_axis.lift",
-   "ok": true,
-   "detail": "box [530, 1010, 615, 1052]"
-  },
-  {
-   "id": "b5.bar_label.whole_car",
-   "ok": true,
-   "detail": "box [64, 1056, 259, 1105]"
-  },
-  {
-   "id": "b5.bar_label.floor",
-   "ok": true,
-   "detail": "box [64, 1110, 354, 1159]"
-  },
-  {
-   "id": "b5.bar_label.wings",
-   "ok": true,
-   "detail": "box [64, 1152, 189, 1201]"
-  },
-  {
-   "id": "b5.bar_label.wheels_susp",
-   "ok": true,
-   "detail": "box [64, 1194, 469, 1243]"
-  },
-  {
-   "id": "b5.bar_label.body",
-   "ok": true,
-   "detail": "box [64, 1236, 166, 1285]"
-  },
-  {
-   "id": "b5.bar_value.whole_car",
-   "ok": true,
-   "detail": "box [292, 1056, 496, 1105]"
+   "detail": "box [352, 149, 523, 198]"
   },
   {
    "id": "b6.check",
    "ok": true,
-   "detail": "box [64, 68, 936, 176]"
+   "detail": "box [64, 68, 934, 183]"
   },
   {
    "id": "b7.end_title",
@@ -1616,21 +1400,6 @@
    "id": "persist.re",
    "ok": true,
    "detail": "box [844, 1218, 1016, 1267]"
-  },
-  {
-   "id": "legend.tracers",
-   "ok": true,
-   "detail": "box [64, 1190, 538, 1232]"
-  },
-  {
-   "id": "legend.tracers.lo",
-   "ok": true,
-   "detail": "box [64, 1248, 144, 1286]"
-  },
-  {
-   "id": "legend.tracers.hi",
-   "ok": true,
-   "detail": "box [474, 1248, 538, 1286]"
   },
   {
    "id": "b1.headline full>=2s",
@@ -1653,11 +1422,6 @@
    "detail": "full 90-171 = 2.73 s"
   },
   {
-   "id": "b3.context full>=2s",
-   "ok": true,
-   "detail": "full 180-261 = 2.73 s"
-  },
-  {
    "id": "b3.equation full>=2s",
    "ok": true,
    "detail": "full 180-261 = 2.73 s"
@@ -1673,84 +1437,24 @@
    "detail": "full 270-411 = 4.73 s"
   },
   {
-   "id": "b5.title full>=2s",
-   "ok": true,
-   "detail": "full 420-543 = 4.13 s"
-  },
-  {
-   "id": "b5.claim1 full>=2s",
-   "ok": true,
-   "detail": "full 420-543 = 4.13 s"
-  },
-  {
    "id": "b5.claim2 full>=2s",
    "ok": true,
-   "detail": "full 420-543 = 4.13 s"
+   "detail": "full 420-535 = 3.87 s"
   },
   {
-   "id": "b5.inset_label full>=2s",
+   "id": "b5.cp_key.low full>=2s",
    "ok": true,
-   "detail": "full 420-479 = 2.00 s"
+   "detail": "full 420-535 = 3.87 s"
   },
   {
-   "id": "b5.cp_legend.high full>=2s",
+   "id": "b5.cp_key.high full>=2s",
    "ok": true,
-   "detail": "full 420-543 = 4.13 s"
-  },
-  {
-   "id": "b5.cp_legend.low full>=2s",
-   "ok": true,
-   "detail": "full 420-543 = 4.13 s"
-  },
-  {
-   "id": "b5.bars_title full>=2s",
-   "ok": true,
-   "detail": "full 488-547 = 2.00 s"
-  },
-  {
-   "id": "b5.bars_axis.down full>=2s",
-   "ok": true,
-   "detail": "full 488-547 = 2.00 s"
-  },
-  {
-   "id": "b5.bars_axis.lift full>=2s",
-   "ok": true,
-   "detail": "full 488-547 = 2.00 s"
-  },
-  {
-   "id": "b5.bar_label.whole_car full>=2s",
-   "ok": true,
-   "detail": "full 488-547 = 2.00 s"
-  },
-  {
-   "id": "b5.bar_label.floor full>=2s",
-   "ok": true,
-   "detail": "full 488-547 = 2.00 s"
-  },
-  {
-   "id": "b5.bar_label.wings full>=2s",
-   "ok": true,
-   "detail": "full 488-547 = 2.00 s"
-  },
-  {
-   "id": "b5.bar_label.wheels_susp full>=2s",
-   "ok": true,
-   "detail": "full 488-547 = 2.00 s"
-  },
-  {
-   "id": "b5.bar_label.body full>=2s",
-   "ok": true,
-   "detail": "full 488-547 = 2.00 s"
-  },
-  {
-   "id": "b5.bar_value.whole_car full>=2s",
-   "ok": true,
-   "detail": "full 488-547 = 2.00 s"
+   "detail": "full 420-535 = 3.87 s"
   },
   {
    "id": "b6.check full>=2s",
    "ok": true,
-   "detail": "full 552-611 = 2.00 s"
+   "detail": "full 544-611 = 2.27 s"
   },
   {
    "id": "b7.end_title full>=2s",
@@ -1768,49 +1472,29 @@
    "detail": "full 180-611 = 14.40 s"
   },
   {
-   "id": "legend.tracers full>=2s",
-   "ok": true,
-   "detail": "full 90-261 = 5.73 s"
-  },
-  {
-   "id": "legend.tracers.lo full>=2s",
-   "ok": true,
-   "detail": "full 90-261 = 5.73 s"
-  },
-  {
-   "id": "legend.tracers.hi full>=2s",
-   "ok": true,
-   "detail": "full 90-261 = 5.73 s"
-  },
-  {
    "id": "no same-place overlap",
    "ok": true,
    "detail": "none"
   },
   {
+   "id": "b5.claim2 backed by claim.wings_no_net_downforce",
+   "ok": true,
+   "detail": "claim.wings_no_net_downforce = True (yes)"
+  },
+  {
    "id": "readout.line_text clear of persist.re",
    "ok": true,
-   "detail": "box [61, 1138, 632, 1203]"
+   "detail": "box [61, 1138, 775, 1203]"
   },
   {
    "id": "readout.line_text in bottom band",
    "ok": true,
-   "detail": "box [61, 1138, 632, 1203]"
+   "detail": "box [61, 1138, 775, 1203]"
   },
   {
    "id": "readout.line_text x step_text",
    "ok": true,
-   "detail": "[61, 1138, 632, 1203] / [61, 1208, 354, 1273]"
-  },
-  {
-   "id": "readout.line_text x note_text",
-   "ok": true,
-   "detail": "[61, 1138, 632, 1203] / [61, 1082, 601, 1135]"
-  },
-  {
-   "id": "readout.line_text x sparkline",
-   "ok": true,
-   "detail": "[61, 1138, 632, 1203] / [700, 1040, 1016, 1190]"
+   "detail": "[61, 1138, 775, 1203] / [61, 1208, 354, 1273]"
   },
   {
    "id": "readout.step_text clear of persist.re",
@@ -1821,41 +1505,6 @@
    "id": "readout.step_text in bottom band",
    "ok": true,
    "detail": "box [61, 1208, 354, 1273]"
-  },
-  {
-   "id": "readout.step_text x note_text",
-   "ok": true,
-   "detail": "[61, 1208, 354, 1273] / [61, 1082, 601, 1135]"
-  },
-  {
-   "id": "readout.step_text x sparkline",
-   "ok": true,
-   "detail": "[61, 1208, 354, 1273] / [700, 1040, 1016, 1190]"
-  },
-  {
-   "id": "readout.note_text clear of persist.re",
-   "ok": true,
-   "detail": "box [61, 1082, 601, 1135]"
-  },
-  {
-   "id": "readout.note_text in bottom band",
-   "ok": true,
-   "detail": "box [61, 1082, 601, 1135]"
-  },
-  {
-   "id": "readout.note_text x sparkline",
-   "ok": true,
-   "detail": "[61, 1082, 601, 1135] / [700, 1040, 1016, 1190]"
-  },
-  {
-   "id": "readout.sparkline clear of persist.re",
-   "ok": true,
-   "detail": "box [700, 1040, 1016, 1190]"
-  },
-  {
-   "id": "readout.sparkline in bottom band",
-   "ok": true,
-   "detail": "box [700, 1040, 1016, 1190]"
   }
  ]
 }

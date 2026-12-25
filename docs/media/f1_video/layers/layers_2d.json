@@ -144,41 +144,26 @@
    "name": "13_tracer_legend",
    "order": 13,
    "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/13_tracer_legend",
-   "files": "%04d.png (video frame number)",
+   "files": "none (switched off)",
+   "switched_off": true,
+   "groups_off": [
+    "tracer_legend"
+   ],
+   "switched_off_note": "every element group drawn on this layer is off in copy.json 'groups' (enabled false); compose.py writes no PNGs and no text card for it. Set a group's enabled to true and run python3 edit/apply_wording.py to bring it back.",
    "span": {
-    "runs": [
-     [
-      86,
-      265
-     ]
-    ],
-    "frames": 180,
-    "seconds": [
-     [
-      2.8666666666666667,
-      8.866666666666667
-     ]
-    ]
+    "runs": [],
+    "frames": 0,
+    "seconds": []
    },
-   "expected_window": [
-    [
-     86,
-     265
-    ]
-   ],
+   "expected_window": [],
    "span_matches_window": true,
-   "element_ids": [
-    "legend.tracers",
-    "legend.tracers.lo",
-    "legend.tracers.hi",
-    "legend.tracers.bar"
-   ],
+   "element_ids": [],
    "copy_json_entries": [
     "legend.tracers",
     "legend.tracers.lo",
     "legend.tracers.hi"
    ],
-   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/13_tracer_legend.png",
+   "text_card": null,
    "blend": "normal: straight-alpha over, 8-bit sRGB",
    "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 13_tracer_legend"
   },
@@ -210,7 +195,6 @@
    ],
    "span_matches_window": true,
    "element_ids": [
-    "b3.context",
     "b3.equation"
    ],
    "copy_json_entries": [
@@ -325,8 +309,7 @@
    "span_matches_window": true,
    "element_ids": [
     "b4.readout.line",
-    "b4.readout.step",
-    "b4.readout.note"
+    "b4.readout.step"
    ],
    "copy_json_entries": [
     "b4.readout.cd",
@@ -348,37 +331,24 @@
    "name": "18_b4_sparkline",
    "order": 18,
    "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/18_b4_sparkline",
-   "files": "%04d.png (video frame number)",
+   "files": "none (switched off)",
+   "switched_off": true,
+   "groups_off": [
+    "b4.sparkline"
+   ],
+   "switched_off_note": "every element group drawn on this layer is off in copy.json 'groups' (enabled false); compose.py writes no PNGs and no text card for it. Set a group's enabled to true and run python3 edit/apply_wording.py to bring it back.",
    "span": {
-    "runs": [
-     [
-      266,
-      415
-     ]
-    ],
-    "frames": 150,
-    "seconds": [
-     [
-      8.866666666666667,
-      13.866666666666667
-     ]
-    ]
+    "runs": [],
+    "frames": 0,
+    "seconds": []
    },
-   "expected_window": [
-    [
-     266,
-     415
-    ]
-   ],
+   "expected_window": [],
    "span_matches_window": true,
-   "element_ids": [
-    "b4.sparkline",
-    "b4.sparkline.label"
-   ],
+   "element_ids": [],
    "copy_json_entries": [
     "b4.sparkline_label"
    ],
-   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/18_b4_sparkline.png",
+   "text_card": null,
    "blend": "normal: straight-alpha over, 8-bit sRGB",
    "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 18_b4_sparkline"
   },
@@ -386,34 +356,22 @@
    "name": "19_b4_progress",
    "order": 19,
    "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/19_b4_progress",
-   "files": "%04d.png (video frame number)",
+   "files": "none (switched off)",
+   "switched_off": true,
+   "groups_off": [
+    "b4.progress"
+   ],
+   "switched_off_note": "every element group drawn on this layer is off in copy.json 'groups' (enabled false); compose.py writes no PNGs and no text card for it. Set a group's enabled to true and run python3 edit/apply_wording.py to bring it back.",
    "span": {
-    "runs": [
-     [
-      266,
-      415
-     ]
-    ],
-    "frames": 150,
-    "seconds": [
-     [
-      8.866666666666667,
-      13.866666666666667
-     ]
-    ]
+    "runs": [],
+    "frames": 0,
+    "seconds": []
    },
-   "expected_window": [
-    [
-     266,
-     415
-    ]
-   ],
+   "expected_window": [],
    "span_matches_window": true,
-   "element_ids": [
-    "b4.timeline"
-   ],
+   "element_ids": [],
    "copy_json_entries": [],
-   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/19_b4_progress.png",
+   "text_card": null,
    "blend": "normal: straight-alpha over, 8-bit sRGB",
    "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 19_b4_progress"
   },
@@ -463,33 +421,37 @@
     "runs": [
      [
       416,
-      547
+      539
      ]
     ],
-    "frames": 132,
+    "frames": 124,
     "seconds": [
      [
       13.866666666666667,
-      18.266666666666666
+      18.0
      ]
     ]
    },
    "expected_window": [
     [
      416,
-     547
+     539
     ]
    ],
    "span_matches_window": true,
    "element_ids": [
-    "b5.title",
-    "b5.claim1",
-    "b5.claim2"
+    "b5.claim2",
+    "b5.cp_key.low",
+    "b5.cp_key.high",
+    "b5.cp_key.chip.low",
+    "b5.cp_key.chip.high"
    ],
    "copy_json_entries": [
     "b5.title",
     "b5.claim1",
-    "b5.claim2"
+    "b5.claim2",
+    "b5.cp_legend.high",
+    "b5.cp_legend.low"
    ],
    "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/21_b5_claims.png",
    "blend": "normal: straight-alpha over, 8-bit sRGB",
@@ -499,37 +461,24 @@
    "name": "22_b5_inset_frame_label",
    "order": 22,
    "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/22_b5_inset_frame_label",
-   "files": "%04d.png (video frame number)",
-   "span": {
-    "runs": [
-     [
-      416,
-      483
-     ]
-    ],
-    "frames": 68,
-    "seconds": [
-     [
-      13.866666666666667,
-      16.133333333333333
-     ]
-    ]
-   },
-   "expected_window": [
-    [
-     416,
-     483
-    ]
-   ],
-   "span_matches_window": true,
-   "element_ids": [
-    "b5.inset_label",
+   "files": "none (switched off)",
+   "switched_off": true,
+   "groups_off": [
     "b5.inset"
    ],
+   "switched_off_note": "every element group drawn on this layer is off in copy.json 'groups' (enabled false); compose.py writes no PNGs and no text card for it. Set a group's enabled to true and run python3 edit/apply_wording.py to bring it back.",
+   "span": {
+    "runs": [],
+    "frames": 0,
+    "seconds": []
+   },
+   "expected_window": [],
+   "span_matches_window": true,
+   "element_ids": [],
    "copy_json_entries": [
     "b5.inset_label"
    ],
-   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/22_b5_inset_frame_label.png",
+   "text_card": null,
    "blend": "normal: straight-alpha over, 8-bit sRGB",
    "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 22_b5_inset_frame_label"
   },
@@ -537,39 +486,25 @@
    "name": "23_b5_cp_legend",
    "order": 23,
    "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/23_b5_cp_legend",
-   "files": "%04d.png (video frame number)",
+   "files": "none (switched off)",
+   "switched_off": true,
+   "groups_off": [
+    "b5.cp_legend"
+   ],
+   "switched_off_note": "every element group drawn on this layer is off in copy.json 'groups' (enabled false); compose.py writes no PNGs and no text card for it. Set a group's enabled to true and run python3 edit/apply_wording.py to bring it back.",
    "span": {
-    "runs": [
-     [
-      416,
-      547
-     ]
-    ],
-    "frames": 132,
-    "seconds": [
-     [
-      13.866666666666667,
-      18.266666666666666
-     ]
-    ]
+    "runs": [],
+    "frames": 0,
+    "seconds": []
    },
-   "expected_window": [
-    [
-     416,
-     547
-    ]
-   ],
+   "expected_window": [],
    "span_matches_window": true,
-   "element_ids": [
-    "b5.cp_legend.high",
-    "b5.cp_legend.low",
-    "b5.cp_legend.bar"
-   ],
+   "element_ids": [],
    "copy_json_entries": [
     "b5.cp_legend.high",
     "b5.cp_legend.low"
    ],
-   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/23_b5_cp_legend.png",
+   "text_card": null,
    "blend": "normal: straight-alpha over, 8-bit sRGB",
    "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 23_b5_cp_legend"
   },
@@ -577,47 +512,20 @@
    "name": "24_b5_bars",
    "order": 24,
    "folder": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/png/24_b5_bars",
-   "files": "%04d.png (video frame number)",
+   "files": "none (switched off)",
+   "switched_off": true,
+   "groups_off": [
+    "b5.bars"
+   ],
+   "switched_off_note": "every element group drawn on this layer is off in copy.json 'groups' (enabled false); compose.py writes no PNGs and no text card for it. Set a group's enabled to true and run python3 edit/apply_wording.py to bring it back.",
    "span": {
-    "runs": [
-     [
-      484,
-      551
-     ]
-    ],
-    "frames": 68,
-    "seconds": [
-     [
-      16.133333333333333,
-      18.4
-     ]
-    ]
+    "runs": [],
+    "frames": 0,
+    "seconds": []
    },
-   "expected_window": [
-    [
-     484,
-     551
-    ]
-   ],
+   "expected_window": [],
    "span_matches_window": true,
-   "element_ids": [
-    "b5.bars_title",
-    "b5.bars_axis.down",
-    "b5.bars_axis.lift",
-    "b5.bar_label.whole_car",
-    "b5.bar_label.floor",
-    "b5.bar_label.wings",
-    "b5.bar_label.wheels_susp",
-    "b5.bar_label.body",
-    "b5.bar_value.whole_car",
-    "b5.bar.whole_car",
-    "b5.bar.floor",
-    "b5.bar.wings",
-    "b5.bar.wheels_susp",
-    "b5.bar.body",
-    "b5.bars.axis",
-    "b5.bars.sep"
-   ],
+   "element_ids": [],
    "copy_json_entries": [
     "b5.bars_title",
     "b5.bars_axis.down",
@@ -631,7 +539,7 @@
     "word.lift",
     "word.downforce"
    ],
-   "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/24_b5_bars.png",
+   "text_card": null,
    "blend": "normal: straight-alpha over, 8-bit sRGB",
    "command": "cd /tmp/claude-0/s/085857966881/scratchpad/video/render && python3 compose.py /tmp/claude-0/s/085857966881/scratchpad/video/render/text_inputs all --layers /tmp/claude-0/s/085857966881/scratchpad/video/layers/png --only 24_b5_bars"
   },
@@ -643,21 +551,21 @@
    "span": {
     "runs": [
      [
-      548,
+      540,
       615
      ]
     ],
-    "frames": 68,
+    "frames": 76,
     "seconds": [
      [
-      18.266666666666666,
+      18.0,
       20.533333333333335
      ]
     ]
    },
    "expected_window": [
     [
-     548,
+     540,
      615
     ]
    ],
@@ -666,7 +574,8 @@
     "b6.check"
    ],
    "copy_json_entries": [
-    "b6.check"
+    "b6.check",
+    "b6.grid"
    ],
    "text_card": "/tmp/claude-0/s/085857966881/scratchpad/video/layers/text_cards/25_b6_sphere.png",
    "blend": "normal: straight-alpha over, 8-bit sRGB",

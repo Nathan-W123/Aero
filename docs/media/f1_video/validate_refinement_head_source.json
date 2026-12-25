@@ -1,0 +1,13 @@
+{
+ "commit": "a4e6775717ef93cb1ffd95b8cb6bb3f0c373185c",
+ "how": "git archive HEAD aero tools (Aero repository, working tree clean), run as: NUMBA_CACHE_DIR=<fresh> python3 -I tools/validate_refinement.py --json validate_refinement_head.json (default arguments, the same as the 2026-12-21 run)",
+ "lbm_last_change": {
+  "commit": "d24a785fa7b952d3482881c0dd8e869aeab99717",
+  "date": "2026-12-23T21:27:32+00:00",
+  "subject": "Local (non-equilibrium) Smagorinsky LES option",
+  "note": "last commit touching aero/ (git log -1 -- aero)"
+ },
+ "started": "2026-12-25T06:01:33Z",
+ "finished": "2026-12-25T06:21:01Z",
+ "note": "timings ran next to other jobs (3D renders, compose); not used"
+}

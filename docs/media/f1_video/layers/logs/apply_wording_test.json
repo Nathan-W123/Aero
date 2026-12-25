@@ -1,56 +1,39 @@
 {
- "what": "edit/apply_wording.py run on a copy of the pipeline (_fix_work/aw_test/video) after editing its copy.json",
- "edit": "the headline ('from scratch' -> 'from nothing'), word.lift ('lift' -> 'up'), b4.sparkline_label ('Cl' -> 'Cl history') and voxel.title",
+ "what": "edit/apply_wording.py --no-mov run on a copy of the pipeline (verify_fix3/pkg/video, smoke cut) after editing its copy.json; then copy.json was put back and apply_wording.py run again",
+ "cut": "smoke",
+ "edit": "the headline ('from scratch and put' -> 'from nothing and put')",
  "rerendered": [
-  "10_b1_headline",
-  "17_b4_readout",
-  "18_b4_sparkline",
-  "24_b5_bars"
+  "10_b1_headline"
  ],
  "why": {
   "10_b1_headline": [
    "text.json element b1.headline",
    "text card differs"
-  ],
-  "17_b4_readout": [
-   "readout.json",
-   "text card differs"
-  ],
-  "18_b4_sparkline": [
-   "text card differs"
-  ],
-  "24_b5_bars": [
-   "text.json element b5.bar_value.whole_car",
-   "text card differs"
   ]
  },
- "seconds_with_mov": 110.9,
- "seconds_without_mov": 51.8,
+ "seconds_without_mov": 11.1,
+ "seconds_with_mov": null,
+ "seconds_with_mov_note": "not measured here (no clips are built before approval); make_movs.py reports each clip's encode time in mov/_mov_report.json",
  "steps": [
   {
-   "s": 1.7,
+   "s": 1.2,
    "rc": 0,
    "cmd": "python3 compute_numbers.py --wording-only"
   },
   {
-   "s": 2.7,
+   "s": 1.2,
    "rc": 0,
-   "cmd": "cards"
+   "cmd": "compose.py render/text_inputs --cards <temp> (which cards changed)"
   },
   {
-   "s": 44.7,
+   "s": 7.3,
    "rc": 0,
-   "cmd": "png --only 10_b1_headline,17_b4_readout,18_b4_sparkline,24_b5_bars"
+   "cmd": "python3 compose.py render/text_inputs all --layers layers/png --only 10_b1_headline"
   },
   {
-   "s": 2.1,
+   "s": 1.2,
    "rc": 0,
-   "cmd": "text_cards"
-  },
-  {
-   "s": 59.1,
-   "rc": 0,
-   "cmd": "python3 make_movs.py --only 10_b1_headline,17_b4_readout,18_b4_sparkline,24_b5_bars"
+   "cmd": "python3 compose.py render/text_inputs --cards layers/text_cards"
   },
   {
    "s": 0.1,
@@ -58,15 +41,16 @@
    "cmd": "python3 build_layers_json.py"
   },
   {
-   "s": 0.1,
+   "s": 0.0,
    "rc": 0,
    "cmd": "python3 build_readme_editing.py"
-  },
-  {
-   "s": 0.4,
-   "rc": 0,
-   "cmd": "voxel_overlay.png"
   }
  ],
- "result": "only those 4 layers' PNG files and clips changed; each new clip passed make_movs.py's probe and round trip (alpha error 0); layers.json and README_EDITING.md show the new headline; the voxel still was relabelled"
+ "also_tested": [
+  "--check before the run: exit 1 (OUT OF DATE); after it: exit 0 (current)",
+  "only layers/png/10_b1_headline changed (md5 of 11_b2_caption unchanged); no span WARNING",
+  "groups.tracer_legend switched on: 13_tracer_legend rendered, WARNING 'layers were switched on: 13_tracer_legend' (timelines, zip, flattened video; build_deliverables.sh); switched back off: WARNING 'switched off'",
+  "after putting copy.json back, 10_b1_headline/0000.png is byte-identical to the original (md5 d2f7dc3abdaf)"
+ ],
+ "result": "only the headline layer's PNGs and text card changed; layers.json and README_EDITING.md were rebuilt; the clip of 10_b1_headline is reported OUT OF DATE (clip_status.py lists it, make_zip.py refuses until it is rebuilt)"
 }

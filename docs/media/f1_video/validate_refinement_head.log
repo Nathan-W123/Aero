@@ -1,0 +1,10 @@
+plain     Cd 1.3645  11.8 ms/step
+refined   Cd 1.2858  56.2 ms/step
+all-fine  Cd 1.2820  319.5 ms per tunnel step
+
+Sphere, Re 100, regularized, 3000 tunnel steps, Cd over the second half
+run        cells across       Cd  vs all-fine  time/step
+plain                14   1.3645        +6.4%       1.0x
+refined              28   1.2858        +0.3%       4.8x
+all-fine             28   1.2820        +0.0%      27.1x
+exit 0

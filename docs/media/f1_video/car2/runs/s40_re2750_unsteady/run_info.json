@@ -1,0 +1,73 @@
+{
+ "src_ckpt": "/tmp/claude-0/s/085857966881/scratchpad/car2/runs/s40_re2750_unsteady/input/ckpt_step12000_copy.npz",
+ "step0": 12000,
+ "every": 12,
+ "n_snaps": 1235,
+ "crop": {
+  "k": [
+   16,
+   112
+  ],
+  "j": [
+   0,
+   48
+  ],
+  "i": [
+   40,
+   304
+  ]
+ },
+ "shape_crop_zyx": [
+  96,
+  48,
+  264
+ ],
+ "dims_xyz": [
+  384,
+  80,
+  128
+ ],
+ "size": 40,
+ "re_L": 2750.0,
+ "u0": 0.1,
+ "info": {
+  "nu": 0.004000000122070317,
+  "omega": 1.9531249986030161,
+  "tau": 0.512000000366211,
+  "L_cells": 110.0000033569337,
+  "R_contact_cells": 7.20000021972657,
+  "wheel_omega": 0.013888888465033637,
+  "n_links": 58144,
+  "links_per_part": {
+   "front_wing": 5022,
+   "rear_wing": 4512,
+   "suspension": 2814,
+   "wheels": 12158,
+   "floor+diffuser": 14602,
+   "body": 19036
+  },
+  "wheel_contact_speed_max": 0.10077070219135002,
+  "frontal_area_cells": 580.0,
+  "les_model": "smagorinsky_neq"
+ },
+ "numba_threads": "4",
+ "started": "2026-12-24 21:03:24",
+ "status": "ok",
+ "steps_this_session": 14820,
+ "wall_s_this_session": 6791.5773248672485,
+ "s_per_step": 0.4582710745524459,
+ "snap_s_per_step": 0.012371451571563639,
+ "write_s_total": 3.8203952312469482,
+ "snaps_written": 1236,
+ "final_step": 26820,
+ "writer_errors": [],
+ "finished": "2026-12-24 22:56:36",
+ "sessions": [
+  {
+   "from_step": 12000,
+   "to_step": 26820,
+   "wall_s": 6791.5773248672485,
+   "steps": 14820
+  }
+ ]
+}

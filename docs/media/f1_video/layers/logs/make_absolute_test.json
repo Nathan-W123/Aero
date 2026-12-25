@@ -1,28 +1,41 @@
 {
  "what": "timeline/make_absolute.py run on a copy of the download layout (timeline/ + mov/ side by side); each output parsed (XML / JSON) and every path checked to be an absolute file:// URL of an existing clip",
+ "utc": "2026-12-25 16:39:38",
+ "rc": 0,
+ "stdout": [
+  "aero_f1_premiere_absolute.xml: 16 media paths made absolute",
+  "aero_f1_absolute.fcpxml: 16 media paths made absolute",
+  "aero_f1_absolute.otio: 17 media paths made absolute"
+ ],
  "relative_paths_in_originals": {
-  "aero_f1_premiere.xml": 23,
-  "aero_f1.fcpxml": 23,
-  "aero_f1.otio": 24
+  "aero_f1_premiere.xml": 16,
+  "aero_f1.fcpxml": 16,
+  "aero_f1.otio": 17
  },
  "files": [
   {
    "file": "aero_f1_premiere_absolute.xml",
-   "paths": 23,
+   "paths": 16,
    "ok": true,
-   "example": "file://localhost/tmp/claude-0/s/085857966881/scratchpad/_fix_work/abs_test/aero_f1_layers/mov/01_background_road.mov"
+   "example": "file://localhost/tmp/claude-0/s/085857966881/scratchpad/video/layers/mov/01_background_road.mov"
   },
   {
    "file": "aero_f1_absolute.fcpxml",
-   "paths": 23,
+   "paths": 16,
    "ok": true,
-   "example": "file:///tmp/claude-0/s/085857966881/scratchpad/_fix_work/abs_test/aero_f1_layers/mov/01_background_road.mov"
+   "example": "file:///tmp/claude-0/s/085857966881/scratchpad/video/layers/mov/01_background_road.mov"
   },
   {
    "file": "aero_f1_absolute.otio",
-   "paths": 24,
+   "paths": 17,
    "ok": true,
-   "example": "file:///tmp/claude-0/s/085857966881/scratchpad/_fix_work/abs_test/aero_f1_layers/mov/01_background_road.mov"
+   "example": "file:///tmp/claude-0/s/085857966881/scratchpad/video/layers/mov/01_background_road.mov"
   }
- ]
+ ],
+ "timeline_clips": {
+  "aero_f1.otio": 17,
+  "aero_f1_premiere.xml": 17,
+  "aero_f1.fcpxml": 17
+ },
+ "ok": true
 }

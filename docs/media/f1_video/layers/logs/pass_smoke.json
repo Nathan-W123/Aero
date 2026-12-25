@@ -1,0 +1,24 @@
+{
+ "pass": "smoke",
+ "page_layer": "smoke",
+ "dir": "/tmp/claude-0/s/085857966881/scratchpad/verify_fix4/smoke_full/render/png/05_smoke",
+ "frames": 690,
+ "first": 0,
+ "last": 689,
+ "span": [
+  0,
+  689
+ ],
+ "span_frames": 690,
+ "wall_s": 1790.587,
+ "render_s_per_frame": 2.5946999999999973,
+ "wall_s_per_frame": 2.595053623188406,
+ "worker_errors": 0,
+ "worker_max": {
+  "premul_violations": 0,
+  "nonzero_alpha_px": 372603,
+  "opaque_px": 5189,
+  "dropped_px_alpha_below_half_level": 49492
+ },
+ "query": "layer=smoke"
+}

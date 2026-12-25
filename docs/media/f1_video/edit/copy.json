@@ -3,8 +3,131 @@
   "Every on-screen word of the Aero F1 video (and the voxel still), as templates. Edit 'text' (one line) or 'lines' (one list item per line), then run the commands in edit/HOW_TO_EDIT_TEXT.md (one command: python3 edit/apply_wording.py).",
   "{key} is filled with a computed value: any numbers.json key gives its display string (e.g. {re}); 'uses' says what each value is, plus any local values only that entry has. Never type a number by hand: use a placeholder. The unit and sign words inside those values (million, km/h, m, mm, lift, downforce) are the unit.* and word.* entries.",
   "edit/copy_status.md (written by compute_numbers.py on every run) shows what each entry shows now: the filled text, the current values, its layer, frames and font size.",
-  "x^{sup} is superscript markup, not a placeholder. 'where', 'layer', 'uses' and 'used_by' are comments: the scripts read only 'text' / 'lines'. Positions, sizes and timing are not here (compute_numbers.py)."
+  "x^{sup} is superscript markup, not a placeholder. 'where', 'layer', 'uses' and 'used_by' are comments: the scripts read only 'text' / 'lines'. Positions, sizes and timing are not here (compute_numbers.py).",
+  "'groups' switches whole element groups on or off: set \"enabled\" to true or false and run python3 edit/apply_wording.py. A group that is off keeps its entries here (their words are still checked) but draws nothing; its layer is then switched off in layers.json if nothing else draws on it. See edit/HOW_TO_EDIT_TEXT.md section 1b."
  ],
+ "groups": {
+  "b1.headline": {
+   "enabled": true,
+   "layer": "10_b1_headline",
+   "what": "B1 headline"
+  },
+  "b2.caption": {
+   "enabled": true,
+   "layer": "11_b2_caption",
+   "what": "B2 caption (the setup: air and road at the same speed)"
+  },
+  "b2.compare": {
+   "enabled": true,
+   "layer": "11_b2_caption",
+   "what": "B2 Re line under the caption, in small text (38 px, the size of the persistent Re tag): the run's Re and the real-car range (entry b2.compare). Off: B2 shows no Re (the Re tag starts at B3)"
+  },
+  "b2.air_label": {
+   "enabled": true,
+   "layer": "12_b2_air_label",
+   "what": "the 'Air' word at the 3D inflow arrow (the arrow itself is 3D layer 04 and stays)"
+  },
+  "tracer_legend": {
+   "enabled": false,
+   "layer": "13_tracer_legend",
+   "what": "tracer colour legend: 'slower <- free stream -> faster', its gradient bar and end speeds (entries legend.tracers*). Off for the smoke cut (white smoke has no speed colours); this is the only switch for it (compute_numbers.py TRACER_LEGEND just reads it). Switch it on only together with the tracer layer 05_fluid (layers/build_layers_json.py CUT = \"tracer\")"
+  },
+  "b3.context": {
+   "enabled": false,
+   "layer": "14_b3_equation",
+   "what": "B3 line above the equation, 'Every cell, every step (BGK form, {q_velocities} velocities cᵢ):' (entry b3.context); when on, the equation moves down under it"
+  },
+  "b3.equation": {
+   "enabled": true,
+   "layer": "14_b3_equation",
+   "what": "B3 lattice Boltzmann equation"
+  },
+  "b3.method": {
+   "enabled": true,
+   "layer": "15_b3_method",
+   "what": "B3 method line (bottom band)"
+  },
+  "b4.caption": {
+   "enabled": true,
+   "layer": "16_b4_caption",
+   "what": "B4 caption (cells, run time, cores)"
+  },
+  "b4.readout": {
+   "enabled": true,
+   "layer": "17_b4_readout",
+   "what": "B4 live readout: the counting 'mean Cd / Cl' line and the step counter"
+  },
+  "b4.readout.note": {
+   "enabled": false,
+   "layer": "17_b4_readout",
+   "what": "B4 small note above the readout: 'replaying the force history' while it counts, 'mean of steps {avg_window}' after (entries b4.readout.note_*)"
+  },
+  "b4.sparkline": {
+   "enabled": false,
+   "layer": "18_b4_sparkline",
+   "what": "B4 Cl history graph and its 'Cl' label (entry b4.sparkline_label)"
+  },
+  "b4.progress": {
+   "enabled": false,
+   "layer": "19_b4_progress",
+   "what": "B4 progress bar under the step counter (no words)"
+  },
+  "persist.re": {
+   "enabled": true,
+   "layer": "20_re_tag",
+   "what": "small 'Re {re}' tag, bottom right, B3 to B6 (entry persist.re)"
+  },
+  "b5.title": {
+   "enabled": false,
+   "layer": "21_b5_claims",
+   "what": "B5 title 'Pressure on the car vs the air around it' (entry b5.title); when on, the claim moves down under it, and the claim steps down in size (58 -> 44 px; on one line, with the key 8 px under the second claim, when the second claim and the key are also on) so the B5 stack stays in the top band, its 12 px settle included"
+  },
+  "b5.claim1": {
+   "enabled": false,
+   "layer": "21_b5_claims",
+   "what": "B5 claim (no ground-effect suction)"
+  },
+  "b5.claim2": {
+   "enabled": true,
+   "layer": "21_b5_claims",
+   "what": "B5 second claim 'The wings make no net downforce.' (entry b5.claim2); when on, the claim above it steps down in size (58 -> 50 px; 44 px on one line, with the key 8 px under the second claim, when the title and the key are also on) so the B5 stack stays in the top band, its 12 px settle included"
+  },
+  "b5.cp_key": {
+   "enabled": true,
+   "layer": "21_b5_claims",
+   "what": "B5 colour key under the claim: a cool chip + 'suction', a warm chip + 'pressure' (words: b5.cp_legend.low / .high)"
+  },
+  "b5.inset": {
+   "enabled": false,
+   "layer": "22_b5_inset_frame_label + 3D 06_inset_underside",
+   "what": "B5 view from below: the 3D inset (car.html follows text.json inset.frames, which is the never-visible window while this is off), its outline and the 'From below' label (entry b5.inset_label)"
+  },
+  "b5.cp_legend": {
+   "enabled": false,
+   "layer": "23_b5_cp_legend",
+   "what": "B5 vertical pressure-colour bar with 'pressure' / 'suction' at its ends (bottom band, right)"
+  },
+  "b5.bars": {
+   "enabled": false,
+   "layer": "24_b5_bars",
+   "what": "B5 lift-by-part bar chart (entries b5.bars_*, b5.bar_label.*, b5.bar_value.*)"
+  },
+  "b6.check": {
+   "enabled": true,
+   "layer": "25_b6_sphere",
+   "what": "B6 sphere check (entry b6.check)"
+  },
+  "b6.grid": {
+   "enabled": false,
+   "layer": "25_b6_sphere",
+   "what": "B6 alternative card about the car itself: the same car on the coarser Size-30 grid (entry b6.grid). Off by default (the user's choice, review TB-6). To use it instead of the sphere card: b6.check enabled false, b6.grid enabled true (one switch pair, as b5.claim1 / b5.claim2). With both on it sits under the sphere card. It is laid out only while numbers.json claim.lift_sign_both_grids is true"
+  },
+  "b7.end_card": {
+   "enabled": true,
+   "layer": "26_b7_end_card",
+   "what": "B7 end card (title and subtitle)"
+  }
+ },
  "entries": {
   "b1.headline": {
    "lines": [
@@ -19,28 +142,24 @@
   },
   "b2.caption": {
    "lines": [
-    "Air and road at the same speed",
-    "Re {re} on the car’s {car_length} length"
+    "Air and road at the same speed"
    ],
-   "where": "B2 caption, top band",
+   "where": "B2 caption, top band (one line: the setup; the Re line under it is b2.compare, small)",
    "layer": "11_b2_caption",
-   "uses": {
-    "re": "Reynolds number on the car length",
-    "car_length": "car length"
-   },
+   "uses": {},
    "used_by": "compute_numbers.py -> numbers/text.json"
   },
   "b2.compare": {
    "lines": [
-    "A real F1 car at {real_f1.speeds_kmh} in {air_temp_c} °C air:",
-    "Re {real_f1.re_range}"
+    "Re {re} (a real F1 car at speed: {real_f1.re_range})"
    ],
-   "where": "B2 real-car line under the caption",
+   "where": "B2 Re line under the caption, small text (38 px, as the Re tag). 'at speed' (fix3b TB-8) says the real-car range depends on the speed without a number; with the road speeds themselves ({real_f1.speeds_kmh}) the line does not fit on one line at 38 px (1,025 px of the 952 between the margins): the speeds and the air temperature are stated in numbers.md ('For the post')",
    "layer": "11_b2_caption",
    "uses": {
-    "real_f1.speeds_kmh": "the two stated road speeds",
-    "air_temp_c": "air temperature of the stated assumption, from compute_numbers.py AIR_T_K",
-    "real_f1.re_range": "real-car Re range"
+    "re": "Reynolds number on the car length",
+    "real_f1.re_range": "real-car Re range (5.5 m car at the two stated road speeds, real_f1.speeds_kmh, in 20 °C air; see numbers.md)",
+    "real_f1.speeds_kmh": "(not used now; available) the two stated road speeds",
+    "air_temp_c": "(not used now; available) air temperature of the stated assumption, from compute_numbers.py AIR_T_K"
    },
    "used_by": "compute_numbers.py -> numbers/text.json"
   },
@@ -73,24 +192,21 @@
   "b3.method": {
    "lines": [
     "No Navier–Stokes solver.",
-    "Just particle distributions streaming",
-    "and colliding on a lattice."
+    "Particle distributions stream and collide."
    ],
-   "where": "B3 method line, bottom band",
+   "where": "B3 method line, bottom band (the equation is in the top band). Lattice Boltzmann streams particle distributions f_i, not particles ('... and collide on a lattice.' would be 1,192 px at 47 px, 1,116 px at 44 px: too wide for one line)",
    "layer": "15_b3_method",
    "uses": {},
    "used_by": "compute_numbers.py -> numbers/text.json"
   },
   "b4.caption": {
    "lines": [
-    "{cells} cells · {steps} steps",
-    "{wall_time} minutes on {cores} CPU cores"
+    "{cells} cells · {wall_time} min on {cores} CPU cores"
    ],
    "where": "B4 caption, top band",
    "layer": "16_b4_caption",
    "uses": {
     "cells": "grid cells",
-    "steps": "time steps",
     "wall_time": "run time in minutes",
     "cores": "CPU cores"
    },
@@ -132,8 +248,8 @@
    "used_by": "compute_numbers.py -> numbers/readout.json"
   },
   "b4.readout.line": {
-   "text": "{cd_text}  ·  {cl_text}",
-   "where": "B4 readout: how the drag and lift parts are joined on the big line",
+   "text": "mean {cd_text}  ·  {cl_text}",
+   "where": "B4 readout: how the drag and lift parts are joined on the big line. 'mean' because the values are running means (steps k/2..k; the final frames show the reported Cd / Cl, the mean of the second half of the run), not the force at the step shown, which differs (numbers.md, wording notes)",
    "layer": "17_b4_readout",
    "uses": {
     "cd_text": "the filled b4.readout.cd",
@@ -181,8 +297,11 @@
    "used_by": "compute_numbers.py -> numbers/text.json"
   },
   "b5.claim1": {
-   "text": "No ground-effect suction.",
-   "where": "B5 first claim, top band. Backed by numbers.json claim.no_ground_effect_suction.",
+   "lines": [
+    "No ground-effect suction",
+    "under the floor."
+   ],
+   "where": "B5 claim, top band, the one line of beat 5 (two lines at this size). Backed by numbers.json claim.no_ground_effect_suction.",
    "layer": "21_b5_claims",
    "uses": {},
    "used_by": "compute_numbers.py -> numbers/text.json"
@@ -203,15 +322,15 @@
   },
   "b5.cp_legend.high": {
    "text": "pressure",
-   "where": "B5 Cp legend word at the top of the colour bar",
-   "layer": "23_b5_cp_legend",
+   "where": "B5 colour-key word for the warm colours: next to its chip under the claim (group b5.cp_key, layer 21) and at the top of the vertical colour bar (group b5.cp_legend, layer 23)",
+   "layer": "21_b5_claims, 23_b5_cp_legend",
    "uses": {},
    "used_by": "compute_numbers.py -> numbers/text.json"
   },
   "b5.cp_legend.low": {
    "text": "suction",
-   "where": "B5 Cp legend word at the bottom of the colour bar",
-   "layer": "23_b5_cp_legend",
+   "where": "B5 colour-key word for the cool colours: next to its chip under the claim (group b5.cp_key, layer 21) and at the bottom of the vertical colour bar (group b5.cp_legend, layer 23)",
+   "layer": "21_b5_claims, 23_b5_cp_legend",
    "uses": {},
    "used_by": "compute_numbers.py -> numbers/text.json"
   },
@@ -283,16 +402,23 @@
   },
   "b6.check": {
    "lines": [
-    "Sphere check, local {sphere.refine_factor} refinement:",
-    "grid error {sphere.err_coarse_abs} → {sphere.err_local_abs}, at {sphere.cost_local} the cost"
+    "Sphere drag: local refinement",
+    "matches refining everywhere to {sphere.err_local_abs}"
    ],
-   "where": "B6 sphere check, top band",
+   "where": "B6 sphere check, top band, two lines. What was tested: the sphere's drag with a local 2× block around it vs the same sphere on a grid refined 2× everywhere (Re 100, validate_refinement.json). A test of the local-refinement code, not of the true sphere drag and not of the car run (a uniform grid)",
    "layer": "25_b6_sphere",
    "uses": {
-    "sphere.refine_factor": "refinement ratio",
-    "sphere.err_coarse_abs": "coarse-grid error",
-    "sphere.err_local_abs": "locally refined error",
-    "sphere.cost_local": "cost of local refinement"
+    "sphere.err_local_abs": "drag (Cd) of the sphere on the grid with a local 2x block vs the same sphere on a grid refined 2x everywhere: the two refined grids (Re 100). Not vs the true sphere drag: all three grids of the test read high (tunnel blockage)"
+   },
+   "used_by": "compute_numbers.py -> numbers/text.json"
+  },
+  "b6.grid": {
+   "text": "Coarser grid: Cd {size30.cd_vs_size40}, still {size30.cl_word}",
+   "where": "B6 alternative card (group b6.grid, off by default), top band, one line. The same car on the coarser Size-30 grid (1.66 million cells) vs the run (Size 40): drag changes by {size30.cd_vs_size40}, the lift sign holds ('still' rests on numbers.json claim.lift_sign_both_grids). Cl itself is not grid-converged (numbers.md): the card does not quote it",
+   "layer": "25_b6_sphere",
+   "uses": {
+    "size30.cd_vs_size40": "Cd on the Size-30 grid / Cd on the Size-40 grid - 1, whole percent, signed",
+    "size30.cl_word": "'lift' or 'downforce' from the sign of the Size-30 mean Cl (words: word.lift / word.downforce)"
    },
    "used_by": "compute_numbers.py -> numbers/text.json"
   },

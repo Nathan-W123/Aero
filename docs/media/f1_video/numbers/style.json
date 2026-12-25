@@ -71,7 +71,9 @@
   "readout": 38,
   "context": 38,
   "bar_label_this_video": 32,
-  "bar_label_note": "32 px is this video's own choice (6 bar rows must fit the bottom band); the galaxy cut's smallest text is 38 px"
+  "bar_label_note": "32 px is this video's own choice (6 bar rows must fit the bottom band); the galaxy cut's smallest text is 38 px",
+  "caption_this_video": 47,
+  "caption_note": "the four short captions of the simplified script (b2.caption, b3.method, b4.caption, b6.check) share one size, a step above 'label' since there are fewer words (chosen when b6.check was one line: 939 px of 952 at 47 px, 959 px at 48; since fix3 the widest line is b3.method's second, 932 px). The B2 Re line (b2.compare) is small text, 'readout' size. Without this key they fall back to 'label'"
  },
  "superscript": {
   "scale": 0.68,
@@ -137,7 +139,9 @@
    "duration_frames": 14,
    "rise_px": 12,
    "alpha": "1 from the first frame (only position moves)",
-   "formula": "e = ease((f - s0 - k*2)/14); dy = (1-e)*12"
+   "formula": "e = ease((f - s0 - k*2)/14); dy = (1-e)*12",
+   "max_spread_frames_this_video": 14,
+   "spread_note": "this video's addition (fix3 VC-6): the last word of a card starts at most 14 frames after the first, so a card of n > 8 words uses a per-word delay of 14/(n-1) frames instead of 2; every card is settled 28 frames after its first frame (cards of up to 8 words are unchanged)"
   },
   "reveal": {
    "stagger_frames": 3,
@@ -157,7 +161,11 @@
   "lock_pulse": {
    "amplitude": 0.14,
    "duration_frames": 9,
-   "formula": "scale = 1 + 0.14*(1 - ease((f - lock)/9)) about the block centre"
+   "formula": "scale = 1 + 0.14*(1 - ease((f - lock)/9)) about the block centre",
+   "ramp_in_frames_this_video": 3,
+   "ramp_note": "this video's addition (fix3 VC-5): the scale rises over the first 3 frames, a = ease((f - lock + 1)/3), then eases back over 9: scale = 1 + amp * (a if f < lock + 2 else 1 - ease((f - lock - 2)/9)); no one-frame jump",
+   "new_words_fade_in_frames_this_video": 4,
+   "new_words_note": "this video's addition (fix3b TB-9): the words the final line adds to the counting line (' ({cl_word})') fade in over 4 frames with the pulse, alpha = ease((f - lock + 1)/4); they appeared at full alpha on the lock frame"
   },
   "hero_headline": "frame 0 is the poster frame: draw the headline fully settled at frame 0 (no settle offset); the galaxy 'settle' mode would leave words 12 px low at frame 0"
  },

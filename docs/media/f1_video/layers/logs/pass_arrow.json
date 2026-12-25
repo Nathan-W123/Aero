@@ -10,14 +10,14 @@
   175
  ],
  "span_frames": 90,
- "wall_s": 52.143,
- "render_s_per_frame": 0.5780888888888891,
- "wall_s_per_frame": 0.5793666666666667,
+ "wall_s": 33.817,
+ "render_s_per_frame": 0.3747777777777776,
+ "wall_s_per_frame": 0.37574444444444444,
  "worker_errors": 0,
  "worker_max": {
   "premul_violations": 0,
-  "nonzero_alpha_px": 5026,
-  "opaque_px": 4676
+  "nonzero_alpha_px": 4806,
+  "opaque_px": 4483
  },
  "query": "layer=arrow"
 }

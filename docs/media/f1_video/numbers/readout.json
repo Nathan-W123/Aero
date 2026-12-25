@@ -46,7 +46,7 @@
   },
   "timeline_bar": "progress = step / 12,000 (galaxy bar under the clock)",
   "sparkline_box": [
-   700,
+   826,
    1040,
    1016,
    1190
@@ -2479,8 +2479,8 @@
    "spark_n": 0,
    "progress": 0.0,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd –  ·  Cl –"
+   "note_text": null,
+   "line_text": "mean Cd –  ·  Cl –"
   },
   {
    "frame": 271,
@@ -2494,8 +2494,8 @@
    "spark_n": 0,
    "progress": 0.0005833333333333334,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd –  ·  Cl –"
+   "note_text": null,
+   "line_text": "mean Cd –  ·  Cl –"
   },
   {
    "frame": 272,
@@ -2509,8 +2509,8 @@
    "spark_n": 0,
    "progress": 0.002416666666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd –  ·  Cl –"
+   "note_text": null,
+   "line_text": "mean Cd –  ·  Cl –"
   },
   {
    "frame": 273,
@@ -2524,8 +2524,8 @@
    "spark_n": 0,
    "progress": 0.005333333333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd –  ·  Cl –"
+   "note_text": null,
+   "line_text": "mean Cd –  ·  Cl –"
   },
   {
    "frame": 274,
@@ -2539,8 +2539,8 @@
    "spark_n": 1,
    "progress": 0.009416666666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 4.53  ·  Cl −0.08"
+   "note_text": null,
+   "line_text": "mean Cd 4.53  ·  Cl −0.08"
   },
   {
    "frame": 275,
@@ -2554,8 +2554,8 @@
    "spark_n": 2,
    "progress": 0.014583333333333334,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 3.72  ·  Cl +0.02"
+   "note_text": null,
+   "line_text": "mean Cd 3.72  ·  Cl +0.02"
   },
   {
    "frame": 276,
@@ -2569,8 +2569,8 @@
    "spark_n": 3,
    "progress": 0.02075,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 3.48  ·  Cl +0.05"
+   "note_text": null,
+   "line_text": "mean Cd 3.48  ·  Cl +0.05"
   },
   {
    "frame": 277,
@@ -2584,8 +2584,8 @@
    "spark_n": 5,
    "progress": 0.028,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 3.33  ·  Cl +0.36"
+   "note_text": null,
+   "line_text": "mean Cd 3.33  ·  Cl +0.36"
   },
   {
    "frame": 278,
@@ -2599,8 +2599,8 @@
    "spark_n": 7,
    "progress": 0.036166666666666666,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 3.21  ·  Cl +0.31"
+   "note_text": null,
+   "line_text": "mean Cd 3.21  ·  Cl +0.31"
   },
   {
    "frame": 279,
@@ -2614,8 +2614,8 @@
    "spark_n": 9,
    "progress": 0.04533333333333334,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 3.03  ·  Cl +0.32"
+   "note_text": null,
+   "line_text": "mean Cd 3.03  ·  Cl +0.32"
   },
   {
    "frame": 280,
@@ -2629,8 +2629,8 @@
    "spark_n": 12,
    "progress": 0.05541666666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.83  ·  Cl +0.12"
+   "note_text": null,
+   "line_text": "mean Cd 2.83  ·  Cl +0.12"
   },
   {
    "frame": 281,
@@ -2644,8 +2644,8 @@
    "spark_n": 14,
    "progress": 0.06633333333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.66  ·  Cl +0.12"
+   "note_text": null,
+   "line_text": "mean Cd 2.66  ·  Cl +0.12"
   },
   {
    "frame": 282,
@@ -2659,8 +2659,8 @@
    "spark_n": 17,
    "progress": 0.07808333333333334,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.53  ·  Cl +0.17"
+   "note_text": null,
+   "line_text": "mean Cd 2.53  ·  Cl +0.17"
   },
   {
    "frame": 283,
@@ -2674,8 +2674,8 @@
    "spark_n": 20,
    "progress": 0.09066666666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.42  ·  Cl +0.18"
+   "note_text": null,
+   "line_text": "mean Cd 2.42  ·  Cl +0.18"
   },
   {
    "frame": 284,
@@ -2689,8 +2689,8 @@
    "spark_n": 23,
    "progress": 0.104,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.36  ·  Cl +0.22"
+   "note_text": null,
+   "line_text": "mean Cd 2.36  ·  Cl +0.22"
   },
   {
    "frame": 285,
@@ -2704,8 +2704,8 @@
    "spark_n": 27,
    "progress": 0.11808333333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.30  ·  Cl +0.26"
+   "note_text": null,
+   "line_text": "mean Cd 2.30  ·  Cl +0.26"
   },
   {
    "frame": 286,
@@ -2719,8 +2719,8 @@
    "spark_n": 30,
    "progress": 0.13283333333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.25  ·  Cl +0.30"
+   "note_text": null,
+   "line_text": "mean Cd 2.25  ·  Cl +0.30"
   },
   {
    "frame": 287,
@@ -2734,8 +2734,8 @@
    "spark_n": 34,
    "progress": 0.14825,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.21  ·  Cl +0.30"
+   "note_text": null,
+   "line_text": "mean Cd 2.21  ·  Cl +0.30"
   },
   {
    "frame": 288,
@@ -2749,8 +2749,8 @@
    "spark_n": 38,
    "progress": 0.16433333333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.18  ·  Cl +0.34"
+   "note_text": null,
+   "line_text": "mean Cd 2.18  ·  Cl +0.34"
   },
   {
    "frame": 289,
@@ -2764,8 +2764,8 @@
    "spark_n": 42,
    "progress": 0.181,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.16  ·  Cl +0.37"
+   "note_text": null,
+   "line_text": "mean Cd 2.16  ·  Cl +0.37"
   },
   {
    "frame": 290,
@@ -2779,8 +2779,8 @@
    "spark_n": 46,
    "progress": 0.19825,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.12  ·  Cl +0.35"
+   "note_text": null,
+   "line_text": "mean Cd 2.12  ·  Cl +0.35"
   },
   {
    "frame": 291,
@@ -2794,8 +2794,8 @@
    "spark_n": 50,
    "progress": 0.216,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.11  ·  Cl +0.37"
+   "note_text": null,
+   "line_text": "mean Cd 2.11  ·  Cl +0.37"
   },
   {
    "frame": 292,
@@ -2809,8 +2809,8 @@
    "spark_n": 55,
    "progress": 0.23425,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.09  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 2.09  ·  Cl +0.38"
   },
   {
    "frame": 293,
@@ -2824,8 +2824,8 @@
    "spark_n": 59,
    "progress": 0.2529166666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.06  ·  Cl +0.37"
+   "note_text": null,
+   "line_text": "mean Cd 2.06  ·  Cl +0.37"
   },
   {
    "frame": 294,
@@ -2839,8 +2839,8 @@
    "spark_n": 64,
    "progress": 0.27208333333333334,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.04  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 2.04  ·  Cl +0.38"
   },
   {
    "frame": 295,
@@ -2854,8 +2854,8 @@
    "spark_n": 68,
    "progress": 0.29158333333333336,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.03  ·  Cl +0.37"
+   "note_text": null,
+   "line_text": "mean Cd 2.03  ·  Cl +0.37"
   },
   {
    "frame": 296,
@@ -2869,8 +2869,8 @@
    "spark_n": 73,
    "progress": 0.3114166666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.02  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 2.02  ·  Cl +0.38"
   },
   {
    "frame": 297,
@@ -2884,8 +2884,8 @@
    "spark_n": 78,
    "progress": 0.33158333333333334,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.01  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 2.01  ·  Cl +0.38"
   },
   {
    "frame": 298,
@@ -2899,8 +2899,8 @@
    "spark_n": 83,
    "progress": 0.352,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 2.00  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 2.00  ·  Cl +0.39"
   },
   {
    "frame": 299,
@@ -2914,8 +2914,8 @@
    "spark_n": 88,
    "progress": 0.37266666666666665,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.99  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.99  ·  Cl +0.39"
   },
   {
    "frame": 300,
@@ -2929,8 +2929,8 @@
    "spark_n": 93,
    "progress": 0.39358333333333334,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.99  ·  Cl +0.37"
+   "note_text": null,
+   "line_text": "mean Cd 1.99  ·  Cl +0.37"
   },
   {
    "frame": 301,
@@ -2944,8 +2944,8 @@
    "spark_n": 98,
    "progress": 0.4146666666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.98  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.98  ·  Cl +0.38"
   },
   {
    "frame": 302,
@@ -2959,8 +2959,8 @@
    "spark_n": 103,
    "progress": 0.43583333333333335,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.98  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.98  ·  Cl +0.38"
   },
   {
    "frame": 303,
@@ -2974,8 +2974,8 @@
    "spark_n": 108,
    "progress": 0.45716666666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.98  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.98  ·  Cl +0.38"
   },
   {
    "frame": 304,
@@ -2989,8 +2989,8 @@
    "spark_n": 113,
    "progress": 0.47858333333333336,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.97  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.97  ·  Cl +0.38"
   },
   {
    "frame": 305,
@@ -3004,8 +3004,8 @@
    "spark_n": 119,
    "progress": 0.5,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.97  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.97  ·  Cl +0.38"
   },
   {
    "frame": 306,
@@ -3019,8 +3019,8 @@
    "spark_n": 124,
    "progress": 0.5214166666666666,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.97  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.97  ·  Cl +0.38"
   },
   {
    "frame": 307,
@@ -3034,8 +3034,8 @@
    "spark_n": 129,
    "progress": 0.5428333333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.97  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.97  ·  Cl +0.38"
   },
   {
    "frame": 308,
@@ -3049,8 +3049,8 @@
    "spark_n": 134,
    "progress": 0.5641666666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.96  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.96  ·  Cl +0.38"
   },
   {
    "frame": 309,
@@ -3064,8 +3064,8 @@
    "spark_n": 139,
    "progress": 0.5853333333333334,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.96  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.96  ·  Cl +0.38"
   },
   {
    "frame": 310,
@@ -3079,8 +3079,8 @@
    "spark_n": 144,
    "progress": 0.6064166666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.96  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.96  ·  Cl +0.38"
   },
   {
    "frame": 311,
@@ -3094,8 +3094,8 @@
    "spark_n": 149,
    "progress": 0.6273333333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.96  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.96  ·  Cl +0.38"
   },
   {
    "frame": 312,
@@ -3109,8 +3109,8 @@
    "spark_n": 154,
    "progress": 0.648,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.96  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.96  ·  Cl +0.38"
   },
   {
    "frame": 313,
@@ -3124,8 +3124,8 @@
    "spark_n": 159,
    "progress": 0.6684166666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.96  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.96  ·  Cl +0.38"
   },
   {
    "frame": 314,
@@ -3139,8 +3139,8 @@
    "spark_n": 164,
    "progress": 0.6885833333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.38"
   },
   {
    "frame": 315,
@@ -3154,8 +3154,8 @@
    "spark_n": 169,
    "progress": 0.7084166666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.38"
   },
   {
    "frame": 316,
@@ -3169,8 +3169,8 @@
    "spark_n": 173,
    "progress": 0.7279166666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.38"
   },
   {
    "frame": 317,
@@ -3184,8 +3184,8 @@
    "spark_n": 178,
    "progress": 0.7470833333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.38"
   },
   {
    "frame": 318,
@@ -3199,8 +3199,8 @@
    "spark_n": 182,
    "progress": 0.76575,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 319,
@@ -3214,8 +3214,8 @@
    "spark_n": 187,
    "progress": 0.784,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 320,
@@ -3229,8 +3229,8 @@
    "spark_n": 191,
    "progress": 0.80175,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.38"
   },
   {
    "frame": 321,
@@ -3244,8 +3244,8 @@
    "spark_n": 195,
    "progress": 0.819,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.38"
   },
   {
    "frame": 322,
@@ -3259,8 +3259,8 @@
    "spark_n": 199,
    "progress": 0.8356666666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 323,
@@ -3274,8 +3274,8 @@
    "spark_n": 203,
    "progress": 0.85175,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.38"
   },
   {
    "frame": 324,
@@ -3289,8 +3289,8 @@
    "spark_n": 207,
    "progress": 0.8671666666666666,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 325,
@@ -3304,8 +3304,8 @@
    "spark_n": 210,
    "progress": 0.8819166666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 326,
@@ -3319,8 +3319,8 @@
    "spark_n": 214,
    "progress": 0.896,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.38"
   },
   {
    "frame": 327,
@@ -3334,8 +3334,8 @@
    "spark_n": 217,
    "progress": 0.9093333333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 328,
@@ -3349,8 +3349,8 @@
    "spark_n": 220,
    "progress": 0.9219166666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 329,
@@ -3364,8 +3364,8 @@
    "spark_n": 223,
    "progress": 0.9336666666666666,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.38"
   },
   {
    "frame": 330,
@@ -3379,8 +3379,8 @@
    "spark_n": 225,
    "progress": 0.9445833333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 331,
@@ -3394,8 +3394,8 @@
    "spark_n": 228,
    "progress": 0.9546666666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 332,
@@ -3409,8 +3409,8 @@
    "spark_n": 230,
    "progress": 0.9638333333333333,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 333,
@@ -3424,8 +3424,8 @@
    "spark_n": 232,
    "progress": 0.972,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 334,
@@ -3439,8 +3439,8 @@
    "spark_n": 234,
    "progress": 0.97925,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.38"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.38"
   },
   {
    "frame": 335,
@@ -3454,8 +3454,8 @@
    "spark_n": 235,
    "progress": 0.9854166666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 336,
@@ -3469,8 +3469,8 @@
    "spark_n": 236,
    "progress": 0.9905833333333334,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 337,
@@ -3484,8 +3484,8 @@
    "spark_n": 237,
    "progress": 0.9946666666666667,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 338,
@@ -3499,8 +3499,8 @@
    "spark_n": 238,
    "progress": 0.9975833333333334,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 339,
@@ -3514,8 +3514,8 @@
    "spark_n": 238,
    "progress": 0.9994166666666666,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 340,
@@ -3529,8 +3529,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": null,
-   "note_text": "replaying the force history",
-   "line_text": "Cd 1.95  ·  Cl +0.39"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39"
   },
   {
    "frame": 341,
@@ -3544,8 +3544,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 342,
@@ -3559,8 +3559,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 343,
@@ -3574,8 +3574,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 344,
@@ -3589,8 +3589,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 345,
@@ -3604,8 +3604,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 346,
@@ -3619,8 +3619,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 347,
@@ -3634,8 +3634,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 348,
@@ -3649,8 +3649,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 349,
@@ -3664,8 +3664,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 350,
@@ -3679,8 +3679,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 351,
@@ -3694,8 +3694,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 352,
@@ -3709,8 +3709,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 353,
@@ -3724,8 +3724,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 354,
@@ -3739,8 +3739,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 355,
@@ -3754,8 +3754,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 356,
@@ -3769,8 +3769,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 357,
@@ -3784,8 +3784,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 358,
@@ -3799,8 +3799,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 359,
@@ -3814,8 +3814,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 360,
@@ -3829,8 +3829,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 361,
@@ -3844,8 +3844,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 362,
@@ -3859,8 +3859,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 363,
@@ -3874,8 +3874,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 364,
@@ -3889,8 +3889,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 365,
@@ -3904,8 +3904,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 366,
@@ -3919,8 +3919,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 367,
@@ -3934,8 +3934,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 368,
@@ -3949,8 +3949,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 369,
@@ -3964,8 +3964,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 370,
@@ -3979,8 +3979,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 371,
@@ -3994,8 +3994,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 372,
@@ -4009,8 +4009,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 373,
@@ -4024,8 +4024,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 374,
@@ -4039,8 +4039,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 375,
@@ -4054,8 +4054,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 376,
@@ -4069,8 +4069,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 377,
@@ -4084,8 +4084,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 378,
@@ -4099,8 +4099,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 379,
@@ -4114,8 +4114,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 380,
@@ -4129,8 +4129,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 381,
@@ -4144,8 +4144,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 382,
@@ -4159,8 +4159,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 383,
@@ -4174,8 +4174,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 384,
@@ -4189,8 +4189,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 385,
@@ -4204,8 +4204,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 386,
@@ -4219,8 +4219,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 387,
@@ -4234,8 +4234,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 388,
@@ -4249,8 +4249,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 389,
@@ -4264,8 +4264,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 390,
@@ -4279,8 +4279,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 391,
@@ -4294,8 +4294,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 392,
@@ -4309,8 +4309,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 393,
@@ -4324,8 +4324,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 394,
@@ -4339,8 +4339,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 395,
@@ -4354,8 +4354,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 396,
@@ -4369,8 +4369,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 397,
@@ -4384,8 +4384,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 398,
@@ -4399,8 +4399,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 399,
@@ -4414,8 +4414,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 400,
@@ -4429,8 +4429,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 401,
@@ -4444,8 +4444,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 402,
@@ -4459,8 +4459,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 403,
@@ -4474,8 +4474,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 404,
@@ -4489,8 +4489,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 405,
@@ -4504,8 +4504,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 406,
@@ -4519,8 +4519,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 407,
@@ -4534,8 +4534,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 408,
@@ -4549,8 +4549,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 409,
@@ -4564,8 +4564,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 410,
@@ -4579,8 +4579,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   },
   {
    "frame": 411,
@@ -4594,8 +4594,8 @@
    "spark_n": 239,
    "progress": 1.0,
    "pulse_at": 341,
-   "note_text": "mean of steps 6,000–12,000",
-   "line_text": "Cd 1.95  ·  Cl +0.39 (lift)"
+   "note_text": null,
+   "line_text": "mean Cd 1.95  ·  Cl +0.39 (lift)"
   }
  ]
 }

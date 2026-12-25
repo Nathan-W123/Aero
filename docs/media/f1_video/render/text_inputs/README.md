@@ -1,6 +1,6 @@
 # Text inputs (from a 3D render)
 
-Made by `render/make_text_inputs.py` from `final_v3`: what `compose.py --layers` and `--cards` read from a
+Made by `render/make_text_inputs.py` from `final_smoke`: what `compose.py --layers` and `--cards` read from a
 render folder, without the 3D frames. Use this folder as `<render>` to re-render the text layers:
 
     (cd render && python3 compose.py text_inputs all --layers ../layers/png --only 10_b1_headline)

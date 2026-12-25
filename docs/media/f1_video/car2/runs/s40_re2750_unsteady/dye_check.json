@@ -1,0 +1,81 @@
+{
+ "frame0": {
+  "snapshot": 500,
+  "max_age_steps": 6000,
+  "nodes": 20638,
+  "filled_unsteady": 0.8272119391413897,
+  "filled_meanfield_same_cap": 0.8335109991278224,
+  "unsteady_age_p50": 2096.0,
+  "unsteady_age_p90": 6000.0,
+  "unsteady_age_p95": 6000.0,
+  "meanfield_age_p50": 2168.0,
+  "meanfield_age_p95": 6000.0,
+  "filled_unsteady_x-1_2": 0.9539662967529798,
+  "filled_meanfield_x-1_2": 0.9560213727907932,
+  "filled_unsteady_x2_5.5": 0.8439465408805031,
+  "filled_meanfield_x2_5.5": 0.8415880503144654,
+  "filled_unsteady_x5.5_8": 0.7038699690402477,
+  "filled_meanfield_x5.5_8": 0.7277089783281734,
+  "filled_unsteady_x8_11": 0.8583333333333333,
+  "filled_meanfield_x8_11": 0.8488095238095238
+ },
+ "frame345": {
+  "snapshot": 845,
+  "max_age_steps": 10140,
+  "nodes": 20638,
+  "filled_unsteady": 0.9061924605097393,
+  "filled_meanfield_same_cap": 0.904690376974513,
+  "unsteady_age_p50": 2116.0,
+  "unsteady_age_p90": 9593.199999999997,
+  "unsteady_age_p95": 10140.0,
+  "meanfield_age_p50": 2168.0,
+  "meanfield_age_p95": 10140.0,
+  "filled_unsteady_x-1_2": 0.957665433621044,
+  "filled_meanfield_x-1_2": 0.957665433621044,
+  "filled_unsteady_x2_5.5": 0.8983228511530398,
+  "filled_meanfield_x2_5.5": 0.8953092243186582,
+  "filled_unsteady_x5.5_8": 0.8679566563467492,
+  "filled_meanfield_x5.5_8": 0.8707430340557275,
+  "filled_unsteady_x8_11": 0.9398809523809524,
+  "filled_meanfield_x8_11": 0.924404761904762
+ },
+ "forward_180_frames": {
+  "rake_points": 325,
+  "passed_disturbed_air": 158,
+  "separation_m_all": {
+   "p50": 0.11416494622443735,
+   "p90": 0.4573368106341848
+  },
+  "separation_m_disturbed": {
+   "p50": 0.19237732569914162,
+   "p90": 0.6894533333972914
+  },
+  "transverse_sep_m_disturbed": {
+   "p50": 0.07361533391370514,
+   "p90": 0.3357058332161867
+  },
+  "transverse_sep_m_undisturbed": {
+   "p50": 0.08753147160344577
+  }
+ },
+ "outside_crop_velocity_lookups": 0,
+ "unfilled_in_view": {
+  "frame0": {
+   "unfilled_fraction": 0.17278806085861034,
+   "unfilled_on_screen": 0.17592122627144452,
+   "unfilled_on_screen_outside_car_silhouette": 0.17078341013824885,
+   "alpha_weighted_unfilled_outside_silhouette": 0.23306703567504883,
+   "median_D_unfilled": 0.9240832328796387,
+   "median_D_filled": 0.4794282913208008
+  },
+  "frame345": {
+   "unfilled_fraction": 0.09380753949026069,
+   "unfilled_on_screen": 0.09627646008671258,
+   "unfilled_on_screen_outside_car_silhouette": 0.08255979032434203,
+   "alpha_weighted_unfilled_outside_silhouette": 0.1209888607263565,
+   "median_D_unfilled": 0.9211347103118896,
+   "median_D_filled": 0.5300030708312988
+  }
+ },
+ "note": "Lagrangian traces without diffusion: 'filled' = the node's backward trajectory through the snapshots crosses the rake plane x = -0.75 m after snapshot 0. Occlusion by the car is approximated by the frame's 2D car silhouette (video_ref masks), ignoring depth. alpha = smoothstep(0.18, 0.45, |u_mean - U|/U), the current fluid layer's disturbance rule."
+}

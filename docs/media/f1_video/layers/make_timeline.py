@@ -12,7 +12,8 @@ clip per run on its track, both cut from the same .mov.
 Writes timeline/aero_f1.otio, timeline/aero_f1_premiere.xml (Final Cut Pro 7 XML, which Premiere
 imports) and timeline/aero_f1.fcpxml (FCPXML for Final Cut Pro / DaVinci Resolve), then reads each
 back with OTIO and checks track order, clip in/out, durations and that every media path resolves.
-Results go to timeline/_timeline_check.json.
+Results go to timeline/_timeline_check.json, with the stack order and a signature of the layers' spans
+(clip_status.layers_signature) so build_layers_json.py can tell whether the timelines are current.
 """
 import json
 import os
@@ -23,6 +24,8 @@ from pathlib import Path
 import opentimelineio as otio
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from clip_status import layers_signature          # noqa: E402
 TL_DIR = HERE / "timeline"
 RATE = 30.0
 
@@ -194,8 +197,11 @@ def main():
     TL_DIR.mkdir(exist_ok=True)
     os.chdir(TL_DIR)            # the FCPXML adapter probes the media by the relative path
     tl, layers, expect, n = build()
-    W, H = json.loads((HERE / "layers.json").read_text())["canvas"]
-    out = {"otio_version": otio.__version__, "adapters": otio.adapters.available_adapter_names(), "files": []}
+    man = json.loads((HERE / "layers.json").read_text())
+    W, H = man["canvas"]
+    out = {"otio_version": otio.__version__, "adapters": otio.adapters.available_adapter_names(),
+           "cut": man.get("cut"), "stack_order_bottom_to_top": [L["name"] for L in layers],
+           "layers_signature": layers_signature(man["layers"]), "files": []}
     targets = [("aero_f1.otio", "otio_json"), ("aero_f1_premiere.xml", "fcp_xml"), ("aero_f1.fcpxml", "fcpx_xml")]
     for fname, adapter in targets:
         p = TL_DIR / fname
@@ -214,6 +220,7 @@ def main():
         out["files"].append(r)
         print(f"{fname:<22} {adapter:<10} tracks {r['video_tracks']} clips {r['clips']} duration {r['duration_frames']} "
               f"media resolve {r['all_media_resolve']} -> {'OK' if r['ok'] else 'PROBLEMS: ' + '; '.join(r['problems'][:5])}")
+    out["ok"] = all(f["ok"] for f in out["files"])
     (TL_DIR / "_timeline_check.json").write_text(json.dumps(out, indent=1) + "\n")
     return 0 if all(f["ok"] for f in out["files"]) else 1
 

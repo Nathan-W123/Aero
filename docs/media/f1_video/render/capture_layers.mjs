@@ -2,7 +2,7 @@
 //   <video>/layers/png/<NN_name>/%04d.png   (file number = video frame number)
 //
 // usage: node capture_layers.mjs <layer> [all | span | a-b | f1,f2,...] [--root <dir>] [--keep-raw] [--query 'k=v&...']
-//   layer: background_road | road_shadow | car | arrow | fluid | inset | car_gloss | car_cp
+//   layer: background_road | road_shadow | car | arrow | fluid | inset | car_gloss | car_cp | smoke
 //   'span' (the default) = the frames where the layer is on screen (arrow and inset from the page's
 //   own windows, which follow ../numbers/text.json; every other layer: all 690 frames).
 // One Chromium page per pass (car.html?layer=...).  The canvas is read with gl.readPixels
@@ -44,6 +44,9 @@ const PASSES = {
   inset:           { page: 'inset',           dir: '06_inset_underside', op: 'premul' },
   car_gloss:       { page: 'car_gloss',       dir: 'alt_car_gloss',      op: 'premul' },
   car_cp:          { page: 'car_cp',          dir: 'alt_car_cp',         op: 'premul' },
+  // the smoke look (replaces 05_fluid in the smoke cut): car.html?layer=smoke, its half-float composite read as 16-bit;
+  // data folder ?smoke=<dir relative to render/> (default ../smoke/final/data, from smoke/final/gen_smoke.py)
+  smoke:           { page: 'smoke',           dir: '05_smoke',           op: 'premul16' },
 };
 const passName = pos[0];
 if (!PASSES[passName]) { console.error(`usage: node capture_layers.mjs <${Object.keys(PASSES).join('|')}> [all|span|a-b|f,f,...]`); process.exit(2); }

@@ -36,6 +36,9 @@
 //                      and arrow depth-only, blended exactly as in the full frame
 //     inset            the B5 underside panel (its opaque rect with its background fade)
 //   window.readLayerRGBA() returns the canvas as premultiplied RGBA (base64, bottom row first).
+//   ?layer=smoke: the smoke layer (dye filaments through the solver's unsteady snapshots, data from
+//   ../smoke/final/gen_smoke.py, ?smoke=<data dir>); read with window.readLayerFloat16().  Full mode
+//   (no ?layer) still draws the tracer video exactly as before: the smoke code only runs in this mode.
 //   ?fluidfloat=1 (used by capture_layers.mjs for the fluid pass): the fluid layer is drawn into a
 //   4x multisampled half-float target instead of the canvas, with the same calls; read it with
 //   window.readLayerFloat16() (premultiplied RGBA as 16-bit unorm), so faint tracer tails keep their
@@ -48,7 +51,7 @@ const TOTAL = 690;
 window.TOTAL_FRAMES = TOTAL;
 const params = new URLSearchParams(location.search);
 const A = (params.get('assets') || '../assets').replace(/\/$/, '');
-const LAYER_NAMES = ['full', 'background_road', 'road_full', 'car', 'arrow', 'fluid', 'inset', 'car_gloss', 'car_cp'];
+const LAYER_NAMES = ['full', 'background_road', 'road_full', 'car', 'arrow', 'fluid', 'inset', 'car_gloss', 'car_cp', 'smoke'];
 const LAYER = params.get('layer') || 'full';
 if (!LAYER_NAMES.includes(LAYER)) throw new Error(`unknown layer ${LAYER}; one of ${LAYER_NAMES.join(', ')}`);
 const LAYERED = LAYER !== 'full';            // transparent canvas only in the layer modes
@@ -459,8 +462,11 @@ scene.add(tracers);
 const arrowMat = new THREE.MeshStandardMaterial({ color: 0xe9eef5, emissive: 0x9fb4cc, emissiveIntensity: 0.35,
   metalness: 0.1, roughness: 0.35, transparent: true, opacity: 1, depthWrite: true });
 const arrow = new THREE.Group();
-// V11: a short arrow over the nose (not in the camera fit); high enough to clear the car in the B2 views
-const AR = { x0: Number(params.get('arx') || -0.5), len: Number(params.get('arl') || 1.0), y: Number(params.get('ary') || 1.7), z: 0 };
+// V11: a short arrow over the nose (not in the camera fit); high enough to clear the car in the B2 views.
+// fix4 (VC-8/PIC-3): tail moved 0.42 m downstream (x0 -0.5 -> -0.08) and the arrow raised 0.1 m (y 1.7 -> 1.8),
+// length unchanged: the whole arrow (end cap and head) now stays inside the 64 px margin on every frame it is
+// on (86-175; it ran off the left edge in late B2) and is no closer to the car than before
+const AR = { x0: Number(params.get('arx') || -0.08), len: Number(params.get('arl') || 1.0), y: Number(params.get('ary') || 1.8), z: 0 };
 {
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, AR.len - 0.42, 32), arrowMat);
   shaft.rotation.z = -Math.PI / 2; shaft.position.x = (AR.len - 0.42) / 2;
@@ -631,6 +637,591 @@ const insetCam = new THREE.PerspectiveCamera(20, INSET.w / INSET.h, 0.05, 400);
 }
 const INSET_BG = new THREE.Color(0x161d27);
 
+// ---- smoke (layer 'smoke'): dye filaments (streaklines) through the solver's velocity field -------------
+// Only active with ?layer=smoke (or ?withsmoke=1); every other mode, 'full' included, never runs this
+// block, so the tracer video renders exactly as before.
+// Data: smoke/final/gen_smoke.py writes, per video frame, every dye particle of every filament (F_f
+// filaments x K slots; slot k = released k / R frames before the frame) as a position, its dye amount and
+// the filament's line density lambda (initial spacing / current spacing), advected through the run's
+// instantaneous snapshots.  On the loop cross-fade frames a file holds two populations (2 F filaments).
+// This page only draws them: it never moves a particle.  ?smoke=<dir relative to this page>
+// (default ../smoke/final/data).
+// Drawing:
+//   1 occlusion pre-pass: the car (and the arrow while it is on) into a 4x MSAA half-float target as
+//     (coverage, coverage x (view depth - ref)), so every smoke fragment is depth-tested against the car:
+//     behind it the smoke is hidden, with the car's coverage dilated by 1 px (3 x 3 max) so no smoke lies on
+//     the car's antialiased outline; in front of it the smoke keeps only uFront of its optical depth, faded
+//     to 0 over the last uNear metres before the surface (nothing seems to slide over the car's skin).
+//   2 accumulation (additive, half float): soft camera-facing filament ribbons (gaussian cross-section,
+//     optical depth ~ dye x lambda / width) and soft gaussian puffs (optical depth ~ dye / radius^2), both
+//     widening with age; old dye moves from the ribbons to the puffs (the far wake billows); dye that bunches
+//     (lambda above uLamMax, or slots closer than about a pixel on screen) is faded (no beads);
+//     channels (density, density x key light, density x rim, density x core).
+//   3 composite: alpha = 1 - exp(-kappa D), colour = albedo x (cool ambient + warm key x self-shadow) + rim,
+//     with the self-shadow from the density towards the key light (screen space); premultiplied into a
+//     half-float target read by window.readLayerFloat16() in this mode.
+// fix2 (review of the first smoke cut; drawing only, nothing moves differently):
+//   - data record v2 (meta.channels = 3): a per-slot cut flag from gen_smoke.py (the chord between slots k and
+//     k + 1 comes within 10 mm of the car): no ribbon there, and the ribbon narrows to a point over uCutN slots
+//     either side, so no strip crosses the car's solid.  Record v1 data (2 channels) draws as before.
+//   - bunching is also measured locally (screen chord over +-2 slots), and a fold that collapses the strip also
+//     fades its dye: no bright pinpoint specks where a filament is seen end-on or turns back on itself.
+//   - in-front feathering: smoke well in front of the car (more than uFeatherZ.x m) is also dimmed just outside
+//     the car's outline, by the blurred car coverage there, so a plume in front of the car fades across the
+//     outline instead of being cut sharply by it (no depth inversion; the car stays readable).
+// fix3 (review VC-3, VC-2; drawing only, the data and every particle position are unchanged):
+//   - soft ribbon tips (uTip, uTipW): where a ribbon fades out (straightness, bunching, fold, cut), the dye fades by
+//     the same factors squared and the strip only narrows once the dye there is nearly gone, so a ribbon ends in a
+//     soft rounded cap instead of a bright pointed V (no brush-stroke or arrowhead tips);
+//   - dye squeezed along a filament (lambda > 1, e.g. slowing down at a stagnation point) spreads sideways (uLamW):
+//     the strip widens by lambda^0.75 and its core thins by the same factor (same dye per length), so a stagnation
+//     knot reads as a soft swelling, not as a bright stroke end;
+//   - less haze over the car: in-front smoke keeps 5.5% of its optical depth over the car (front, was 7%), and the
+//     in-front feather is a little stronger (feather 1.9, was 1.6) so the step across the outline does not grow.
+// fix4 (review PIC-1; drawing only, the data and every particle position are unchanged):
+//   - hard cap on the smoke over the car, whatever the depth gap (?scap = the cap, ?scapk = its knee; scap=0: off):
+//     a plume between the camera and the car keeps uFront of its optical depth, but a thick one still reached ~38%
+//     alpha over the car (streaks over the far rear tyre).  In the composite, where the car covers the pixel (its
+//     resolved coverage, the same fraction of the pixel the car layer below fills), the alpha is soft-limited: equal
+//     below the knee, then saturating smoothly (C1) towards the cap; the premultiplied colour is scaled by the same
+//     factor (the smoke's colour is unchanged, only thinner).  Outside the car nothing changes; in-front smoke just
+//     outside the outline is still faded towards the car by the depth-aware feather above.
+//   - fix4 default: cap on, scap 0.15 with the knee scapk 0.09 (the strongest setting that keeps the step across the
+//     outline within +0.02 on the standard frames); ?scap=0 renders the fix3 layer byte for byte.
+const SMOKE_ON = LAYER === 'smoke' || params.get('withsmoke') === '1';
+const SMOKE_DIR = (params.get('smoke') || '../smoke/final/data').replace(/\/$/, '');
+let SM = null;
+if (SMOKE_ON) SM = await (await fetch(`${SMOKE_DIR}/meta.json`)).json();
+const SP = {   // look parameters (URL overridable): widths in m, optical-depth scales, lighting
+  w0: Number(params.get('w0') ?? 0.012), w1: Number(params.get('w1') ?? 0.003), wmin: Number(params.get('wmin') ?? 1.6),
+  kr: Number(params.get('kr') ?? 0.058), s0: Number(params.get('s0') ?? 0.035), s1: Number(params.get('s1') ?? 0.011),
+  smin: Number(params.get('smin') ?? 2.0), ks: Number(params.get('ks') ?? 0.0004), sstride: Number(params.get('sstride') ?? 2),
+  kappa: Number(params.get('kappa') ?? 1.0), front: Number(params.get('front') ?? 0.055), near: Number(params.get('near') ?? 1.0),   // fix2: near 0.6 -> 1.0; fix3: front 0.07 -> 0.055
+  soft: Number(params.get('soft') ?? 0.06), dil: Number(params.get('dil') ?? 1),
+  amb: Number(params.get('amb') ?? 0.37), key: Number(params.get('skey') ?? 0.95), rim: Number(params.get('srim') ?? 0.7),
+  shadow: Number(params.get('sshadow') ?? 0.8), sstep: Number(params.get('sstep') ?? 5.0),
+  edgep: Number(params.get('edgep') ?? 2.0), alb: (params.get('alb') || 'e4e8ee'), rimc: (params.get('rimc') || 'f4f7ff'),
+  keyc: (params.get('keyc') || 'fff6eb'), ambc: (params.get('ambc') || 'c6d5ee'),
+  lam_max: Number(params.get('lammax') ?? 4.0),
+  ra0: Number(params.get('ra0') ?? 70), ra1: Number(params.get('ra1') ?? 200), rmin: Number(params.get('rmin') ?? 0.35),
+  pboost: Number(params.get('pboost') ?? 0.8), bpx: Number(params.get('bpx') ?? 3.0),
+  under: Number(params.get('under') ?? 0.6),
+  cutn: Number(params.get('cutn') ?? 4), bloc: Number(params.get('bloc') ?? 2), foldd: Number(params.get('foldd') ?? 1),
+  feather: Number(params.get('feather') ?? 1.9), fsig: Number(params.get('fsig') ?? 12),   // fix3: feather 1.6 -> 1.9
+  fz0: Number(params.get('fz0') ?? 0.12), fz1: Number(params.get('fz1') ?? 0.5),
+  // fix3: soft ribbon tips (tip, tipw) and lateral spreading of squeezed dye (lamw); tip=0&lamw=0&front=0.07&feather=1.6 = fix2
+  tip: Number(params.get('tip') ?? 1), tipw: Number(params.get('tipw') ?? 0.35), lamw: Number(params.get('lamw') ?? 0.75),
+  // fix4: cap on the smoke alpha over the car (scap; 0 = off, the fix3 look) and the knee below which the alpha is unchanged
+  // (scapk); fix4 default scap 0.15 (was 0 while it was tested), scapk 0.09
+  scap: Number(params.get('scap') ?? 0.15), scapk: Number(params.get('scapk') ?? 0.09),
+};
+window.SMOKE_PARAMS = SP;
+const hexv = (h) => new THREE.Vector3(parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255);
+let smoke = null;
+if (SM) {
+  const SF = SM.F, SK = SM.K, SF2 = 2 * SF;           // up to two populations (loop cross-fade frames)
+  const SCH = SM.channels || 2;                         // float16 channels per particle: (dye, lambda[, cut])
+  const smPos = new Float32Array(SF2 * SK * 4), smLam = new Float32Array(SF2 * SK * 2);
+  const smPosTex = new THREE.DataTexture(smPos, SK, SF2, THREE.RGBAFormat, THREE.FloatType);
+  const smLamTex = new THREE.DataTexture(smLam, SK, SF2, THREE.RGFormat, THREE.FloatType);   // (lambda, cut)
+  for (const t of [smPosTex, smLamTex]) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }
+  // float16 -> float32 table
+  const H2F = new Float32Array(65536);
+  for (let h = 0; h < 65536; h++) {
+    const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 0x1f, m = h & 0x3ff;
+    H2F[h] = e === 0 ? s * m * Math.pow(2, -24) : e === 31 ? (m ? NaN : s * Infinity) : s * (1 + m / 1024) * Math.pow(2, e - 15);
+  }
+  // occlusion pre-pass material: (1, view depth - ref)
+  const occMat = new THREE.ShaderMaterial({
+    uniforms: { uRef: { value: 15.0 } },
+    vertexShader: `varying float vDep; void main() { vec4 v = modelViewMatrix * vec4(position, 1.0); vDep = -v.z; gl_Position = projectionMatrix * v; }`,
+    fragmentShader: `uniform float uRef; varying float vDep; void main() { gl_FragColor = vec4(1.0, vDep - uRef, 0.0, 1.0); }`,
+    side: THREE.DoubleSide,
+  });
+  const occRT = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true,
+    minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const accRT = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false,
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  const outRT = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false,
+    minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  // quarter-resolution, box-filtered copy of the density for the self-shadow taps: sampling the full-resolution
+  // density at a few discrete offsets prints shifted copies of thin bright filaments (a comb) into the shading
+  const SD4 = 4, accS = new THREE.WebGLRenderTarget(Math.ceil(W / SD4), Math.ceil(H / SD4), { type: THREE.HalfFloatType,
+    depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  // fix2: quarter-resolution, gaussian-blurred car coverage (coverage, coverage x (depth - ref)) for the in-front feather
+  const OB4 = 4, OBW = Math.ceil(W / OB4), OBH = Math.ceil(H / OB4);
+  const mkOB = () => new THREE.WebGLRenderTarget(OBW, OBH, { type: THREE.HalfFloatType, depthBuffer: false,
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  const occB0 = mkOB(), occB1 = mkOB();
+  const occDownMat = new THREE.ShaderMaterial({
+    uniforms: { uOcc: { value: occRT.texture }, uRes: { value: new THREE.Vector2(W, H) } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `
+      precision highp float; uniform sampler2D uOcc; uniform vec2 uRes; varying vec2 vUv;
+      void main() {   // mean of the 4 x 4 full-resolution pixels under this texel (4 bilinear taps)
+        vec2 d = 1.0 / uRes; vec2 r = vec2(0.0);
+        r += texture2D(uOcc, vUv + vec2(-1.0, -1.0) * d).rg; r += texture2D(uOcc, vUv + vec2(1.0, -1.0) * d).rg;
+        r += texture2D(uOcc, vUv + vec2(-1.0, 1.0) * d).rg; r += texture2D(uOcc, vUv + vec2(1.0, 1.0) * d).rg;
+        gl_FragColor = vec4(0.25 * r, 0.0, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  const occBlurMat = new THREE.ShaderMaterial({
+    uniforms: { uSrc: { value: null }, uDir: { value: new THREE.Vector2() }, uSig: { value: SP.fsig / OB4 } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `
+      precision highp float; uniform sampler2D uSrc; uniform vec2 uDir; uniform float uSig; varying vec2 vUv;
+      void main() {   // separable gaussian, sigma uSig texels, +-3 sigma
+        vec2 acc = vec2(0.0); float ws = 0.0;
+        for (int i = -12; i <= 12; i++) {
+          float x = float(i) * 0.5 * uSig;
+          if (abs(x) > 3.0 * uSig + 1e-3) continue;
+          float w = exp(-0.5 * x * x / (uSig * uSig));
+          acc += w * texture2D(uSrc, vUv + uDir * x).rg; ws += w;
+        }
+        gl_FragColor = vec4(acc / ws, 0.0, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  const occBScene = new THREE.Scene();
+  const occBQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), occDownMat); occBQuad.frustumCulled = false; occBScene.add(occBQuad);
+  const FPXs = 0.5 * H / Math.tan(THREE.MathUtils.degToRad(30 / 2));
+  // key light direction in view space (the camera-attached key light: from (-0.6, 0.8, 1.0) towards (0, 0, -1))
+  const LKEY = new THREE.Vector3(-0.6, 0.8, 2.0).normalize();
+  const common = {
+    uSP: { value: smPosTex }, uSL: { value: smLamTex }, uOcc: { value: occRT.texture }, uRef: { value: 15.0 },
+    uRes: { value: new THREE.Vector2(W, H) }, uFPX: { value: FPXs }, uR: { value: SM.R }, uK: { value: SK },
+    uFront: { value: SP.front }, uNear: { value: SP.near }, uSoft: { value: SP.soft }, uDil: { value: SP.dil },
+    uLkey: { value: LKEY }, uCamPos: { value: new THREE.Vector3() },
+    uLamMax: { value: SP.lam_max }, uEdgeP: { value: SP.edgep },
+    uAge: { value: new THREE.Vector4(SP.ra0, SP.ra1, SP.rmin, SP.pboost) }, uBpx: { value: SP.bpx }, uUnder: { value: SP.under },
+    uOccB: { value: occB0.texture }, uFeather: { value: SP.feather }, uFeatherZ: { value: new THREE.Vector2(SP.fz0, SP.fz1) },
+  };
+  // smoke under the car (below the floor, inside its footprint) is in the car's shadow: its light is scaled by
+  // 1 - uUnder (a lighting choice only; written to the 4th accumulation channel as density x light)
+  const UNDER_GLSL = `uniform float uUnder;
+    float underLight(vec3 p) {
+      float uc = (1.0 - smoothstep(0.70, 0.86, abs(p.z))) * smoothstep(1.35, 1.65, p.x) * (1.0 - smoothstep(4.9, 5.4, p.x))
+               * (1.0 - smoothstep(0.15, 0.32, p.y));
+      return 1.0 - uUnder * uc;
+    }`;
+  const OCC_GLSL = `
+    uniform sampler2D uOcc, uOccB; uniform float uRef, uFront, uNear, uSoft, uEdgeP, uDil, uFeather; uniform vec2 uRes, uFeatherZ;
+    // visibility of smoke at this pixel with front-surface view depth zf.
+    //  behind the car: hidden; the hiding (coverage x behind-ness) is the max over the 3 x 3 pixels around
+    //    (uDil = 1), so smoke from behind never lands on the car's antialiased outline (the car layer below is
+    //    resolved on its own and would otherwise get the smoke over its share of the pixel), then ^uEdgeP
+    //  in front of the car: only uFront of the optical depth is kept, and that fades to 0 over the last uNear
+    //    metres before the car surface along the ray (smoke near the skin never seems to slide over it)
+    float carVis(float zf) {
+      vec2 px = gl_FragCoord.xy;
+      vec4 o = texture2D(uOcc, px / uRes);
+      float m = clamp(o.r, 0.0, 1.0);
+      float hide = 0.0, front = 1.0;
+      if (m > 0.002) {
+        float dc = o.g / o.r + uRef;
+        float b = smoothstep(-uSoft, uSoft, zf - dc);
+        hide = m * b;
+        // covered part of the pixel: only smoke in front of the surface (1 - b), at uFront, faded near the skin
+        front = 1.0 - m * (1.0 - (1.0 - b) * uFront * smoothstep(0.0, uNear, dc - zf));
+      }
+      if (uDil > 0.5) {
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+          if (i == 0 && j == 0) continue;
+          vec4 q = texture2D(uOcc, (px + vec2(float(i), float(j))) / uRes);
+          float mq = clamp(q.r, 0.0, 1.0);
+          if (mq > 0.002) hide = max(hide, mq * smoothstep(-uSoft, uSoft, zf - (q.g / q.r + uRef)));
+        }
+      }
+      // fix2 feather: smoke more than uFeatherZ.x m in front of the car surfaces around (blurred depth) is dimmed on
+      // the uncovered part of the pixel too, by the blurred coverage, towards uFront: it fades across the outline
+      if (uFeather > 0.0) {
+        vec4 ob = texture2D(uOccB, px / uRes);
+        float mb = clamp(ob.r, 0.0, 1.0);
+        if (mb > 0.002) {
+          float gap = smoothstep(uFeatherZ.x, uFeatherZ.y, ob.g / ob.r + uRef - zf);
+          front -= (1.0 - m) * min(1.0, uFeather * mb) * gap * (1.0 - uFront);
+        }
+      }
+      return pow(1.0 - hide, uEdgeP) * max(front, 0.0);
+    }`;
+  // ---- ribbons: one strip per filament, 2 vertices per slot
+  const nRV = SF2 * SK * 2;
+  const rFil = new Float32Array(nRV), rSlot = new Float32Array(nRV), rSide = new Float32Array(nRV);
+  const rIdx = new Uint32Array(SF2 * (SK - 1) * 6);
+  { let v = 0, ii = 0;
+    for (let i = 0; i < SF2; i++) { const b0 = v;
+      for (let k = 0; k < SK; k++) for (const sd of [-1, 1]) { rFil[v] = i; rSlot[v] = k; rSide[v] = sd; v++; }
+      for (let k = 0; k < SK - 1; k++) { const a = b0 + 2 * k; rIdx.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], ii); ii += 6; } } }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nRV * 3), 3));
+  rg.setAttribute('aFil', new THREE.BufferAttribute(rFil, 1));
+  rg.setAttribute('aSlot', new THREE.BufferAttribute(rSlot, 1));
+  rg.setAttribute('aSide', new THREE.BufferAttribute(rSide, 1));
+  rg.setIndex(new THREE.BufferAttribute(rIdx, 1));
+  const ADD = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide };
+  const ribMat = new THREE.ShaderMaterial(Object.assign({
+    uniforms: Object.assign({}, common, { uW0: { value: SP.w0 }, uW1: { value: SP.w1 }, uWmin: { value: SP.wmin }, uKr: { value: SP.kr },
+      uTort: { value: new THREE.Vector2(Number(params.get('tlo') ?? 0.45), Number(params.get('thi') ?? 0.8)) },
+      uFW: { value: Number(params.get('fw') ?? 6) }, uTaper: { value: Number(params.get('taper') ?? 0.3) },
+      uCutN: { value: SP.cutn }, uBloc: { value: SP.bloc }, uFoldD: { value: SP.foldd },
+      uTip: { value: SP.tip }, uTipW: { value: SP.tipw }, uLamW: { value: SP.lamw } }),
+    vertexShader: `
+      precision highp float; precision highp int;
+      uniform sampler2D uSP, uSL; uniform float uR, uK, uFPX, uW0, uW1, uWmin, uKr, uLamMax, uBpx, uFW, uTaper, uCutN, uBloc, uFoldD, uTip, uTipW, uLamW; uniform vec3 uCamPos; uniform vec2 uTort, uRes;
+      uniform vec4 uAge;
+      attribute float aFil, aSlot, aSide;
+      varying float vE, vD, vZ, vY, vHW, vL; varying vec3 vNs;
+      ${UNDER_GLSL}
+      vec2 scr(vec3 p) { vec4 c = projectionMatrix * viewMatrix * vec4(p, 1.0); return c.xy / max(c.w, 1e-4) * 0.5 * uRes; }
+      void main() {
+        int k = int(aSlot), i = int(aFil), kk = int(uK);
+        vec4 P = texelFetch(uSP, ivec2(k, i), 0);
+        vec4 Pm = texelFetch(uSP, ivec2(max(k - 1, 0), i), 0), Pp = texelFetch(uSP, ivec2(min(k + 1, kk - 1), i), 0);
+        // no dye here and at both neighbours: a zero-width strip (no fragments at all)
+        float anyDye = max(P.w, max(Pm.w, Pp.w));
+        // a dead particle (killed at the car or the domain edge: dye 0, stale position) next to a live one would
+        // stretch a fading spike across the gap: collapse it onto its live neighbour
+        if (P.w <= 0.0) {
+          if (Pm.w > 0.0 && length(Pm.xyz - P.xyz) > 0.08) P.xyz = Pm.xyz;
+          else if (Pp.w > 0.0 && length(Pp.xyz - P.xyz) > 0.08) P.xyz = Pp.xyz;
+        }
+        vec3 pa = texelFetch(uSP, ivec2(max(k - 3, 0), i), 0).xyz;      // tangent over +-3 slots (smooth)
+        vec3 pb = texelFetch(uSP, ivec2(min(k + 3, kk - 1), i), 0).xyz;
+        vec3 tg = pb - pa;
+        // where the filament is folded back and forth, a strip drawn through the fold turns into a sawtooth
+        // comb: fade the ribbon by its straightness over +-3 slots (chord / path length); the puffs still carry
+        // the dye there
+        // Both fades are measured over +-uFW slots (default 6) and averaged over the slots around, so a ribbon
+        // that is several pixels wide fades out over a length longer than its width (no blunt, square ends)
+        float straight = 0.0, bunch = 0.0, nfw = 0.0;
+        int FW = int(uFW);
+        for (int c = -2; c <= 2; c++) {
+          int kc = clamp(k + c * FW / 2, 0, kk - 1);
+          int ka = max(kc - FW, 0), kb = min(kc + FW, kk - 1);
+          vec3 qa = texelFetch(uSP, ivec2(ka, i), 0).xyz, qb = texelFetch(uSP, ivec2(kb, i), 0).xyz;
+          float path = 0.0; vec3 pp = qa;
+          for (int j = 1; j <= 24; j++) { if (ka + j > kb) break; vec3 q = texelFetch(uSP, ivec2(ka + j, i), 0).xyz; path += length(q - pp); pp = q; }
+          straight += smoothstep(uTort.x, uTort.y, length(qb - qa) / max(path, 1e-6));
+          // bunched dye (slots closer than about a pixel on screen): fade, so slow dye does not string into beads
+          float spx = length(scr(qb) - scr(qa)) / max(float(kb - ka), 1.0);
+          bunch += smoothstep(0.25 * uBpx / 3.0, uBpx / 3.0, spx);
+          nfw += 1.0;
+        }
+        straight /= nfw; bunch /= nfw;
+        // fix2: local bunching too (screen chord over +-2 slots): a filament seen end-on stacks its slots in a
+        // pixel or two even where the +-uFW average is fine, and printed a bright speck
+        if (uBloc > 0.0) {
+          int la = max(k - 2, 0), lb = min(k + 2, kk - 1);
+          float spl = length(scr(texelFetch(uSP, ivec2(lb, i), 0).xyz) - scr(texelFetch(uSP, ivec2(la, i), 0).xyz)) / max(float(lb - la), 1.0);
+          bunch = min(bunch, smoothstep(0.25 * uBpx / 3.0 * uBloc, uBpx / 3.0 * uBloc, spl));   // uBloc scales the thresholds
+        }
+        // fix2: cut flags (slot c: no ribbon between c and c + 1): distance in slots from this vertex to the nearest
+        // cut segment; the strip narrows to a point and its dye fades over uCutN slots, and is absent on the cut
+        float dcut = 99.0;
+        for (int j = -6; j <= 6; j++) {
+          int kc = k + j;
+          if (kc < 0 || kc >= kk - 1 || float(abs(j)) > uCutN + 1.0) continue;
+          if (texelFetch(uSL, ivec2(kc, i), 0).g > 0.5) dcut = min(dcut, j >= 0 ? float(j) : float(-j - 1));
+        }
+        float cutT = smoothstep(0.0, max(uCutN, 1e-3), dcut);
+        vec3 V = normalize(uCamPos - P.xyz);
+        vec3 sd = cross(tg, V); float sl = length(sd); sd = sl > 1e-9 ? sd / sl : vec3(0.0, 1.0, 0.0);
+        float age = aSlot / uR;
+        float wm = uW0 + uW1 * sqrt(age);                       // filament width (m), widening with age
+        float depth = -(viewMatrix * vec4(P.xyz, 1.0)).z;
+        float wpx = wm * uFPX / max(depth, 0.1);
+        float wpxc = max(wpx, uWmin);
+        float hw = 0.5 * wpxc * depth / uFPX * 1.6;             // half width of the strip (covers the gaussian)
+        if (uTip <= 0.0) hw *= mix(uTaper, 1.0, straight * bunch);   // a fading ribbon also narrows: it ends in a point
+        // at a fold (hairpin) the side vector turns over within a slot or two and the strip between two
+        // vertices would cross itself (a bow tie that prints a thin hard line): collapse the strip there
+        float path3 = 0.0; vec3 p3 = pa;
+        for (int j = -2; j <= 3; j++) { vec3 q = texelFetch(uSP, ivec2(clamp(k + j, 0, kk - 1), i), 0).xyz; path3 += length(q - p3); p3 = q; }
+        float fold = smoothstep(0.15, 0.5, length(tg) / max(path3, 1e-6));
+        // fix3 soft tips (uTip > 0): where a ribbon fades out (straightness, bunching, fold, cut), its dye fades by
+        // the same factors to the power 1 + uTip, and its strip only narrows once a factor is below uTipW, i.e.
+        // once the dye there is nearly gone: the ribbon ends in a soft rounded cap at nearly full width instead
+        // of a bright pointed V (no brush-stroke or arrowhead tips).  uTip = 0: the fix2 drawing, exactly.
+        float kD = 1.0;
+        if (uTip > 0.0) {
+          float sb = straight * bunch, fd = mix(1.0, fold, uFoldD), ex = 1.0 + uTip;
+          kD = pow(max(sb, 0.0), ex) * pow(max(fd, 0.0), ex) * pow(max(cutT, 0.0), ex);
+          hw *= mix(uTaper, 1.0, smoothstep(0.0, uTipW, sb)) * smoothstep(0.0, uTipW, fold) * smoothstep(0.0, uTipW, cutT);
+        } else hw *= fold * cutT;
+        if (anyDye <= 0.0) hw = 0.0;
+        float lr = texelFetch(uSL, ivec2(k, i), 0).r;
+        // line density, capped at uLamMax and faded out above it (dye squeezed into a knot reads as a bead)
+        float lam = min(lr, uLamMax) * (1.0 - smoothstep(uLamMax, 2.5 * uLamMax, lr));
+        // fix3 (uLamW > 0): dye squeezed along the filament (lambda > 1) spreads sideways: the strip widens by
+        // lambda^uLamW and its core thins by the same factor (same dye per length), so a stagnation knot reads
+        // as a soft swelling, not as a bright stroke end
+        float sw = uLamW > 0.0 ? pow(max(lam, 1.0), uLamW) : 1.0;
+        hw *= sw;
+        vec3 Wp = P.xyz + sd * aSide * hw;
+        vec4 vw = viewMatrix * vec4(Wp, 1.0);
+        gl_Position = projectionMatrix * vw;
+        // old dye leaves the ribbon for the puffs (the far wake billows instead of showing streamlines)
+        float ra = mix(1.0, uAge.z, smoothstep(uAge.x, uAge.y, age));
+        if (uTip > 0.0) vD = P.w * lam / wm * uKr * (wpx / wpxc) * ra * kD / sw;                             // optical depth at the core
+        else vD = P.w * lam / wm * uKr * (wpx / wpxc) * straight * bunch * ra * mix(1.0, fold, uFoldD) * cutT / sw;
+        vE = aSide * 1.6; vZ = -vw.z; vY = Wp.y; vHW = hw; vL = underLight(P.xyz);
+        vNs = normalize((viewMatrix * vec4(sd, 0.0)).xyz);
+      }`,
+    fragmentShader: `
+      precision highp float;
+      uniform vec3 uLkey;
+      varying float vE, vD, vZ, vY, vHW, vL; varying vec3 vNs;
+      ${OCC_GLSL}
+      void main() {
+        float e = vE;                                           // -1.6 .. 1.6 in units of the half width
+        float prof = exp(-2.2 * e * e) * (1.0 - smoothstep(1.1, 1.6, abs(e)));   // windowed: zero at the strip edge
+        float c = sqrt(max(0.0, 1.0 - min(e * e, 1.0)));
+        float zf = vZ - vHW / 1.6 * c;
+        float d0 = vD * prof * smoothstep(0.0, 0.035, vY);
+        if (d0 < 1e-6) discard;
+        float d = d0 * carVis(zf);
+        if (d < 1e-6) discard;
+        vec3 n = normalize(vNs * clamp(e, -1.0, 1.0) + vec3(0.0, 0.0, 1.0) * c);
+        float key = clamp((dot(n, uLkey) + 0.35) / 1.35, 0.0, 1.0);
+        float rim = pow(clamp(abs(e), 0.0, 1.0), 2.0) * max(0.0, dot(normalize(n.xy + 1e-6), normalize(uLkey.xy)));
+        gl_FragColor = vec4(d, d * key, d * rim, d * vL);
+      }`,
+  }, ADD));
+  const ribbons = new THREE.Mesh(rg, ribMat); ribbons.frustumCulled = false;
+  // ---- puffs: instanced camera-facing quads, one per sstride slots
+  const ST = Math.max(1, SP.sstride);
+  const puffSlots = []; for (let k = 0; k < SK; k += ST) puffSlots.push(k);
+  const nPK = puffSlots.length;
+  const pg = new THREE.InstancedBufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+  pg.setIndex([0, 1, 2, 0, 2, 3]);
+  const iFil = new Float32Array(SF2 * nPK), iSlot = new Float32Array(SF2 * nPK), iW = new Float32Array(SF2 * nPK);
+  { let j = 0; for (let i = 0; i < SF2; i++) for (const k of puffSlots) { iFil[j] = i; iSlot[j] = k; iW[j] = ST; j++; } }
+  pg.setAttribute('iFil', new THREE.InstancedBufferAttribute(iFil, 1));
+  pg.setAttribute('iSlot', new THREE.InstancedBufferAttribute(iSlot, 1));
+  pg.setAttribute('iW', new THREE.InstancedBufferAttribute(iW, 1));
+  pg.instanceCount = SF * nPK;
+  const puffMat = new THREE.ShaderMaterial(Object.assign({
+    uniforms: Object.assign({}, common, { uS0: { value: SP.s0 }, uS1: { value: SP.s1 }, uSmin: { value: SP.smin }, uKs: { value: SP.ks }, uExt: { value: Number(params.get('pext') ?? 1.5) }, uRel0: { value: 0 }, uRelB: { value: 0 }, uSF: { value: SF }, uST: { value: ST },
+      uCR: { value: new THREE.Vector3() }, uCU: { value: new THREE.Vector3() } }),
+    vertexShader: `
+      precision highp float; precision highp int;
+      uniform sampler2D uSP, uSL; uniform float uR, uFPX, uS0, uS1, uSmin, uKs, uExt, uRel0, uRelB, uSF, uST, uLamMax; uniform vec3 uCR, uCU;
+      uniform vec4 uAge;
+      attribute float iFil, iSlot, iW;
+      varying vec2 vQ; varying float vD, vZ, vRm, vY, vL;
+      ${UNDER_GLSL}
+      void main() {
+        vec4 P = texelFetch(uSP, ivec2(int(iSlot), int(iFil)), 0);
+        // fewer, heavier puffs with age (they are larger): by RELEASE index q (frame R - slot, in steps of uST),
+        // so the same particles keep their puff from frame to frame; cross-faded over an age band, so the
+        // dye per length is unchanged and nothing pops: ages 40-60 keep q % 2 == 0, ages 110-140 keep q % 4 == 0
+        // the second population of a loop cross-fade frame is sim(f - 690): its own release indices (uRelB), so
+        // its puffs are the ones it has on frames 0, 1, ... after the loop point (690 R / uST is not a multiple of 4)
+        float q = floor(((iFil >= uSF ? uRelB : uRel0) - iSlot) / uST + 0.5);
+        float ag = iSlot / uR;
+        float t1 = smoothstep(40.0, 60.0, ag), t2 = smoothstep(110.0, 140.0, ag);
+        bool k1 = mod(q, 2.0) < 0.5, k2 = mod(q, 4.0) < 0.5;
+        float w = iW * (k1 ? (1.0 + t1) * (k2 ? 1.0 + t2 : 1.0 - t2) : 1.0 - t1);
+        if (w < 1e-4) P.w = 0.0;
+        // bunched dye: a puff carries at most the dye of uLamMax / 2 spacings (no bright beads where particles pile up)
+        float lr = texelFetch(uSL, ivec2(int(iSlot), int(iFil)), 0).r;
+        w *= min(1.0, 0.5 * uLamMax / max(lr, 1e-3));
+        // the ribbons hand old dye to the puffs
+        w *= 1.0 + uAge.w * smoothstep(uAge.x, uAge.y, ag);
+        float age = iSlot / uR;
+        float rm = uS0 + uS1 * sqrt(age);                       // puff radius (m), growing with age
+        float depth = -(viewMatrix * vec4(P.xyz, 1.0)).z;
+        float rpx = rm * uFPX / max(depth, 0.1);
+        float rpxc = max(rpx, uSmin);
+        float rc = rpxc * depth / uFPX;
+        float ext = uExt;                                       // quad half-size in radii
+        vec3 Wp = P.xyz + (uCR * position.x + uCU * position.y) * rc * ext;
+        vec4 vw = viewMatrix * vec4(Wp, 1.0);
+        gl_Position = P.w > 1e-5 ? projectionMatrix * vw : vec4(2.0, 2.0, 2.0, 1.0);
+        vQ = position.xy * ext; vD = P.w * w * uKs / (rm * rm) * (rpx * rpx) / (rpxc * rpxc);
+        vZ = depth; vRm = rc; vY = Wp.y; vL = underLight(P.xyz);
+      }`,
+    fragmentShader: `
+      precision highp float;
+      uniform vec3 uLkey; uniform float uExt;
+      varying vec2 vQ; varying float vD, vZ, vRm, vY, vL;
+      ${OCC_GLSL}
+      void main() {
+        float r2 = dot(vQ, vQ);
+        float g = exp(-r2) * (1.0 - smoothstep(0.6, 1.0, r2 / (uExt * uExt)));   // gaussian, windowed to the quad
+        float c = sqrt(max(0.0, 1.0 - min(r2 / 4.0, 1.0)));      // sphere of radius 2 r
+        float zf = vZ - 2.0 * vRm * c;
+        float d0 = vD * g * smoothstep(0.0, 0.035, vY);
+        if (d0 < 1e-6) discard;
+        float d = d0 * carVis(zf);
+        if (d < 1e-6) discard;
+        vec3 n = normalize(vec3(vQ * 0.5, c));
+        float key = clamp((dot(n, uLkey) + 0.35) / 1.35, 0.0, 1.0);
+        float rim = pow(min(1.0, sqrt(r2) / 2.0), 2.0) * max(0.0, dot(normalize(vQ + 1e-6), normalize(uLkey.xy)));
+        gl_FragColor = vec4(d, d * key, d * rim, d * vL);
+      }`,
+  }, ADD));
+  const puffs = new THREE.Mesh(pg, puffMat); puffs.frustumCulled = false;
+  const smokeScene = new THREE.Scene(); smokeScene.add(ribbons); smokeScene.add(puffs);
+  // ---- composite
+  const downMat = new THREE.ShaderMaterial({
+    uniforms: { uAcc: { value: accRT.texture }, uRes: { value: new THREE.Vector2(W, H) } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `
+      precision highp float; uniform sampler2D uAcc; uniform vec2 uRes; varying vec2 vUv;
+      void main() {   // 4 bilinear taps = the mean of the 4 x 4 full-resolution pixels under this texel
+        vec2 d = 1.0 / uRes; float r = 0.0;
+        r += texture2D(uAcc, vUv + vec2(-1.0, -1.0) * d).r; r += texture2D(uAcc, vUv + vec2(1.0, -1.0) * d).r;
+        r += texture2D(uAcc, vUv + vec2(-1.0, 1.0) * d).r; r += texture2D(uAcc, vUv + vec2(1.0, 1.0) * d).r;
+        gl_FragColor = vec4(0.25 * r, 0.0, 0.0, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  const downScene = new THREE.Scene();
+  { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), downMat); q.frustumCulled = false; downScene.add(q); }
+  const compMat = new THREE.ShaderMaterial({
+    uniforms: { uAcc: { value: accRT.texture }, uAccS: { value: accS.texture }, uOccC: { value: occRT.texture }, uRes: { value: new THREE.Vector2(W, H) }, uKappa: { value: SP.kappa },
+      uGain: { value: 1.0 }, uAlb: { value: hexv(SP.alb) }, uRimC: { value: hexv(SP.rimc) }, uAmb: { value: SP.amb },
+      uKeyC: { value: hexv(SP.keyc) }, uAmbC: { value: hexv(SP.ambc) },
+      uKey: { value: SP.key }, uRim: { value: SP.rim }, uShadow: { value: SP.shadow }, uStep: { value: SP.sstep },
+      uL2: { value: new THREE.Vector2(LKEY.x, LKEY.y).normalize() },
+      uCap: { value: SP.scap }, uCapK: { value: SP.scapk } },   // fix4: over-car cap (uCap = 0: off)
+    vertexShader: `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform sampler2D uAcc, uAccS, uOccC; uniform vec2 uRes, uL2; uniform float uKappa, uGain, uAmb, uKey, uRim, uShadow, uStep;
+      uniform vec3 uAlb, uRimC, uKeyC, uAmbC;
+      uniform float uCap, uCapK;
+      varying vec2 vUv;
+      void main() {
+        vec4 a = texture2D(uAcc, vUv);
+        float D = max(a.r, 0.0) * uGain;
+        if (D < 1e-5) { gl_FragColor = vec4(0.0); return; }
+        float key = a.g / max(a.r, 1e-6), rim = a.b / max(a.r, 1e-6), light = clamp(a.a / max(a.r, 1e-6), 0.0, 1.0);
+        // self-shadow: density between this pixel and the key light, along the light's screen direction.  Where a
+        // tap falls on the car, the smoke there is hidden (not in the density): count this pixel's own density
+        // instead, so smoke next to the car's outline is not lit brighter than the rest (no light halo)
+        float s = 0.0;
+        for (int i = 1; i <= 8; i++) {
+          vec2 uv = vUv + uL2 * (float(i) * 0.75) * uStep / uRes;
+          float mc = clamp(texture2D(uOccC, uv).r, 0.0, 1.0);
+          s += mix(texture2D(uAccS, uv).r, a.r, mc);
+        }
+        float sh = exp(-uShadow * uKappa * uGain * s / 8.0 * 2.0);
+        float alpha = 1.0 - exp(-uKappa * D);
+        float thick = 1.0 - exp(-0.6 * uKappa * D);
+        // two-tone light: cool ambient (the self-shadowed smoke reads blue-grey) + warm key
+        vec3 col = uAlb * (uAmb * uAmbC + uKey * key * sh * uKeyC) * (0.9 + 0.25 * thick) + uRimC * uRim * rim * (1.0 - 0.6 * thick);
+        col = clamp(col * light, 0.0, 1.0);
+        // fix4: over the car (resolved coverage mcap of this pixel) the alpha is soft-limited: unchanged up to the
+        // knee, then saturating (C1) towards uCap, whatever the depth gap; colour premultiplied by the new alpha
+        if (uCap > 0.0) {
+          float mcap = clamp(texture2D(uOccC, vUv).r, 0.0, 1.0);
+          float kn = min(uCapK, 0.999 * uCap);
+          if (mcap > 0.0 && alpha > kn) {
+            float ac = kn + (uCap - kn) * (1.0 - exp(-(alpha - kn) / (uCap - kn)));
+            alpha = mix(alpha, ac, mcap);
+          }
+        }
+        gl_FragColor = vec4(col * alpha, alpha);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  const compScene = new THREE.Scene();
+  const compQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), compMat); compQuad.frustumCulled = false;
+  compScene.add(compQuad);
+  const orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  let loaded = -1, nFil = SF;
+  async function load(f) {
+    if (f === loaded) return;
+    const r = await fetch(`${SMOKE_DIR}/f${String(f).padStart(4, '0')}.bin`);
+    if (!r.ok) throw new Error(`smoke frame ${f} missing in ${SMOKE_DIR}`);
+    const buf = await r.arrayBuffer();
+    const BPP = 6 + 2 * SCH;
+    const nf = buf.byteLength / (SK * BPP);
+    if (nf !== SF && nf !== SF2) throw new Error(`smoke frame ${f}: ${buf.byteLength} bytes, expected ${SF * SK * BPP} or ${SF2 * SK * BPP}`);
+    const n = nf * SK;
+    const q = new Uint16Array(buf, 0, n * 3), h = new Uint16Array(buf, n * 6, n * SCH);
+    const lo = SM.qbox.lo, hi = SM.qbox.hi, sx = (hi[0] - lo[0]) / 65535, sy = (hi[1] - lo[1]) / 65535, sz = (hi[2] - lo[2]) / 65535;
+    for (let p = 0; p < n; p++) {
+      smPos[4 * p] = lo[0] + sx * q[3 * p]; smPos[4 * p + 1] = lo[1] + sy * q[3 * p + 1]; smPos[4 * p + 2] = lo[2] + sz * q[3 * p + 2];
+      smPos[4 * p + 3] = H2F[h[SCH * p]]; smLam[2 * p] = H2F[h[SCH * p + 1]]; smLam[2 * p + 1] = SCH > 2 ? H2F[h[SCH * p + 2]] : 0;
+    }
+    smPos.fill(0, 4 * n); smLam.fill(0, 2 * n);
+    smPosTex.needsUpdate = true; smLamTex.needsUpdate = true;
+    nFil = nf;
+    rg.setDrawRange(0, nf * (SK - 1) * 6);
+    pg.instanceCount = nf * nPK;
+    loaded = f;
+  }
+  function draw(f, gain) {
+    const ref = camera.position.distanceTo(TGT);
+    occMat.uniforms.uRef.value = ref;
+    for (const m of [ribMat, puffMat]) { m.uniforms.uRef.value = ref; m.uniforms.uCamPos.value.copy(camera.position); }
+    const e = camera.matrixWorld.elements;
+    puffMat.uniforms.uCR.value.set(e[0], e[1], e[2]).normalize(); puffMat.uniforms.uCU.value.set(e[4], e[5], e[6]).normalize();
+    compMat.uniforms.uGain.value = gain;
+    puffMat.uniforms.uRel0.value = (((f % TOTAL) + TOTAL) % TOTAL) * SM.R;   // release index of slot 0, population sim(f)
+    puffMat.uniforms.uRelB.value = ((((f % TOTAL) + TOTAL) % TOTAL) - TOTAL) * SM.R;   // population sim(f - 690)
+    // 1 occlusion pre-pass: car (+ arrow while on)
+    const aa = arrowAlpha(f);
+    const keepVis = [road.visible, tracers.visible, car.visible, arrow.visible];
+    road.visible = false; tracers.visible = false; car.visible = true; arrow.visible = aa > 0.003;
+    const envKeep = scene.environment, bgKeep = scene.background;
+    scene.environment = null; scene.background = null; scene.overrideMaterial = occMat;
+    renderer.setRenderTarget(occRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+    scene.overrideMaterial = null; scene.environment = envKeep; scene.background = bgKeep;
+    [road.visible, tracers.visible, car.visible, arrow.visible] = keepVis;
+    // fix2: blurred coverage for the in-front feather (quarter resolution: down, horizontal, vertical)
+    if (SP.feather > 0) {
+      occBQuad.material = occDownMat; renderer.setRenderTarget(occB0); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(occBScene, orthoCam);
+      occBQuad.material = occBlurMat; occBlurMat.uniforms.uSig.value = SP.fsig / OB4;
+      occBlurMat.uniforms.uSrc.value = occB0.texture; occBlurMat.uniforms.uDir.value.set(1 / OBW, 0);
+      renderer.setRenderTarget(occB1); renderer.clear(); renderer.render(occBScene, orthoCam);
+      occBlurMat.uniforms.uSrc.value = occB1.texture; occBlurMat.uniforms.uDir.value.set(0, 1 / OBH);
+      renderer.setRenderTarget(occB0); renderer.clear(); renderer.render(occBScene, orthoCam);
+    }
+    // 2 accumulation
+    renderer.setRenderTarget(accRT); renderer.setClearColor(0x000000, 0); renderer.clear();
+    ribbons.visible = true; puffs.visible = false; renderer.render(smokeScene, camera);
+    ribbons.visible = false; puffs.visible = true; renderer.render(smokeScene, camera);
+    ribbons.visible = true;
+    renderer.setRenderTarget(accS); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(downScene, orthoCam);
+    // 3 composite
+    renderer.setRenderTarget(outRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(compScene, orthoCam);
+    renderer.setRenderTarget(null);
+  }
+  // live tuning (same names as the URL parameters)
+  function set(o) {
+    const U = (m, k, v) => { if (m.uniforms[k]) m.uniforms[k].value = v; };
+    for (const [k, v] of Object.entries(o)) {
+      SP[k] = v;
+      if (k === 'w0') U(ribMat, 'uW0', v); if (k === 'w1') U(ribMat, 'uW1', v); if (k === 'wmin') U(ribMat, 'uWmin', v);
+      if (k === 'kr') U(ribMat, 'uKr', v); if (k === 's0') U(puffMat, 'uS0', v); if (k === 's1') U(puffMat, 'uS1', v);
+      if (k === 'smin') U(puffMat, 'uSmin', v); if (k === 'ks') U(puffMat, 'uKs', v); if (k === 'pext') U(puffMat, 'uExt', v);
+      for (const m of [ribMat, puffMat]) {
+        if (k === 'front') U(m, 'uFront', v); if (k === 'near') U(m, 'uNear', v); if (k === 'edgep') U(m, 'uEdgeP', v);
+        if (k === 'soft') U(m, 'uSoft', v); if (k === 'dil') U(m, 'uDil', v); if (k === 'lammax') U(m, 'uLamMax', v);
+        if (k === 'bpx') U(m, 'uBpx', v); if (k === 'under') U(m, 'uUnder', v);
+        if (k === 'feather') U(m, 'uFeather', v); if (k === 'fz0' || k === 'fz1') m.uniforms.uFeatherZ.value.set(SP.fz0, SP.fz1);
+        if (['ra0', 'ra1', 'rmin', 'pboost'].includes(k)) m.uniforms.uAge.value.set(SP.ra0, SP.ra1, SP.rmin, SP.pboost);
+      }
+      if (k === 'cutn') U(ribMat, 'uCutN', v); if (k === 'bloc') U(ribMat, 'uBloc', v);
+      if (k === 'tip') U(ribMat, 'uTip', v); if (k === 'tipw') U(ribMat, 'uTipW', v); if (k === 'lamw') U(ribMat, 'uLamW', v);
+      if (k === 'kappa') U(compMat, 'uKappa', v); if (k === 'amb') U(compMat, 'uAmb', v); if (k === 'skey') U(compMat, 'uKey', v);
+      if (k === 'srim') U(compMat, 'uRim', v); if (k === 'sshadow') U(compMat, 'uShadow', v); if (k === 'sstep') U(compMat, 'uStep', v);
+      if (k === 'alb') U(compMat, 'uAlb', hexv(v)); if (k === 'rimc') U(compMat, 'uRimC', hexv(v));
+      if (k === 'keyc') U(compMat, 'uKeyC', hexv(v)); if (k === 'ambc') U(compMat, 'uAmbC', hexv(v));
+      if (k === 'scap') U(compMat, 'uCap', v); if (k === 'scapk') U(compMat, 'uCapK', v);   // fix4
+    }
+  }
+  smoke = { load, draw, set, SF, SK, ribMat, puffMat, compMat, occRT, accRT, outRT, nFil: () => nFil };
+}
+window.setSmoke = (o) => smoke.set(o);
+
 // ---- frame --------------------------------------------------------------------------
 function drawMain(f, mask) {
   renderer.setViewport(0, 0, W, H); renderer.setScissorTest(false);
@@ -696,7 +1287,7 @@ function fluidTarget() {
 // little-endian, rows bottom to top), base64
 window.readLayerFloat16 = () => {
   const gl = renderer.getContext();
-  const fb = renderer.properties.get(fluidTarget()).__webglFramebuffer;
+  const fb = renderer.properties.get(LAYER === 'smoke' ? smoke.outRT : fluidTarget()).__webglFramebuffer;   // smoke: its composite
   const f32 = new Float32Array(W * H * 4);
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
   gl.readPixels(0, 0, W, H, gl.RGBA, gl.FLOAT, f32);
@@ -759,6 +1350,10 @@ function drawLayer(f, layer) {
     renderer.setRenderTarget(null);
     return;
   }
+  if (layer === 'smoke') {
+    smoke.draw(f, tracerGain(f));                     // Cp beat: dimmed like the tracers (gain 0.55)
+    return;
+  }
   if (layer === 'inset') {
     renderer.setClearColor(0x000000, 0); renderer.clear();
     drawInset(f);                                     // its own opaque rect (scissored clear + car)
@@ -795,6 +1390,7 @@ window.renderFrame = async (f, opts = {}) => {
   tracerMat.uniforms.uGain.value = Number(params.get('tgain') || 0.55) * tracerGain(f);
   roadMat.uniforms.uOff.value = (U_INF * (f / FPS)) % LOOP_M;   // whole stripe periods and grain tiles per loop
   const layer = opts.layer || LAYER;
+  if (layer === 'smoke') await smoke.load(((f % TOTAL) + TOTAL) % TOTAL);
   if (!LAYER_NAMES.includes(layer)) throw new Error(`unknown layer ${layer}`);
   if (layer !== 'full' && !LAYERED) throw new Error('layer passes need the transparent canvas: load the page with ?layer=<name>');
   const mix = opts.cp !== undefined ? opts.cp : (layer === 'car_gloss' ? 0 : layer === 'car_cp' ? 1 : cpMix(f));

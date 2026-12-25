@@ -4,7 +4,8 @@
     python3 make_movs.py [--only NAME[,NAME...]] [--codec prores|png] [--qscale Q] [--out DIR]
                          [--limit N] [--threads T]
 
-For each layer of layers.json (in-stack layers and the alternates):
+For each layer of layers.json (in-stack layers and the alternates; a layer with a "switched_off" block,
+whose element groups are off in edit/copy.json "groups", is skipped and left out of the report):
   * the clip covers the layer's span, first to last visible frame (clip length = span); frames
     between visible runs and frames with no PNG are fully transparent;
   * RGBA PNG (straight alpha, 8-bit sRGB) -> yuva444p10le with the BT.709 matrix, limited range
@@ -15,8 +16,14 @@ For each layer of layers.json (in-stack layers and the alternates):
   * ffprobe: codec, profile, pix_fmt, frame count, fps;
   * round trip: 3 frames (first visible, a middle visible, last visible) are decoded back to RGBA
     with the same BT.709 limited-range matrix (16 bits per channel, rounded to 8) and compared
-    with the PNGs.
-Writes <out>/_mov_report.json.
+    with the PNGs;
+  * png_fingerprint: sha256 of the PNG files the clip was made from (layers/clip_status.py uses it to
+    tell whether a clip is out of date).
+Each clip is written to <name>.part.mov and renamed into place when ffmpeg has finished, so a failed
+encode never leaves a half clip and an existing link or hard link is replaced, not written through.
+Writes <out>/_mov_report.json: "movs" = the clips of layers.json's layers that are not switched off (the
+download); "not_in_manifest" = report entries of clips whose layer is not in layers.json (05_fluid in the
+smoke cut), kept so going back to that cut needs no re-encode. Switched-off layers are dropped.
 """
 import argparse
 import json
@@ -29,6 +36,8 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+from clip_status import fingerprint
 
 HERE = Path(__file__).resolve().parent
 SCRATCH = Path(os.environ.get("MOV_SEQ_TMP", "/dev/shm" if os.path.isdir("/dev/shm") else "/tmp"))
@@ -143,7 +152,8 @@ def main():
     man = json.loads(Path(a.manifest).read_text())
     root = Path(a.manifest).resolve().parent
     W, H = man["canvas"]
-    layers = man["layers"]
+    layers = [L for L in man["layers"] if not L.get("switched_off")]
+    skipped_off = [L["name"] for L in man["layers"] if L.get("switched_off")]
     if a.only:
         want = a.only.split(",")
         layers = [L for L in layers if L["name"] in want]
@@ -152,7 +162,10 @@ def main():
     blank = SCRATCH / "_mov_blank_rgba.png"
     Image.new("RGBA", (W, H), (0, 0, 0, 0)).save(blank)
     report_path = out_dir / "_mov_report.json"
-    old = json.loads(report_path.read_text())["movs"] if report_path.exists() and not a.limit else []
+    old = []
+    if report_path.exists() and not a.limit:
+        r = json.loads(report_path.read_text())
+        old = r.get("movs", []) + r.get("not_in_manifest", [])
     old = {m["name"]: m for m in old}
     for L in layers:
         name = L["name"]
@@ -161,7 +174,11 @@ def main():
         first, last, n_png = build_seq(L, root, blank, seqdir)
         n = last - first + 1 if a.limit is None else min(a.limit, last - first + 1)
         out = out_dir / f"{name}.mov"
-        cmd = encode(seqdir, first, n, out, a.codec, a.qscale, a.threads)
+        part = out_dir / f"{name}.part.mov"
+        files = sorted((root / L["files"]["png_dir"]).glob("[0-9][0-9][0-9][0-9].png"))
+        fp = fingerprint(files) if a.limit is None else None
+        cmd = encode(seqdir, first, n, part, a.codec, a.qscale, a.threads)
+        os.replace(part, out)
         t_enc = time.time() - t0
         pr = probe(out)
         # round-trip frames: first visible, middle visible (most alpha), last visible
@@ -177,7 +194,7 @@ def main():
         ok = (pr["nb_frames"] == n and pr["fps"] == "30/1" and pr["width"] == W and pr["height"] == H
               and (pr["pix_fmt"] or "").startswith(("yuva", "rgba")) and all(r["alpha_max_abs"] == 0 for r in rt))
         m = {"name": name, "file": f"{out_dir.name}/{name}.mov", "span": [first, first + n - 1],
-             "png_frames": n_png, **pr, "roundtrip": rt, "ok": ok,
+             "png_frames": n_png, "png_fingerprint": fp, **pr, "roundtrip": rt, "ok": ok,
              "encode_s": round(t_enc, 1), "codec_opt": a.codec, "qscale": a.qscale,
              "ffmpeg": " ".join(cmd).replace(str(seqdir), "<seq>").replace(str(out_dir), "<mov>")}
         old[name] = m
@@ -187,9 +204,19 @@ def main():
               f"premul mean {max(r['premul_mean'] for r in rt):.3f} max {worst_pm:.1f}  {'ok' if ok else 'CHECK'}",
               flush=True)
     order = {L["name"]: i for i, L in enumerate(man["layers"])}
-    movs = sorted(old.values(), key=lambda m: order.get(m["name"], 999))
+    for name in skipped_off:                       # switched off: no clip in the report (an old file may still be on disk)
+        old.pop(name, None)
+    if skipped_off:
+        print("skipped (switched off in copy.json groups): " + ", ".join(skipped_off))
+    movs = sorted((m for m in old.values() if m["name"] in order), key=lambda m: order[m["name"]])
+    extra = sorted((m for m in old.values() if m["name"] not in order), key=lambda m: m["name"])
+    if extra:
+        print("kept in the report but not in layers.json (not in the download): " + ", ".join(m["name"] for m in extra))
     if not a.limit:
-        report_path.write_text(json.dumps({"movs": movs, "total_bytes": sum(m["bytes"] for m in movs)}, indent=1) + "\n")
+        tmp = report_path.with_name(report_path.name + ".tmp")
+        tmp.write_text(json.dumps({"movs": movs, "total_bytes": sum(m["bytes"] for m in movs),
+                                   "not_in_manifest": extra}, indent=1) + "\n")
+        os.replace(tmp, report_path)
     print(f"total {sum(m['bytes'] for m in movs) / 1e9:.3f} GB in {len(movs)} files")
 
 

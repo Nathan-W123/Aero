@@ -27,11 +27,20 @@ Style (copied from the galaxy LinkedIn cut via style.json): Inter Bold, pure whi
 stroke, no panels or boxes behind text, smoothstep fades.  Card rule: full opacity on the
 element's 'full' frames, fade in over its 'fade_in' frames and out over its 'fade_out' frames.
 Mode 'settle' (galaxy): alpha as the card, each word rises 12 px into place over 14 frames with a
-2-frame stagger, starting on the card's first visible frame (review fix V12).
+2-frame stagger, starting on the card's first visible frame (review fix V12).  A card of more than 8
+words staggers 14/(n-1) frames instead, so its last word starts 14 frames after the first and no
+long card sits with a stepped baseline into its hold (fix3 VC-6; style.json
+animation.settle.max_spread_frames_this_video; without that key: the plain 2-frame stagger).
+The B4 lock pulse grows over 3 frames, then eases back over 9 (fix3 VC-5; it used to jump to its
+full 14% in one frame; style.json animation.lock_pulse.ramp_in_frames_this_video, default 1 = the jump).
 Words containing 'Cl' use Inter's cv05 (tailed l) so 'Cl' does not read 'CI' (fix V13).
 Nothing here types a number: strings come from text.json / readout.json; the Cp legend has no
 numbers (words only, colours from the renderer's scene_info.json cp_stops).  The one string this
 file draws itself (the sparkline label) is read from ../edit/copy.json (b4.sparkline_label).
+Element groups (copy.json "groups", resolved into text.json "groups"): a group that is off has no
+elements in text.json and its graphics (tracer bar, readout parts, sparkline, progress bar, bars,
+Cp bar, inset outline, colour-key chips) are not drawn; a 2D layer whose groups are all off is
+"switched off": --layers removes its PNGs, --cards its card, and layers_2d.json marks it.
 """
 import json
 import sys
@@ -59,6 +68,7 @@ if not Path(FONT).is_file() and (NUM / "fonts" / Path(FONT).name).is_file():   #
 STROKE = int(STYLE["stroke"]["text_px"])
 LEAD = float(STYLE["leading"]["block"])
 M = int(STYLE["layout"]["margin"])
+AIR_ABOVE_PX = 35        # fix5: 'Air' label box bottom above the arrow's projected midpoint (was 28; see air_label_offsets)
 WHITE = tuple(STYLE["colors"]["text"])
 BLACK = tuple(STYLE["colors"]["stroke"])
 TRACK = tuple(STYLE["colors"]["timeline_track"])
@@ -67,6 +77,12 @@ SUP_SCALE = float(STYLE["superscript"]["scale"])
 SUP_RISE = float(STYLE["superscript"]["rise"])
 SET = STYLE["animation"]["settle"]
 SET_DELAY, SET_DUR, SET_RISE = int(SET["per_word_delay_frames"]), int(SET["duration_frames"]), float(SET["rise_px"])
+SET_SPREAD = SET.get("max_spread_frames_this_video")      # None (older style.json): no cap, the plain stagger
+PULSE = STYLE["animation"].get("lock_pulse", {})
+PULSE_AMP, PULSE_DUR = float(PULSE.get("amplitude", 0.14)), float(PULSE.get("duration_frames", 9))
+PULSE_RAMP = int(PULSE.get("ramp_in_frames_this_video", 1))   # 1 (older style.json): the one-frame jump
+# fix3b TB-9: the words the final line adds at the lock ('(lift)') fade in over this many frames (1: at once, as before)
+PULSE_WORDS = int(PULSE.get("new_words_fade_in_frames_this_video", 1))
 
 # data colours, shared with car.html (scene_info.json overrides them when present)
 SLOW = (0xff, 0x8a, 0x4c)
@@ -91,6 +107,17 @@ def copy_text(key, **local):
 
 SPARK_LABEL = copy_text("b4.sparkline_label") if COPY and "b4.sparkline_label" in COPY else "Cl"
 
+# element groups (text.json 'groups', from copy.json): an older text.json without them = the video as posted
+GROUPS = TEXT.get("groups")
+
+
+def ON(group):
+    """Is element group `group` on?  (text.json groups; without that section every group but the B5
+    colour key, which the posted video did not have.)"""
+    if GROUPS is None:
+        return group != "b5.cp_key"
+    return GROUPS[group]["enabled"]
+
 # 2D layer groups for --layers / --cards (stacking order = list order; NN = order).  An id may end in
 # '*' (prefix match).  Drawn ids that match nothing get their own layer '90_<id>' (with a warning).
 LAYER_GROUPS = [
@@ -105,12 +132,12 @@ LAYER_GROUPS = [
     ("18_b4_sparkline", ["b4.sparkline", "b4.sparkline.label"]),
     ("19_b4_progress", ["b4.timeline"]),
     ("20_re_tag", ["persist.re"]),
-    ("21_b5_claims", ["b5.title", "b5.claim1", "b5.claim2"]),
+    ("21_b5_claims", ["b5.title", "b5.claim1", "b5.claim2", "b5.cp_key.*"]),
     ("22_b5_inset_frame_label", ["b5.inset_label", "b5.inset"]),
     ("23_b5_cp_legend", ["b5.cp_legend.high", "b5.cp_legend.low", "b5.cp_legend.bar"]),
     ("24_b5_bars", ["b5.bars_title", "b5.bars_axis.*", "b5.bar_label.*", "b5.bar_value.*", "b5.bar.*",
                     "b5.bars.axis", "b5.bars.sep"]),
-    ("25_b6_sphere", ["b6.check"]),
+    ("25_b6_sphere", ["b6.check", "b6.grid"]),
     ("26_b7_end_card", ["b7.end_title", "b7.end_sub"]),
 ]
 _UNGROUPED = set()
@@ -169,13 +196,38 @@ def card_alpha(fr, f):
     return 0.0
 
 
-def settle_dy(fr, f, k):
-    """Galaxy settle: word k's downward offset at frame f; the rise starts on the first visible frame."""
+def settle_delay(n_words):
+    """Per-word stagger of a settle card of n words: SET_DELAY (2), or less for a long card so that its
+    last word starts SET_SPREAD (14) frames after the first (fix3 VC-6)."""
+    if SET_SPREAD is None or n_words <= 1:
+        return float(SET_DELAY)
+    return min(float(SET_DELAY), float(SET_SPREAD) / (n_words - 1))
+
+
+def n_words(text):
+    """Words as draw_text counts them (k runs over every space-separated word of every line)."""
+    return sum(len(line.split(" ")) for line in text.split("\n"))
+
+
+def settle_dy(fr, f, k, n=1):
+    """Galaxy settle: word k's (of n) downward offset at frame f; the rise starts on the first visible frame."""
     s0 = fr["fade_in"][0] if fr.get("fade_in") else fr["full"][0]
     if s0 > fr["full"][0]:                             # wrapped fade-in (not used for settle cards)
         s0 -= TOTAL
     g = f if f >= s0 else f + TOTAL
-    return (1.0 - ease((g - s0 - k * SET_DELAY) / float(SET_DUR))) * SET_RISE
+    return (1.0 - ease((g - s0 - k * settle_delay(n)) / float(SET_DUR))) * SET_RISE
+
+
+def pulse_scale(f, p):
+    """B4 lock pulse at frame f (p = the lock frame): grows over PULSE_RAMP frames, eases back over PULSE_DUR."""
+    t = f - p
+    if t < 0:
+        return 1.0
+    if t < PULSE_RAMP - 1:
+        env = ease((t + 1) / float(PULSE_RAMP))
+    else:
+        env = 1.0 - ease((t - (PULSE_RAMP - 1)) / PULSE_DUR)
+    return 1.0 + PULSE_AMP * env
 
 
 # ----------------------------------------------------------------------------- text
@@ -205,9 +257,10 @@ def block_size(text, size, tnum=False):
     return wmax, h
 
 
-def draw_text(d, text, size, x0, y0, x1, alpha, align="left", tnum=False, scale=1.0, dy_fn=None, draw=True):
+def draw_text(d, text, size, x0, y0, x1, alpha, align="left", tnum=False, scale=1.0, dy_fn=None, draw=True, wa_fn=None):
     """Draw (or only measure, draw=False) a text block whose box top-left is (x0, y0); align within
-    [x0, x1].  dy_fn(k) gives word k's vertical offset (settle).  Returns the ink bbox."""
+    [x0, x1].  dy_fn(k) gives word k's vertical offset (settle); wa_fn(k), if given, word k's alpha factor
+    (fix3b TB-9: the readout's new words fading in).  Returns the ink bbox."""
     if alpha <= 0.003:
         return None
     size_d = int(round(size * scale))
@@ -231,7 +284,10 @@ def draw_text(d, text, size, x0, y0, x1, alpha, align="left", tnum=False, scale=
             b, sup = split_sup(w)
             y = ybase + (dy_fn(k) if dy_fn else 0.0)
             ft = feats(b, tnum)
-            if draw:
+            if wa_fn is not None:
+                Ak = int(round(255 * alpha * wa_fn(k)))
+                fill, stroke = WHITE + (Ak,), BLACK + (Ak,)
+            if draw and (wa_fn is None or Ak > 0):
                 d.text((x, y), b, font=f, fill=fill, anchor="ls", features=ft, stroke_width=STROKE, stroke_fill=stroke)
             bb = _MEAS.textbbox((x, y), b, font=f, anchor="ls", features=ft, stroke_width=STROKE)
             bx = [min(bx[0], bb[0]), min(bx[1], bb[1]), max(bx[2], bb[2]), max(bx[3], bb[3])]
@@ -321,7 +377,12 @@ def air_label_offsets(out):
     fr = e["frames"]
     frames = [f for f in range(fr["fade_in"][0], fr["fade_out"][1] + 1)]
     w, h = block_size(e["text"], e["size_px"])
-    cands = [(-w / 2, -h - 28), (-w - 30, -h / 2), (30, -h / 2), (-w / 2, -h - 60), (-w / 2, 26)]
+    # fix5 (PV4-2/TV-8): above the arrow, the label's box bottom sits AIR_ABOVE_PX over the arrow's projected
+    # midpoint (was 28). At 28 the label's ink (outline included) touched or overlapped the drawn arrow head on
+    # f86-100 and kept <= 2 px on 43 frames: the cone's top rim is ~21 px above the axis near the label, not the
+    # +-14 px the arrow3d box assumes. 35 keeps the ink >= 6 px from the drawn arrow (layers/png/04_arrow,
+    # alpha > 32) on every frame; check_layout.py check 10 measures it.
+    cands = [(-w / 2, -h - AIR_ABOVE_PX), (-w - 30, -h / 2), (30, -h / 2), (-w / 2, -h - 60), (-w / 2, 26)]
     best = None
     for ci, (dx, dy) in enumerate(cands):
         bad = 0
@@ -350,7 +411,10 @@ def air_label_offsets(out):
 # ----------------------------------------------------------------------------- one frame
 def inset_rect(meta, f):
     """The inset viewport [x, y, w, h, alpha]: from the renderer's metadata; mask-only renders do
-    not draw it, so fall back to text.json's rectangle and window (the ones car.html uses)."""
+    not draw it, so fall back to text.json's rectangle and window (the ones car.html uses).
+    None while group b5.inset is off (even where an older render's meta still has the inset)."""
+    if not ON("b5.inset"):
+        return None
     if meta is not None and meta.get("inset"):
         return meta["inset"]
     a = card_alpha(INSET_FR, f)
@@ -398,7 +462,8 @@ def compose(out, f, air, layout_only=False, layers=False, card=False):
         a = alpha_of(e["frames"])
         if a <= 0.003:
             continue
-        dy_fn = (lambda k, fr=e["frames"]: settle_dy(fr, f, k)) if (e.get("mode") == "settle" and not card) else None
+        dy_fn = ((lambda k, fr=e["frames"], n=n_words(e["text"]): settle_dy(fr, f, k, n))
+                 if (e.get("mode") == "settle" and not card) else None)
         if eid == "b2.air_label":
             if meta is None or air is None:
                 continue
@@ -454,17 +519,27 @@ def compose(out, f, air, layout_only=False, layers=False, card=False):
         r = READ_BY_FRAME[fi]
         sc = 1.0
         if r.get("pulse_at") is not None and f >= r["pulse_at"] and not card:
-            sc = 1.0 + 0.14 * (1.0 - ease((f - r["pulse_at"]) / 9.0))
+            sc = pulse_scale(f, r["pulse_at"])
         lsz = RO["line_size"]
-        asc = font(int(round(lsz * sc))).getmetrics()[0]
-        y0 = RO["line_base"] - asc
-        b = draw_text(cv("b4.readout.line")[1], r["line_text"], lsz, M, y0, W - M, a, tnum=True, scale=sc, draw=draw)
-        add("b4.readout.line", "text", b, a)
-        ssz = RO["step_size"]
-        y0 = RO["step_base"] - font(ssz).getmetrics()[0]
-        b = draw_text(cv("b4.readout.step")[1], r["step_text"], ssz, M, y0, W - M, a, tnum=True, draw=draw)
-        add("b4.readout.step", "text", b, a)
-        if r.get("note_text"):
+        if ON("b4.readout"):
+            asc = font(int(round(lsz * sc))).getmetrics()[0]
+            y0 = RO["line_base"] - asc
+            wa = None
+            if r.get("pulse_at") is not None and not card and PULSE_WORDS > 1 and f - r["pulse_at"] < PULSE_WORDS - 1:
+                # fix3b TB-9: the words the final line adds to the last counting line fade in with the pulse
+                prev = READ_BY_FRAME.get(r["pulse_at"] - 1, {}).get("line_text", "")
+                if prev and r["line_text"].startswith(prev) and r["line_text"] != prev:
+                    k0 = len(prev.split(" "))
+                    fa = ease((f - r["pulse_at"] + 1) / float(PULSE_WORDS))
+                    wa = lambda k, k0=k0, fa=fa: fa if k >= k0 else 1.0
+            b = draw_text(cv("b4.readout.line")[1], r["line_text"], lsz, M, y0, W - M, a, tnum=True, scale=sc, draw=draw,
+                          wa_fn=wa)
+            add("b4.readout.line", "text", b, a)
+            ssz = RO["step_size"]
+            y0 = RO["step_base"] - font(ssz).getmetrics()[0]
+            b = draw_text(cv("b4.readout.step")[1], r["step_text"], ssz, M, y0, W - M, a, tnum=True, draw=draw)
+            add("b4.readout.step", "text", b, a)
+        if r.get("note_text") and ON("b4.readout.note"):
             nsz = RO["note_size"]
             na = a * ease((f - r["pulse_at"] + 1) / 6.0) if (r.get("pulse_at") is not None and not card) else a
             y0 = RO["note_base"] - font(nsz).getmetrics()[0]
@@ -474,14 +549,15 @@ def compose(out, f, air, layout_only=False, layers=False, card=False):
         A = int(255 * a)
         x0, x1, y, hh = TL["x0"], TL["x1"], TL["y"], TL["h"]
         p = float(r["progress"])
-        if draw:
+        if draw and ON("b4.progress"):
             d = cv("b4.timeline")[1]
             d.rectangle([x0, y, x1, y + hh], fill=TRACK + (A,))
             if p > 0:
                 d.rectangle([x0, y, x0 + (x1 - x0) * p, y + hh], fill=WHITE + (A,))
             xt = x0 + (x1 - x0) * AVG_FROM
             d.rectangle([xt - 2, y - 9, xt + 2, y + hh + 9], fill=(WHITE if p >= AVG_FROM else TICK_UNLIT) + (A,))
-        add("b4.timeline", "graphic", [x0, y - 9, x1, y + hh + 9], a)
+        if ON("b4.progress"):
+            add("b4.timeline", "graphic", [x0, y - 9, x1, y + hh + 9], a)
         # sparkline: the running Cl estimate up to this frame's step
         sx0, sy0, sx1, sy1 = RO["spark"]
         pts = READ["sparkline"]["points"]
@@ -491,7 +567,7 @@ def compose(out, f, air, layout_only=False, layers=False, card=False):
         smax = float(pts[-1][0])
         X = lambda s: sx0 + (sx1 - sx0) * (s / smax)
         Y = lambda v: sy1 - (sy1 - sy0) * (v - lo) / (hi - lo)
-        if draw:
+        if draw and ON("b4.sparkline"):
             d = cv("b4.sparkline")[1]
             yz = Y(0.0)
             for xx in range(int(sx0), int(sx1), 14):
@@ -502,13 +578,14 @@ def compose(out, f, air, layout_only=False, layers=False, card=False):
                 d.line(seg, fill=WHITE + (A,), width=3, joint="curve")
                 cx, cy = seg[-1]
                 d.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=WHITE + (A,), outline=BLACK + (A,), width=2)
-        add("b4.sparkline", "graphic", [sx0 - 6, sy0 - 6, sx1 + 6, sy1 + 6], a)
-        lab = READ["sparkline"].get("series", "cl")
-        lab = SPARK_LABEL if lab.lower() == "cl" else lab
-        lsz2 = 32
-        y0 = sy0 - 10 - font(lsz2).getmetrics()[0]
-        b = draw_text(cv("b4.sparkline.label")[1], lab, lsz2, sx0, y0, sx0 + 80, a, draw=draw)
-        add("b4.sparkline.label", "text", b, a)
+        if ON("b4.sparkline"):
+            add("b4.sparkline", "graphic", [sx0 - 6, sy0 - 6, sx1 + 6, sy1 + 6], a)
+            lab = READ["sparkline"].get("series", "cl")
+            lab = SPARK_LABEL if lab.lower() == "cl" else lab
+            lsz2 = 32
+            y0 = sy0 - 10 - font(lsz2).getmetrics()[0]
+            b = draw_text(cv("b4.sparkline.label")[1], lab, lsz2, sx0, y0, sx0 + 80, a, draw=draw)
+            add("b4.sparkline.label", "text", b, a)
 
     # --- B5: lift by part (white bars, no per-row numbers; the total's value is a text element) ---
     rows = TEXT["bars"]
@@ -541,7 +618,7 @@ def compose(out, f, air, layout_only=False, layers=False, card=False):
 
     # --- B5: vertical Cp colour bar (top = pressure, bottom = suction, middle = the surrounding air);
     #     the words are text.json elements b5.cp_legend.high/.low ---------------------------------
-    a = alpha_of(CPL["frames"])
+    a = alpha_of(CPL["frames"]) if ON("b5.cp_legend") else 0.0
     if a > 0.003:
         lay = CPL["layout"]
         bx0, bx1, by0, by1 = lay["bar_x"], lay["bar_x"] + lay["bar_w"], lay["y0"], lay["y1"]
@@ -553,6 +630,29 @@ def compose(out, f, air, layout_only=False, layers=False, card=False):
                 d.line([(bx0, y), (bx1, y)], fill=cp_colour(t) + (A,))
             d.rectangle([bx0 - 1, by0 - 1, bx1 + 1, by1 + 1], outline=BLACK + (A,), width=1)
         add("b5.cp_legend.bar", "graphic", [bx0 - 1, by0 - 1, bx1 + 1, by1 + 1], a)
+
+    # --- B5: colour key under the claim (group b5.cp_key): a chip left of each word, filled with the
+    #     renderer's Cp colour at t (scene_info.json cp_stops); it moves with its word's settle --------
+    ck = TEXT.get("cp_key")
+    if ck and ON("b5.cp_key"):
+        lay = ck["layout"]
+        for wid, t, gid in ((ck["word_ids"][0], lay["t_low"], "b5.cp_key.chip.low"),
+                            (ck["word_ids"][1], lay["t_high"], "b5.cp_key.chip.high")):
+            e = EL.get(wid)
+            if e is None:
+                continue
+            a = alpha_of(e["frames"])
+            if a <= 0.003:
+                continue
+            dy = settle_dy(e["frames"], f, 0) if (e.get("mode") == "settle" and not card) else 0.0
+            yc = e["box"][1] + dy + font(e["size_px"]).getmetrics()[0] - 0.36 * e["size_px"]   # cap-height centre
+            x1 = e["box"][0] - lay["chip_gap"]
+            x0, y0, y1 = x1 - lay["chip_w"], yc - lay["chip_h"] / 2, yc + lay["chip_h"] / 2
+            A = int(round(255 * a))
+            if draw:
+                cv(gid)[1].rounded_rectangle([x0, y0, x1, y1], radius=lay["chip_radius"], fill=cp_colour(t) + (A,),
+                                             outline=BLACK + (A,), width=lay["outline_px"])
+            add(gid, "graphic", [x0, y0, x1, y1], a)
 
     # --- B5: inset outline -------------------------------------------------------------
     if ins is not None:
@@ -583,15 +683,26 @@ def frames_arg(s):
 def element_frames():
     """id -> its frame window (fade_in / full / fade_out) for everything compose() draws."""
     fr = {e["id"]: e["frames"] for e in TEXT["elements"]}
-    fr["legend.tracers.bar"] = EL["legend.tracers"]["frames"]
-    for k in ("b4.readout.line", "b4.readout.step", "b4.readout.note", "b4.timeline", "b4.sparkline", "b4.sparkline.label"):
-        fr[k] = RO_FRAMES
-    lab0 = EL["b5.bar_label." + TEXT["bars"][0]["key"]]["frames"]
-    for r in TEXT["bars"]:
-        fr["b5.bar." + r["key"]] = lab0
-    fr["b5.bars.axis"] = fr["b5.bars.sep"] = lab0
-    fr["b5.cp_legend.bar"] = CPL["frames"]
-    fr["b5.inset"] = INSET_FR
+    if "legend.tracers" in EL:                     # group tracer_legend is off in the smoke cut: no legend, no bar
+        fr["legend.tracers.bar"] = EL["legend.tracers"]["frames"]
+    for k, g in (("b4.readout.line", "b4.readout"), ("b4.readout.step", "b4.readout"), ("b4.readout.note", "b4.readout.note"),
+                 ("b4.timeline", "b4.progress"), ("b4.sparkline", "b4.sparkline"), ("b4.sparkline.label", "b4.sparkline")):
+        if ON(g) and (k != "b4.readout.note" or any(r.get("note_text") for r in READ["frames"])):
+            fr[k] = RO_FRAMES
+    lab0 = EL.get("b5.bar_label." + TEXT["bars"][0]["key"])
+    if lab0 is not None:
+        for r in TEXT["bars"]:
+            fr["b5.bar." + r["key"]] = lab0["frames"]
+        fr["b5.bars.axis"] = fr["b5.bars.sep"] = lab0["frames"]
+    if ON("b5.cp_legend"):
+        fr["b5.cp_legend.bar"] = CPL["frames"]
+    if ON("b5.inset"):
+        fr["b5.inset"] = INSET_FR
+    ck = TEXT.get("cp_key")
+    if ck and ON("b5.cp_key"):
+        for wid, gid in zip(ck["word_ids"], ("b5.cp_key.chip.low", "b5.cp_key.chip.high")):
+            if wid in EL:
+                fr[gid] = EL[wid]["frames"]
     return fr
 
 
@@ -618,6 +729,17 @@ def group_members():
         mem.setdefault(group_of(eid), []).append(eid)
     order = [g for g, _ in LAYER_GROUPS] + sorted(g for g in mem if g not in dict(LAYER_GROUPS))
     return {g: mem[g] for g in order if g in mem}
+
+
+def switched_off_layers():
+    """layer name -> the element groups (text.json 'groups') that would draw on it, for every 2D layer of
+    LAYER_GROUPS on which nothing is on: all its groups are switched off in copy.json."""
+    mem = group_members()
+    out = {}
+    for g, _ in LAYER_GROUPS:
+        if g not in mem:
+            out[g] = sorted(k for k, v in (GROUPS or {}).items() if v["layer"] == g)
+    return out
 
 
 def save_layer(im, path):
@@ -657,7 +779,8 @@ def guide_margins(path):
         d.line([(x1, y), (x1, min(y + 8, y1))], fill=green + (220,), width=2)
     d.text((x0 + 8, y1 - 8), "camera fit box for the car (beats 2-6)", font=lab, fill=green + (255,), anchor="ld")
     tl = STYLE["layout"]["timeline_bar"]
-    d.rectangle([tl["x0"], tl["y"], tl["x1"], tl["y"] + tl["h"]], outline=amber + (200,), width=1)
+    if ON("b4.progress"):
+        d.rectangle([tl["x0"], tl["y"], tl["x1"], tl["y"] + tl["h"]], outline=amber + (200,), width=1)
     path.parent.mkdir(parents=True, exist_ok=True)
     im.save(path)
 
@@ -670,6 +793,19 @@ def write_manifest(path, out, dest, spans, members):
     for k, e in (COPY or {}).items():
         for g in str(e.get("layer", "")).split(", "):       # 'layer' may name several, comma-separated
             copy_keys.setdefault(g, []).append(k)
+    off = switched_off_layers()
+    for g, groups in off.items():
+        prev[g] = {
+            "name": g, "order": int(g.split("_")[0]), "folder": str(dest / g), "files": "none (switched off)",
+            "switched_off": True, "groups_off": groups,
+            "switched_off_note": "every element group drawn on this layer is off in copy.json 'groups' "
+                                 "(enabled false); compose.py writes no PNGs and no text card for it. Set a group's "
+                                 "enabled to true and run python3 edit/apply_wording.py to bring it back.",
+            "span": {"runs": [], "frames": 0, "seconds": []}, "expected_window": [], "span_matches_window": True,
+            "element_ids": [], "copy_json_entries": copy_keys.get(g, []), "text_card": None,
+            "blend": "normal: straight-alpha over, 8-bit sRGB",
+            "command": f"cd {HERE} && python3 compose.py {out} all --layers {dest} --only {g}",
+        }
     for g, ids in members.items():
         if g not in spans:
             continue
@@ -707,15 +843,17 @@ def main_layers(out, frames, dest, only):
     scene_colours(out)
     air = air_label_offsets(out)
     members = group_members()
-    groups = [g for g in members if (not only or g in only)]
-    if only and set(only) - set(members):
-        raise SystemExit(f"unknown layer(s): {sorted(set(only) - set(members))}; known: {list(members)}")
+    off = switched_off_layers()                  # nothing on: their PNGs are removed, no files written
+    known = list(members) + [g for g in off if g not in members]
+    groups = [g for g in known if (not only or g in only)]
+    if only and set(only) - set(known):
+        raise SystemExit(f"unknown layer(s): {sorted(set(only) - set(known))}; known: {known}")
     spans = {g: [] for g in groups}
     todo = set(frames)
     if only:                         # only the selected layers' windows need drawing (stale files elsewhere are removed)
         efr = element_frames()
-        todo = set().union(*(window(efr[i]) for g in groups for i in members[g]))
-        if any("b5.inset" in members[g] for g in groups):           # the inset outline follows the renderer's meta
+        todo = set().union(*(window(efr[i]) for g in groups for i in members.get(g, [])))
+        if any("b5.inset" in members.get(g, []) for g in groups):   # the inset outline follows the renderer's meta
             todo |= {f for f in frames if (load_meta(out, f) or {}).get("inset")}
         todo &= set(frames)
     t0 = time.time()
@@ -735,7 +873,8 @@ def main_layers(out, frames, dest, only):
         write_manifest(dest.parent / "layers_2d.json", out, dest, spans, members)
     print(f"layers: {len(groups)} groups x {len(frames)} frames in {time.time() - t0:.1f} s; air label {air}")
     for g in groups:
-        print(f"  {g}: {len(spans[g])} files, runs {runs(spans[g])}")
+        print(f"  {g}: " + (f"switched off (groups {', '.join(off[g])}): no files" if g in off else
+                            f"{len(spans[g])} files, runs {runs(spans[g])}"))
 
 
 def main_cards(out, dest):
@@ -749,6 +888,10 @@ def main_cards(out, dest):
         cvs, _ = compose(out, f, air, layers=True, card=True)
         ok = g in cvs and save_layer(cvs[g], dest / f"{g}.png")
         print(f"  card {g}: frame {f}{'' if ok else ' (nothing drawn)'}")
+    for g, groups in switched_off_layers().items():          # no card for a layer that is switched off
+        had = (dest / f"{g}.png").exists()
+        (dest / f"{g}.png").unlink(missing_ok=True)
+        print(f"  card {g}: switched off (groups {', '.join(groups)})" + ("; old card removed" if had else ""))
     guide_margins(dest / "_guide_margins.png")
     print(f"cards and guide in {dest}")
 

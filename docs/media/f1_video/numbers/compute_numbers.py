@@ -13,10 +13,11 @@
 Every number that appears on screen is computed here from the run's own files:
   car2/runs/s40_re2750/{summary.json, history.npz, mean_fields.npz, geometry.npz, run.log}
   car2/runs/s30_re2750/summary.json      (second-grid check; "pending" until it exists)
-  car2/runs/s40_re5500, s40_re11000      (rejected higher-Re attempts)
+  car2/runs/s40_re5500, s40_re11000      (rejected higher-Re attempts; their wing Cl for the B5 caveats, fix5)
   validate_refinement.json / .log        (sphere check)
   car2/car_run.py, samples/stl/make_tunnel_car.py (constants the run used, parsed, not retyped)
-  /proc/cpuinfo                          (CPU model)
+(fix5 TV-1: the CPU model is no longer read: /proc/cpuinfo describes the VM this script runs on, not the run's,
+which recorded only its core count.)
 The only typed inputs are the stated assumptions for the real-car comparison (air at 20 C,
 1 atm, Sutherland's law, two road speeds) and presentation choices (frame ranges, rounding).
 Style values are parsed from the galaxy LinkedIn cut's source and config.
@@ -56,6 +57,12 @@ CAR_RUN = SCRATCH / "car2" / "car_run.py"
 GEN = next((p / "samples/stl/make_tunnel_car.py" for p in HERE.parents if (p / "samples/stl/make_tunnel_car.py").is_file()), Path("/home/user/Aero/samples/stl/make_tunnel_car.py"))   # the Aero repo above this folder, else the original clone
 VAL_JSON = SCRATCH / "validate_refinement.json"
 VAL_LOG = SCRATCH / "validate_refinement.log"
+# fix3b TB-5: the same sphere check re-run on the Aero HEAD that the car run's solver is part of (optional files)
+VAL_HEAD_JSON = SCRATCH / "validate_refinement_head.json"
+VAL_HEAD_SRC = SCRATCH / "validate_refinement_head_source.json"
+# fix3b TB-3: the run whose snapshots move the smoke (a continuation of RUN), not the force run
+RUN_SMOKE = RUNS / "s40_re2750_unsteady"
+SMOKE_GEN_LOG = HERE.parent / "smoke" / "final" / "data" / "gen_log.json"
 ASSETS = HERE.parent / "assets"               # = SCRATCH / "video" / "assets" in the scratch layout
 GAL = Path("/home/user/nathan-w123/galaxy-collision-sim/render")
 FONT = next((p for p in (Path("/usr/share/fonts/opentype/inter/Inter-Bold.otf"), HERE / "fonts" / "Inter-Bold.otf")
@@ -63,8 +70,14 @@ FONT = next((p for p in (Path("/usr/share/fonts/opentype/inter/Inter-Bold.otf"),
 
 W, H, FPS, NFRAMES = 1080, 1350, 30, 690
 MINUS = "\u2212"
+# Smoke cut: layer 05 is smoke (dye carried by the solver's unsteady snapshots), white and not coloured by
+# speed, so the tracer speed legend (layer 13_tracer_legend: words, end speeds, gradient bar) is not drawn and
+# its end speeds (tracer_speed_range.display_lo/hi) leave the screen.  The copy.json entries legend.tracers,
+# legend.tracers.lo and legend.tracers.hi are kept but unused.  The one switch is copy.json
+# groups.tracer_legend.enabled (false; true brings the legend back for a tracer cut); TRACER_LEGEND, set
+# from it below once the groups are loaded, is only a read-only alias of that switch.
 BEATS = {"B1": (0, 89), "B2": (90, 179), "B3": (180, 269), "B4": (270, 419),
-         "B5": (420, 547), "B6": (548, 615), "B7": (616, 689)}   # review fixes: B5 +8 frames, B6/B7 later
+         "B5": (420, 539), "B6": (540, 615), "B7": (616, 689)}   # review fixes: B5 +8 frames, B6/B7 later; fix3 T11: B6 starts 8 frames earlier (from B5) so its hold is 2.27 s, not 2.00 s
 
 N = {}                                         # key -> entry (numbers.json)
 
@@ -75,6 +88,89 @@ import copytext  # noqa: E402
 COPY_PATH = Path(sys.argv[sys.argv.index("--copy") + 1]) if "--copy" in sys.argv else HERE.parent / "edit" / "copy.json"
 COPY = copytext.load(COPY_PATH)
 COPY_USED = set()
+
+# ---- element groups: copy.json "groups" switches each one on or off ("enabled").  A group that is off
+#      draws nothing (its elements are left out of text.json, compose.py skips its graphics) but its copy
+#      entries are still filled, so a bad template is caught while it is off.  'default' applies when
+#      copy.json has no entry for the group (an older copy.json: the video as posted).
+#      elements: text.json element ids; graphics: what compose.py draws itself (layout.json box ids);
+#      copy: copy.json entries the group shows ('*' = prefix); layer: the 2D layer they are drawn into.
+GROUP_DEFS = {
+    "b1.headline": {"layer": "10_b1_headline", "elements": ["b1.headline"], "copy": ["b1.headline"]},
+    "b2.caption": {"layer": "11_b2_caption", "elements": ["b2.caption"], "copy": ["b2.caption"]},
+    "b2.compare": {"layer": "11_b2_caption", "elements": ["b2.compare"], "copy": ["b2.compare"]},
+    "b2.air_label": {"layer": "12_b2_air_label", "elements": ["b2.air_label"], "graphics": ["b2.arrow3d"],
+                     "copy": ["b2.air_label"]},
+    "tracer_legend": {"layer": "13_tracer_legend", "elements": ["legend.tracers", "legend.tracers.lo", "legend.tracers.hi"],
+                      "graphics": ["legend.tracers.bar"], "copy": ["legend.tracers*"]},
+    "b3.context": {"layer": "14_b3_equation", "elements": ["b3.context"], "copy": ["b3.context"]},
+    "b3.equation": {"layer": "14_b3_equation", "elements": ["b3.equation"], "copy": ["b3.equation"]},
+    "b3.method": {"layer": "15_b3_method", "elements": ["b3.method"], "copy": ["b3.method"]},
+    "b4.caption": {"layer": "16_b4_caption", "elements": ["b4.caption"], "copy": ["b4.caption"]},
+    "b4.readout": {"layer": "17_b4_readout", "graphics": ["b4.readout.line", "b4.readout.step"],
+                   "copy": ["b4.readout.cd", "b4.readout.cl", "b4.readout.cl_final", "b4.readout.hidden",
+                            "b4.readout.line", "b4.readout.step"]},
+    "b4.readout.note": {"layer": "17_b4_readout", "graphics": ["b4.readout.note"], "copy": ["b4.readout.note_*"]},
+    "b4.sparkline": {"layer": "18_b4_sparkline", "graphics": ["b4.sparkline", "b4.sparkline.label"],
+                     "copy": ["b4.sparkline_label"]},
+    "b4.progress": {"layer": "19_b4_progress", "graphics": ["b4.timeline"], "copy": []},
+    "persist.re": {"layer": "20_re_tag", "elements": ["persist.re"], "copy": ["persist.re"]},
+    "b5.title": {"layer": "21_b5_claims", "elements": ["b5.title"], "copy": ["b5.title"]},
+    "b5.claim1": {"layer": "21_b5_claims", "elements": ["b5.claim1"], "copy": ["b5.claim1"]},
+    "b5.claim2": {"layer": "21_b5_claims", "elements": ["b5.claim2"], "copy": ["b5.claim2"]},
+    "b5.cp_key": {"layer": "21_b5_claims", "elements": ["b5.cp_key.low", "b5.cp_key.high"],
+                  "graphics": ["b5.cp_key.chip.low", "b5.cp_key.chip.high"],
+                  "copy": ["b5.cp_legend.low", "b5.cp_legend.high"], "default": False},
+    "b5.inset": {"layer": "22_b5_inset_frame_label", "layer_3d": "06_inset_underside", "elements": ["b5.inset_label"],
+                 "graphics": ["b5.inset"], "copy": ["b5.inset_label"]},
+    "b5.cp_legend": {"layer": "23_b5_cp_legend", "elements": ["b5.cp_legend.high", "b5.cp_legend.low"],
+                     "graphics": ["b5.cp_legend.bar"], "copy": ["b5.cp_legend.high", "b5.cp_legend.low"]},
+    "b5.bars": {"layer": "24_b5_bars", "elements": ["b5.bars_title", "b5.bars_axis.*", "b5.bar_label.*", "b5.bar_value.*"],
+                "graphics": ["b5.bar.*", "b5.bars.axis", "b5.bars.sep"],
+                "copy": ["b5.bars_title", "b5.bars_axis.*", "b5.bar_label.*", "b5.bar_value.*"]},
+    "b6.check": {"layer": "25_b6_sphere", "elements": ["b6.check"], "copy": ["b6.check"]},
+    "b6.grid": {"layer": "25_b6_sphere", "elements": ["b6.grid"], "copy": ["b6.grid"]},
+    "b7.end_card": {"layer": "26_b7_end_card", "elements": ["b7.end_title", "b7.end_sub"], "copy": ["b7.end_title", "b7.end_sub"]},
+}
+GROUPS_CFG = copytext.load_groups(COPY_PATH)
+_bad = sorted(set(GROUPS_CFG) - set(GROUP_DEFS))
+if _bad:
+    raise SystemExit(f"copy.json groups: unknown group(s) {_bad}; known: {list(GROUP_DEFS)}")
+
+
+def _match(pats, eid):
+    return any(eid == p or (p.endswith("*") and eid.startswith(p[:-1])) for p in pats)
+
+
+def on(group):
+    """Is element group `group` switched on (copy.json groups.<group>.enabled, else its default)?"""
+    if group in GROUPS_CFG:
+        return GROUPS_CFG[group]["enabled"]
+    return GROUP_DEFS[group].get("default", True)
+
+
+TRACER_LEGEND = on("tracer_legend")      # the smoke cut's switch: an alias of copy.json groups.tracer_legend (see top)
+
+
+def group_of(eid):
+    """The group a text.json element or compose.py graphic id belongs to."""
+    for g, d in GROUP_DEFS.items():
+        if _match(d.get("elements", []) + d.get("graphics", []), eid):
+            return g
+    raise KeyError(f"element {eid!r} is in no GROUP_DEFS group")
+
+
+def groups_of_entry(key):
+    """The groups that show copy.json entry `key` (none for unit.*, word.*, voxel.*)."""
+    return [g for g, d in GROUP_DEFS.items() if _match(d.get("copy", []), key)]
+
+
+def groups_json():
+    """text.json 'groups': every group resolved (enabled, layer, ids), for compose.py and check_layout.py."""
+    return {g: {"enabled": on(g), "layer": d["layer"], **({"layer_3d": d["layer_3d"]} if "layer_3d" in d else {}),
+                "elements": d.get("elements", []), "graphics": d.get("graphics", []), "copy_entries": d.get("copy", []),
+                "source": "copy.json groups" if g in GROUPS_CFG else "default"}
+            for g, d in GROUP_DEFS.items()}
 
 
 def ct(key, **local):
@@ -119,6 +215,7 @@ WORD_DISPLAYS = {
     "cells": lambda v: f"{v / 1e6:.1f} {unit('million')}",
     "car_length": lambda v: f"{v:g} {unit('m')}",
     "cl_word": lambda v: (lambda up, down: up if N["cl"]["value"] > 0 else down)(ct("word.lift"), ct("word.downforce")),
+    "size30.cl_word": lambda v: ct("word.lift") if v > 0 else ct("word.downforce"),
     "real_f1.re_200kmh": lambda v: f"{v / 1e6:.0f} {unit('million')}",
     "real_f1.re_300kmh": lambda v: f"{v / 1e6:.0f} {unit('million')}",
     "real_f1.speeds_kmh": lambda v: f"{v[0]:.0f}\u2013{v[1]:.0f} {unit('km_h')}",
@@ -189,13 +286,6 @@ def load_generator():
     return mod
 
 
-def cpu_model():
-    for line in Path("/proc/cpuinfo").read_text().splitlines():
-        if line.startswith("model name"):
-            return line.split(":", 1)[1].strip()
-    return "unknown"
-
-
 def first_log_line(path):
     return Path(path).read_text().splitlines()[0]
 
@@ -251,10 +341,8 @@ def run_numbers():
     put("mlups", mlups, f"{mlups:.1f} million cell updates/s", src_sum, "cells / s_per_step / 1e6")
     cores = int(S["host"]["cores"])
     put("cores", cores, f"{cores}", src_sum, "summary.host.cores (os.cpu_count() in the run)")
-    cpu = cpu_model()
-    put("cpu_model", cpu, cpu, "/proc/cpuinfo", "first 'model name' line of the CURRENT VM (not on screen). The run "
-        "recorded only its core count (summary.host.cores); it finished before this VM booted, so the CPU model is "
-        "probably the same VM type but not recorded")
+    # fix5 TV-1: no cpu_model entry any more (it was /proc/cpuinfo of whatever VM ran this script, not the run's VM;
+    # the run recorded only its core count)
     L_cells = float(info["L_cells"])
     car_len = float(consts["CAR_LENGTH_M"])
     cell_m = car_len / L_cells
@@ -511,10 +599,12 @@ def part_reference_numbers(F):
     put("claim.wings_no_net_downforce", min(allw) >= 0, "yes" if min(allw) >= 0 else "NO", src,
         "front + rear wing Cl >= 0 on both grids, inlet reference and all five local references "
         f"(min {min(allw):+.3f}, max {max(allw):+.3f})", values=allw)
-    put("claim.no_ground_effect_suction",
-        loc.get("floor_underside_median", 0) >= loc.get("body_upward_median", 0) - 0.02 and
-        ck["floor_underside_median"] >= ck["body_upward_median"] - 0.02,
-        "supported", "assets/checks.json cp + cp.local",
+    # fix3 T8: the display follows the test (it was the typed string 'supported' whatever the result), and
+    # build_text() refuses to lay out b5.claim1 while it is False.  CLAIM_TIE_TOL is a presentation choice:
+    # the two medians count as equal within 0.02 (they are shown to 2 decimals); it is stated in 'how'.
+    ok_floor = bool(loc.get("floor_underside_median", 0) >= loc.get("body_upward_median", 0) - CLAIM_TIE_TOL and
+                    ck["floor_underside_median"] >= ck["body_upward_median"] - CLAIM_TIE_TOL)
+    put("claim.no_ground_effect_suction", ok_floor, claim_display(ok_floor), "assets/checks.json cp + cp.local",
         "the floor's underside is in no more suction than the top of the car, in either reference "
         f"(local: underside {loc.get('floor_underside_median', float('nan')):+.3f} vs body top {loc.get('body_upward_median', float('nan')):+.3f}; "
         f"inlet: {ck['floor_underside_median']:+.3f} vs {ck['body_upward_median']:+.3f}); under-floor air "
@@ -522,6 +612,14 @@ def part_reference_numbers(F):
         f"{min(r40['defs'][d]['parts_cl_local']['floor+diffuser'] for d in FF_DEFS):+.3f} .. "
         f"{max(r40['defs'][d]['parts_cl_local']['floor+diffuser'] for d in FF_DEFS):+.3f} (solver, inlet ref: {F['pcl']['floor+diffuser']:+.3f})")
     return out, bars
+
+
+CLAIM_TIE_TOL = 0.02      # see claim.no_ground_effect_suction
+
+
+def claim_display(ok):
+    """numbers.json display of the floor claim's test (fix3 T8): never 'supported' when it is not."""
+    return "supported" if ok else "NOT SUPPORTED"
 
 
 def wing_numbers(re_L, car_len, cell_m, nu_air):
@@ -665,6 +763,64 @@ def sphere_numbers():
     return e_plain, e_ref, c_ref, c_fine
 
 
+def sphere_head_numbers():
+    """fix3b TB-5: validate_refinement.json is from 2026-12-21, before the solver commits the car run used. The
+    same script (tools/validate_refinement.py, same arguments) re-run on that HEAD: its Cd values next to the
+    ones on screen. Its timings ran next to other jobs and are not used."""
+    import datetime as _dt
+    t = _dt.datetime.fromtimestamp(VAL_JSON.stat().st_mtime, _dt.timezone.utc)
+    put("sphere.run_date", t.strftime("%Y-%m-%d"), t.strftime("%Y-%m-%d"), rel(VAL_JSON),
+        "file time (UTC) of validate_refinement.json: the JSON itself has no timestamp (not on screen)")
+    if not VAL_HEAD_JSON.exists():
+        put("sphere.head_rerun", {"status": "not run"}, "not run", rel(VAL_HEAD_JSON), "no re-run on HEAD found")
+        return
+    J = json.loads(VAL_HEAD_JSON.read_text())
+    src = json.loads(VAL_HEAD_SRC.read_text()) if VAL_HEAD_SRC.exists() else {}
+    r, r0 = J["runs"], json.loads(VAL_JSON.read_text())["runs"]
+    e_ref = r["refined"]["cd"] / r["all-fine"]["cd"] - 1
+    e_plain = r["plain"]["cd"] / r["all-fine"]["cd"] - 1
+    same = f"{100 * abs(e_ref):.1f}%" == N["sphere.err_local_abs"]["display"]
+    v = {"status": "final", "commit": src.get("commit"), "ran": [src.get("started"), src.get("finished")],
+         "solver_last_changed": src.get("lbm_last_change"), "args": {k: J[k] for k in ("re", "collision", "steps")},
+         "cd": {k: r[k]["cd"] for k in r}, "cd_on_screen_run": {k: r0[k]["cd"] for k in r0},
+         "err_local": e_ref, "err_coarse": e_plain, "max_cd_change": max(abs(r[k]["cd"] / r0[k]["cd"] - 1) for k in r),
+         "same_display": same}
+    put("sphere.head_rerun", v, f"{100 * abs(e_ref):.1f}% (on screen {N['sphere.err_local_abs']['display']}: "
+        + ("same" if same else "DIFFERENT") + ")", rel(VAL_HEAD_JSON),
+        "tools/validate_refinement.py re-run on the Aero HEAD in validate_refinement_head_source.json (git archive of "
+        "aero/ and tools/, same default arguments): |Cd_refined / Cd_all-fine - 1|; the on-screen value still comes "
+        "from validate_refinement.json. Its timings are not used (other jobs ran next to it). Not on screen")
+
+
+def smoke_run_numbers(S40):
+    """fix3b TB-3: the smoke on screen is moved by the snapshots of a continuation run, not by the force run."""
+    p = RUN_SMOKE / "run_info.json"
+    if not p.exists():
+        put("smoke_run", {"status": "missing"}, "missing", rel(p), "run_info.json not found")
+        return
+    J = json.loads(p.read_text())
+    src = rel(p)
+    assert J["status"] == "ok" and int(J["step0"]) == int(S40["steps_done"]) and float(J["re_L"]) == float(S40["re_L"])
+    wall = sum(float(x["wall_s"]) for x in J["sessions"])
+    a, b = int(J["step0"]), int(J["final_step"])
+    put("smoke_run.steps", [a, b], f"{a:,}\u2013{b:,}", src,
+        "run_info step0 .. final_step: the Size-40 Re-2,750 case continued from the force run's last checkpoint "
+        f"({Path(J['src_ckpt']).name}), so its steps follow the force run's", snapshot_every=int(J["every"]),
+        snapshots=int(J["snaps_written"]))
+    put("smoke_run.wall_time", wall, f"{wall / 60:.0f}", src, "sum of run_info sessions wall_s / 60, minutes",
+        unit="minutes", display_seconds=f"{wall:,.0f} s")
+    put("smoke_run.threads", int(J["numba_threads"]), f"{int(J['numba_threads'])}", src, "run_info numba_threads")
+    tot = wall + float(S40["wall_s"])
+    put("compute_total_minutes", tot, f"{tot / 60:.0f}", src + " + " + rel(RUN / "summary.json"),
+        "force run wall_s + smoke continuation wall_s, minutes (not on screen; the B4 caption's minutes are the "
+        "force run's)")
+    if SMOKE_GEN_LOG.exists():
+        g = json.loads(SMOKE_GEN_LOG.read_text())["summary"]
+        put("smoke_run.snapshots_used", int(g["snapshots_loaded"]), f"{int(g['snapshots_loaded']):,}", rel(SMOKE_GEN_LOG),
+            f"gen_log summary.snapshots_loaded: snapshots smoke/final/gen_smoke.py read for the {g['frames']} video "
+            "frames and their pre-roll")
+
+
 def size30_numbers(S40, F):
     p = RUN30 / "summary.json"
     if p.exists():
@@ -692,6 +848,17 @@ def size30_numbers(S40, F):
             put("size30.floor_share", fl30, f"{100 * fl30:.0f}%", rel(p), "as floor_share_of_downforce, Size 30")
             put("size30.wings_net_cl", S["parts_cl"]["front_wing"] + S["parts_cl"]["rear_wing"],
                 sgn(S["parts_cl"]["front_wing"] + S["parts_cl"]["rear_wing"]), rel(p), "as wings_net_cl, Size 30")
+            # fix3b TB-6: the values of the optional car-grid card (copy.json group b6.grid, off by default)
+            put("size30.cd_vs_size40", dcd, pct(dcd, 0), rel(p) + " + " + rel(RUN / "history.npz"),
+                f"Cd_Size30 / Cd_Size40 - 1 = {S['cd_mean']:.4f} / {F['cd_m']:.4f} - 1 = {100 * dcd:+.2f}% "
+                "(each over its own second half), shown to whole percent")
+            put("size30.cl_word", S["cl_mean"], wd("size30.cl_word", S["cl_mean"]), rel(p),
+                f"sign of the Size-30 mean Cl ({sgn(S['cl_mean'], 3)}): word.lift if positive, else word.downforce")
+            same = (S["cl_mean"] > 0) == (F["cl_m"] > 0)
+            put("claim.lift_sign_both_grids", same, "yes" if same else "NO", rel(p) + " + " + rel(RUN / "history.npz"),
+                f"the mean Cl has the same sign on both grids (Size 40 {sgn(F['cl_m'], 3)}, Size 30 {sgn(S['cl_mean'], 3)}); "
+                "the card's 'still' rests on it. The size does not hold: "
+                f"Cl {pct(S['cl_mean'] / F['cl_m'] - 1, 0)} on Size 30")
         else:
             put("size30", e, f"invalid: {S.get('status')}", rel(p), "summary.json status")
         return
@@ -750,6 +917,55 @@ def rejected_numbers():
     out["re11000_last_umax_over_u0"] = float(um.group(1)) if um else None
     put("rejected_higher_re", out, "Re 5,500 and 11,000 rejected", rel(RUNS),
         "s40_re5500/summary.json status; LADDER_DONE; last |u|max/u0 in s40_re11000/run.log")
+
+
+def rejected_wing_numbers():
+    """fix5 TV-2 (not on screen; a caveat of the B5 line): front + rear wing Cl of the two rejected higher-Re attempts,
+    the solver's only data above Re 2,750. Both fail the run's validity check (noise in the incoming air), so this is
+    weak evidence, but both show net wing downforce. The Re 2,750 run over the same early window is given next to them.
+    Read from history.npz parts (y force / qA, as car_run.py's parts_cl); run in both modes (--wording-only too)."""
+    def wings(run, a0, a1):
+        h = np.load(run / "history.npz")
+        names = [str(x) for x in h["parts_names"]]
+        p = h["parts"][a0:a1, :, 1].mean(0) / float(h["qA"])
+        fw, rw = float(p[names.index("front_wing")]), float(p[names.index("rear_wing")])
+        return {"front": fw, "rear": rw, "net": fw + rw, "steps": [a0 + 1, a1]}
+    out = {}
+    r55, r11 = RUNS / "s40_re5500", RUNS / "s40_re11000"
+    if (r55 / "history.npz").exists():
+        n = len(np.load(r55 / "history.npz")["cl"])
+        out["re5500"] = wings(r55, n // 2, n)           # the second half of the steps it ran: its summary's parts_cl window
+        if (r55 / "summary.json").exists():
+            pc = json.loads((r55 / "summary.json").read_text()).get("parts_cl", {})
+            out["re5500"]["same_as_summary_parts_cl"] = bool(
+                pc and abs(pc["front_wing"] - out["re5500"]["front"]) < 1e-9 and abs(pc["rear_wing"] - out["re5500"]["rear"]) < 1e-9)
+            out["re5500"]["re"] = float(json.loads((r55 / "summary.json").read_text())["re_L"])
+        out["re2750_same_window"] = wings(RUN, n // 2, n)
+    if (r11 / "history.npz").exists():
+        n = len(np.load(r11 / "history.npz")["cl"])
+        out["re11000"] = wings(r11, 0, n)               # aborted (free stream corrupted): every step it ran
+    if "re5500" not in out:
+        return
+    r = out["re5500"]
+    put("rejected_higher_re.wings_cl", out,
+        f"front + rear {sgn(r['net'], 3)} at Re {r.get('re', 5500):,.0f}", rel(RUNS),
+        "front_wing + rear_wing Cl = mean of history.npz parts[:, :, 1] / qA: s40_re5500 over the second half of the 3,750 "
+        "steps it ran (= its summary.json parts_cl), s40_re2750 over the same steps, s40_re11000 over all its steps. "
+        "Not on screen")
+
+
+def confinement_numbers():
+    """fix5 TV-3: how confined the tunnel is (the Cd / Cl caveat): its height (slip ceiling) and span (periodic sides)
+    from the grid and the cell size, and the car's frontal area over that cross-section. From numbers.json entries,
+    so it runs in both modes. Not on screen."""
+    nx, ny, nz = N["grid"]["value"]
+    c = N["cell_size"]["value"] / 1000.0
+    hgt, span, a = ny * c, nz * c, N["frontal_area"]["value"]
+    put("tunnel.blockage", a / (hgt * span), f"{100 * a / (hgt * span):.1f}%", N["grid"]["source"],
+        "frontal_area / (ny * cell_size * nz * cell_size): the car's frontal area over the tunnel cross-section "
+        "(height to the slip ceiling x periodic span). Not on screen",
+        height_m=f"{hgt:.1f} m", span_m=f"{span:.1f} m", cross_section_m2=f"{hgt * span:.1f} m\u00b2",
+        frontal_area_m2=N["frontal_area"]["display"])
 
 
 # ----------------------------------------------------------------------------- style (parsed)
@@ -814,7 +1030,13 @@ def style_from_galaxy():
                      "label": int(A["label_px"]), "clock": int(A["clock_px"]), "readout": OS,
                      "context": int(A["context_px"]), "bar_label_this_video": 32,
                      "bar_label_note": "32 px is this video's own choice (6 bar rows must fit the bottom band); the "
-                                       "galaxy cut's smallest text is 38 px"},
+                                       "galaxy cut's smallest text is 38 px",
+                     "caption_this_video": CAPTION_PX,
+                     "caption_note": "the four short captions of the simplified script (b2.caption, b3.method, b4.caption, "
+                                     "b6.check) share one size, a step above 'label' since there are fewer words (chosen "
+                                     "when b6.check was one line: 939 px of 952 at 47 px, 959 px at 48; since fix3 the widest "
+                                     "line is b3.method's second, 932 px). The B2 Re line (b2.compare) is small text, "
+                                     "'readout' size. Without this key they fall back to 'label'"},
         "superscript": {"scale": sup_scale, "rise": sup_rise, "markup": "word^{sup}"},
         "leading": {"block": lead, "galaxy_v1_headline": h_lead, "galaxy_v1_caption": c_lead,
                     "block_height": "(lines-1)*lead*size + ascent + 0.6*descent"},
@@ -836,14 +1058,30 @@ def style_from_galaxy():
             "fade_out_alpha": "a(f) = ease((e + 5 - f) / 5) for f in [e+1, e+4]; 0 after",
             "settle": {"per_word_delay_frames": settle_stagger, "duration_frames": settle_dur, "rise_px": settle_dy,
                        "alpha": "1 from the first frame (only position moves)",
-                       "formula": "e = ease((f - s0 - k*2)/14); dy = (1-e)*12"},
+                       "formula": "e = ease((f - s0 - k*2)/14); dy = (1-e)*12",
+                       "max_spread_frames_this_video": SETTLE_SPREAD,
+                       "spread_note": "this video's addition (fix3 VC-6): the last word of a card starts at most "
+                                      f"{SETTLE_SPREAD} frames after the first, so a card of n > {SETTLE_SPREAD // settle_stagger + 1} words "
+                                      f"uses a per-word delay of {SETTLE_SPREAD}/(n-1) frames instead of {settle_stagger}; "
+                                      f"every card is settled {SETTLE_SPREAD + settle_dur} frames after its first frame "
+                                      "(cards of up to 8 words are unchanged)"},
             "reveal": {"stagger_frames": stagger_default, "duration_frames": dur_default, "rise_px": reveal_dy,
                        "formula": "e = ease((f - s0 - k*stagger)/dur); alpha = min(e, out); dy = (1-e)*14",
                        "label_stagger_used": [2, 1, 0]},
             "static": {"formula": f"alpha = min(ease((f - s0 + 1)/6), ease((s1 - f)/{out_fade}))"},
             "out_fade_frames": out_fade,
             "lock_pulse": {"amplitude": pulse_amp, "duration_frames": pulse_dur,
-                           "formula": "scale = 1 + 0.14*(1 - ease((f - lock)/9)) about the block centre"},
+                           "formula": "scale = 1 + 0.14*(1 - ease((f - lock)/9)) about the block centre",
+                           "ramp_in_frames_this_video": PULSE_RAMP_IN,
+                           "ramp_note": "this video's addition (fix3 VC-5): the scale rises over the first "
+                                        f"{PULSE_RAMP_IN} frames, a = ease((f - lock + 1)/{PULSE_RAMP_IN}), then eases back "
+                                        f"over {pulse_dur}: scale = 1 + amp * (a if f < lock + {PULSE_RAMP_IN - 1} else "
+                                        f"1 - ease((f - lock - {PULSE_RAMP_IN - 1})/{pulse_dur})); no one-frame jump",
+                           "new_words_fade_in_frames_this_video": LOCK_WORD_FADE,
+                           "new_words_note": "this video's addition (fix3b TB-9): the words the final line adds to the "
+                                             f"counting line (' ({{cl_word}})') fade in over {LOCK_WORD_FADE} frames with the "
+                                             f"pulse, alpha = ease((f - lock + 1)/{LOCK_WORD_FADE}); they appeared at full "
+                                             "alpha on the lock frame"},
             "hero_headline": "frame 0 is the poster frame: draw the headline fully settled at frame 0 (no settle "
                              "offset); the galaxy 'settle' mode would leave words 12 px low at frame 0",
         },
@@ -939,26 +1177,36 @@ def render_block(text, size, st, align="center", pad=8, tnum=False):
 
 # ----------------------------------------------------------------------------- text.json
 # Frame plan (review fixes V1 V4 V5 V7 V9 V16 N13): one card per region at a time; every card >= 60 full frames.
-#   top band   : B1 headline 0-81 | B2 90-171 | B3 180-261 | B4 270-411 | B5 420-543 | B6 552-611 | B7 620-681
+#   top band   : B1 headline 0-81 | B2 90-171 | B3 180-261 | B4 270-411 | B5 420-535 | B6 544-611 | B7 620-681
+#                (fix3 T11: B6 was 552-611 = 2.00 s, no margin; 8 frames moved from B5 (was 420-543, 4.13 s) to B6.
+#                 car.html does not read the B5/B6 windows, only cp_mix: fix3b TB-2 moved the Cp fade-out from
+#                 540-552 to 532-544 (CP_MIX below), so 03_car and 05_smoke were re-rendered on 533-551; its 'valid'
+#                 camera beat (540) is unchanged)
 #   bottom band: B2-B3 tracer legend 90-261, B3 method 180-261 | B4 readout 270-411 | B5 inset 420-479,
 #                bars 488-547 | free 552-689 (the hero framing lets the car sit lower over the loop seam)
-#   right column: Re tag 180-611 (B3-B6), Cp legend 420-543
+#   right column: Re tag 180-611 (B3-B6), Cp legend 420-535
 FR = {
     "b1": {"fade_in": [686, 689], "full": [0, 81], "fade_out": [82, 85]},
     "b2": {"fade_in": [86, 89], "full": [90, 171], "fade_out": [172, 175]},
     "b3": {"fade_in": [176, 179], "full": [180, 261], "fade_out": [262, 265]},
     "b4": {"fade_in": [266, 269], "full": [270, 411], "fade_out": [412, 415]},
-    "b5": {"fade_in": [416, 419], "full": [420, 543], "fade_out": [544, 547]},
+    "b5": {"fade_in": [416, 419], "full": [420, 535], "fade_out": [536, 539]},
     "b5_inset": {"fade_in": [416, 419], "full": [420, 479], "fade_out": [480, 483]},
     "b5_bars": {"fade_in": [484, 487], "full": [488, 547], "fade_out": [548, 551]},
-    "b5_legend": {"fade_in": [416, 419], "full": [420, 543], "fade_out": [544, 547]},
-    "b6": {"fade_in": [548, 551], "full": [552, 611], "fade_out": [612, 615]},
+    "b5_legend": {"fade_in": [416, 419], "full": [420, 535], "fade_out": [536, 539]},
+    "b6": {"fade_in": [540, 543], "full": [544, 611], "fade_out": [612, 615]},
     "b7": {"fade_in": [616, 619], "full": [620, 681], "fade_out": [682, 685]},
     "re": {"fade_in": [176, 179], "full": [180, 611], "fade_out": [612, 615]},
     "legend": {"fade_in": [86, 89], "full": [90, 261], "fade_out": [262, 265]},
 }
-# Cp on the car (car.html): ramps in over CP_IN so it is fully on at B5's first frame, out over CP_OUT
-CP_MIX = {"in": [408, 420], "out": [540, 552]}
+# a window that is never on screen: what text.json gives a 3D element whose group is off (car.html reads
+# text.json inset.frames, so an unchanged car.html then draws no inset; compose.py skips it too)
+FR_NEVER = {"fade_in": [-1, -1], "full": [-1, -1], "fade_out": [-1, -1]}
+# Cp on the car (car.html): ramps in over CP_IN so it is fully on at B5's first frame, out over CP_OUT.
+# fix3b TB-2: the fade-out was 540-552, so B6 (fade-in 540-543, full from 544) sat over a car still in full
+# Cp colours with no key on screen. It now runs 532-544 with B5's own fade-out (536-539): the colours are 74% on
+# when the key starts to fade, 26% when B6 starts, 0 when B6 is fully on. car.html reads this (text.json cp_mix).
+CP_MIX = {"in": [408, 420], "out": [532, 544]}
 # the underside inset and the bars block (bottom band, left); Cp legend (right column) -- shared with car.html
 INSET_RECT = {"x": 64, "y": 1004, "w": 726, "h": 210}
 BARS = {"label_x": 64, "zero_x": 520, "lift_px": 270, "header_top": 1004, "total_top": 1056, "sep_y": 1105,
@@ -969,6 +1217,29 @@ BARS = {"label_x": 64, "zero_x": 520, "lift_px": 270, "header_top": 1004, "total
 CAR_BOX = {"normal": {"x0": 80, "x1": 1000, "y0": 362, "y1": 970},
            "hero": {"x0": 40, "x1": 1040, "y1": 1150, "zoom_relax": 0.30, "ramp_in": [580, 640], "full_from": 640, "full_to": 40, "ramp_out": [40, 110]}}
 CP_LEGEND = {"bar_x": 818, "bar_w": 12, "y0": 1110, "y1": 1206, "word_x": 840, "word_px": 38}
+# B5 colour key under the claim (group b5.cp_key): [chip] suction   [chip] pressure.  Chip colours are the
+# renderer's Cp map at t (0 = strongest suction .. 1 = strongest pressure; scene_info.json cp_stops)
+# one size for the four captions of the simplified script (style.json sizes_px.caption_this_video): 47 px,
+# chosen when b6.check was one line (939 px of the 952 between the margins); since fix3 the widest caption line
+# is b3.method's second line (932 px at 47 px)
+CAPTION_PX = 47
+# B5 top stack (title, claim, second claim, colour key, each switchable): the claim's sizes, largest first.
+# The first size (with the copy.json line breaks, else re-flowed onto one line where that fits) at which the
+# whole stack ends inside the top band (12 px above it at rest: the settle starts each word 12 px low) is used;
+# if no size fits, the same sizes again with the colour key 8 px (not 18) under the text above it. So any of
+# the B5 groups can be switched back on with one edit, and all of them together.
+CLAIM_SIZES = ("title", "equation", "clock", "label")          # style.json sizes_px keys: 58, 50, 48, 44
+# fix3 VC-6 / VC-5: this video's settle spread cap and pulse ramp (style.json animation; compose.py draws them)
+SETTLE_SPREAD = 14        # frames from the first word's start to the last word's (7 gaps x 2 frames = an 8-word card)
+PULSE_RAMP_IN = 3         # frames over which the B4 lock pulse grows (it jumped to its full 14% in one frame)
+LOCK_WORD_FADE = 4        # fix3b TB-9: frames over which the words the final line adds ('(lift)') fade in at the lock
+# fix3 T8: a claim is laid out only while the test it rests on is true (numbers.json value True)
+CLAIM_TESTS = {"b5.claim1": "claim.no_ground_effect_suction", "b5.claim2": "claim.wings_no_net_downforce",
+               "b6.grid": "claim.lift_sign_both_grids"}      # fix3b TB-6: the optional car-grid card
+REFUSED = []              # (element id, test key) of claims whose group is on but whose test is false
+CP_KEY = {"word_px": 38, "gap_above": 18, "chip_w": 40, "chip_h": 26, "chip_radius": 6, "chip_gap": 12,
+          "pair_gap": 40, "t_low": 0.1, "t_high": 0.9, "outline_px": 3}
+CP_KEY_GAP_TIGHT = 8      # the key's gap above when no claim size fits with CP_KEY gap_above (B5 fit rule)
 
 
 def build_text(st, F, bars):
@@ -978,22 +1249,44 @@ def build_text(st, F, bars):
     clock_base = st["layout"]["clock_baseline"]
     els = []
 
-    def el(id_, beat, text, size, band, align, x, y, frames, keys=(), mode="static", tnum=False, note=None):
+    def el(id_, beat, text, size, band, align, x, y, frames, keys=(), mode="static", tnum=False, note=None,
+           backing=(), copy_key=None):
+        """One text element.  number_keys: the values it shows (its template's placeholders; a key in `keys`
+        that the template no longer uses is dropped) plus `backing` (values the words rest on without
+        printing them, e.g. a claim).  Left out of text.json if its group is off (returned all the same,
+        so the layout below it can follow; below() tells the two apart)."""
         w, h = measure(text, size, tnum=tnum)
         if align == "center":
             x = (W - w) / 2
         if align == "right":
             x = W - M - w
-        keys = list(keys) + ([k for k in ct_keys(id_) if k not in keys] if id_ in COPY else [])
+        ck = copy_key or id_
+        tk = ct_keys(ck) if ck in COPY else []
+        keys = [k for k in keys if k in tk or k in backing] + [k for k in tk if k not in keys]
         e = {"id": id_, "beat": beat, "text": text, "size_px": size, "band": band, "align": align,
              "box": [round(x, 1), round(y, 1), round(x + w, 1), round(y + h, 1)], "frames": frames,
              "mode": mode, "tnum": tnum, "number_keys": keys}
+        if copy_key:
+            e["copy_key"] = copy_key
         if note:
             e["note"] = note
-        els.append(e)
+        test = CLAIM_TESTS.get(id_)
+        if test and on(group_of(id_)) and N.get(test, {}).get("value") is not True:
+            # fix3 T8: a claim whose test is false is not laid out (and check_layout() fails the run)
+            if (id_, test) not in REFUSED:
+                REFUSED.append((id_, test))
+            return e
+        if on(group_of(id_)):
+            els.append(e)
         return e
 
+    def below(prev, gap, y_default):
+        """Top of the next block: `gap` px under the lowest of `prev` that is on screen, else y_default."""
+        ys = [e["box"][3] for e in prev if any(x is e for x in els)]
+        return max(ys) + gap if ys else y_default
+
     re_s = d["re"]
+    cap = sz.get("caption_this_video", sz["label"])     # the simplified captions (style.json sizes_px)
     # ---- B1 hero (static: frame 0 is the poster frame, fully settled)
     head = ct("b1.headline")
     verbatim = head.replace("\n", " ")
@@ -1001,14 +1294,15 @@ def build_text(st, F, bars):
        note="the user's headline verbatim, 3 lines (2 lines need 1,020 px even at 64 px > 952); no line ends on 'and' "
             "(fix V17). Fully settled at frame 0 (poster frame); fades in over 686-689 so the loop is seamless.")
     # ---- B2 setup (fix N2: no 'Mach 0.17' next to Re; fix V19/N10: state the air)
-    e1 = el("b2.caption", "B2", ct("b2.caption"), sz["label"], "top", "left", M, M + 4, FR["b2"], mode="settle",
-            keys=["re", "car_length", "road_speed"],
+    e1 = el("b2.caption", "B2", ct("b2.caption"), cap, "top", "left", M, M + 4, FR["b2"], mode="settle",
+            keys=["re", "car_length", "road_speed"], backing=["road_speed"],
             note="the road moves at u0 (summary info.wheel_contact_speed_max / u0 = " + d["road_speed"] + "); the lattice "
                  f"Mach {d['mach_lattice']} is not shown (it would contradict Re {re_s} for real air)")
     t3 = ct("b2.compare", air_temp_c=f"{AIR_T_K - 273.15:.0f}")
-    el("b2.compare", "B2", t3, sz["readout"], "top", "left", M, e1["box"][3] + 12, FR["b2"], mode="settle",
-       keys=["real_f1.speeds_kmh", "real_f1.re_range", "air.nu"],
-       note="assumptions: L = 5.5 m, air at 20 C and 1 atm (nu from Sutherland), 200 and 300 km/h; see numbers.json")
+    el("b2.compare", "B2", t3, sz["readout"], "top", "left", M, below([e1], 12, M + 4), FR["b2"], mode="settle",
+       keys=["real_f1.speeds_kmh", "real_f1.re_range", "air.nu"], backing=["air.nu"],
+       note="small text (readout size, as the persistent Re tag; fix3 T5/VC-4): the run's Re and the real-car range. "
+            "Assumptions: L = 5.5 m, air at 20 C and 1 atm (nu from Sutherland), 200 and 300 km/h; see numbers.json")
     el("b2.air_label", "B2", ct("b2.air_label"), sz["label"], "scene", "left", 0, 0, FR["b2"],
        note="in the scene, next to the 3D inflow arrow ahead of the nose; position by the renderer (not over the car)")
     # ---- B3 method (fix N11: say BGK form)
@@ -1018,28 +1312,75 @@ def build_text(st, F, bars):
                  "the equation is the textbook BGK form of the same update")
     eq_text = ct("b3.equation")
     eq_im, eq_meta = render_block(eq_text, sz["equation"], st)
-    eq_y = ec["box"][3] + st["layout"]["context_to_equation_gap"]
+    eq_y = below([ec], st["layout"]["context_to_equation_gap"], M + 4)      # top of the band when the context line is off
     e = el("b3.equation", "B3", eq_text, sz["equation"], "top", "center", 0, eq_y, FR["b3"], mode="settle",
            note="drawn from equation.png (same layout); BGK form of the lattice Boltzmann update; settles as one block")
     e["png"] = "equation.png"
     e["png_meta"] = eq_meta
     e["png_xy"] = [round((W - eq_meta["png_w"]) / 2), round(eq_y - eq_meta["pad_px"])]
     meth = ct("b3.method")
-    wm, hm = measure(meth, sz["label"])
-    el("b3.method", "B3", meth, sz["label"], "bottom", "left", M, 1222 - hm - 20 - 12 - 30, FR["b3"], mode="settle",
-       note="the storyboard line verbatim, 3 lines; bottom band (the top band holds the equation)")
+    wm, hm = measure(meth, cap)
+    el("b3.method", "B3", meth, cap, "bottom", "left", M, 1222 - hm - 20 - 12 - 30, FR["b3"], mode="settle",
+       note="bottom band (the top band holds the equation); lattice Boltzmann streams particle distributions, "
+            "not particles (fix3 T3)")
     # ---- B4 readout
-    el("b4.caption", "B4", ct("b4.caption"), sz["label"], "top", "left", M, M + 4, FR["b4"],
+    el("b4.caption", "B4", ct("b4.caption"), cap, "top", "left", M, M + 4, FR["b4"],
        keys=["cells", "steps", "wall_time", "cores"], mode="settle")
     # ---- B5 reveal (fixes PHYS-1/2/3, N1, N3, N4, N9, V2, V3, V4)
     et = el("b5.title", "B5", ct("b5.title"), sz["label"], "top", "left", M, M + 4, FR["b5"],
-            mode="settle", keys=["ref.cp_ff_profile"],
+            mode="settle", keys=["ref.cp_ff_profile"], backing=["ref.cp_ff_profile"],
             note="the colours are Cp relative to the tunnel's own static pressure at the same x (assets car_cp_local.f32)")
-    c1 = el("b5.claim1", "B5", ct("b5.claim1"), sz["title"], "top", "left", M, et["box"][3] + 14, FR["b5"],
-            mode="settle", keys=["claim.no_ground_effect_suction", "cp_local.floor_underside_median", "u.under_floor_s40"],
-            note=N["claim.no_ground_effect_suction"]["how"])
-    el("b5.claim2", "B5", ct("b5.claim2"), sz["label"], "top", "left", M, c1["box"][3] + 4, FR["b5"],
-       mode="settle", keys=["claim.wings_no_net_downforce"], note=N["claim.wings_no_net_downforce"]["how"])
+    c1_keys = ["claim.no_ground_effect_suction", "cp_local.floor_underside_median", "u.under_floor_s40"]
+    # the lead claim (the first one on screen) gets the claim sizes: b5.claim1, or b5.claim2 when claim1 is off
+    # (fix3: so the wings claim alone is a claim, not a 44 px footnote); the other one stays at 'label' size
+    lead = "b5.claim2" if (on("b5.claim2") and not on("b5.claim1")) else "b5.claim1"
+    claim_txt = ct(lead)
+    top_lim = st["layout"]["bands_this_video"]["top"][1]
+    K = CP_KEY
+    k_low, k_high = ct("b5.cp_legend.low"), ct("b5.cp_legend.high")
+    tries = []
+    for key_gap in (K["gap_above"], CP_KEY_GAP_TIGHT):      # all claim sizes first; then the key closer
+        for skey in dict.fromkeys(CLAIM_SIZES):
+            if measure(claim_txt, sz[skey])[0] <= W - 2 * M:     # a size at which a line is too wide is skipped
+                tries.append((sz[skey], claim_txt, key_gap))
+            one = " ".join(claim_txt.split("\n"))
+            if one != claim_txt and measure(one, sz[skey])[0] <= W - 2 * M:
+                tries.append((sz[skey], one, key_gap))
+    if not tries:                                            # nothing fits: the layout check reports the overflow
+        tries.append((sz[CLAIM_SIZES[-1]], claim_txt, CP_KEY_GAP_TIGHT))
+    n0 = len(els)
+    for i_try, (c_px, c_txt, key_gap) in enumerate(tries):
+        del els[n0:]                                     # a failed try leaves nothing behind
+        fit_note = ("" if i_try == 0 else f"; set at {c_px} px" + (" on one line" if c_txt != claim_txt else "")
+                    + f" (not {tries[0][0]} px)" + (f", colour key {key_gap} px under it" if key_gap != K["gap_above"]
+                                                     else "")
+                    + " so that the B5 stack (title / claim / second claim / colour key, "
+                    "whichever are on) ends inside the top band, its 12 px settle included")
+        lead1 = lead == "b5.claim1"
+        c1 = el("b5.claim1", "B5", c_txt if lead1 else ct("b5.claim1"), c_px if lead1 else sz[CLAIM_SIZES[0]], "top", "left",
+                M, below([et], 14, M + 4), FR["b5"],
+                mode="settle", keys=c1_keys, backing=c1_keys,
+                note=N["claim.no_ground_effect_suction"]["how"] + (fit_note if lead1 else ""))
+        c2 = el("b5.claim2", "B5", ct("b5.claim2") if lead1 else c_txt, sz["label"] if lead1 else c_px, "top", "left", M,
+                below([c1], 4, c1["box"][1]) if lead1 else below([et], 14, M + 4), FR["b5"],
+                mode="settle", keys=["claim.wings_no_net_downforce"], backing=["claim.wings_no_net_downforce"],
+                note=N["claim.wings_no_net_downforce"]["how"] + ("" if lead1 else
+                     "; the lead claim (b5.claim1 is off): claim sizes" + (fit_note or f", {c_px} px")))
+        # colour key under the claim(s): [chip] suction   [chip] pressure (chips drawn by compose.py from 'cp_key')
+        ky = below([et, c1, c2], key_gap, M + 4)
+        kl = el("b5.cp_key.low", "B5", k_low, K["word_px"], "top", "left", M + K["chip_w"] + K["chip_gap"], ky, FR["b5"],
+                mode="settle", copy_key="b5.cp_legend.low",
+                note="colour key: the cool chip is the car's Cp colour for suction (Cp below the surrounding air)")
+        kh = el("b5.cp_key.high", "B5", k_high, K["word_px"], "top", "left",
+                kl["box"][2] + K["pair_gap"] + K["chip_w"] + K["chip_gap"], ky, FR["b5"], mode="settle",
+                copy_key="b5.cp_legend.high", note="colour key: the warm chip is the car's Cp colour for pressure")
+        # a 'settle' word starts rise_px (12) low and rises into place, so the stack must end rise_px above the band
+        # edge at rest: render/check_layout.py checks the drawn boxes on every frame, the settle included
+        rise = st["animation"]["settle"]["rise_px"]
+        bottom = max([e["box"][3] + (rise if e["mode"] == "settle" else 0) for e in els[n0:]]
+                     + [et["box"][3] + (rise if et["mode"] == "settle" else 0) if any(x is et for x in els) else 0])
+        if bottom <= top_lim:
+            break                                        # else: the last try stays and the layout check reports it
     el("b5.inset_label", "B5", ct("b5.inset_label"), sz["context"], "bottom", "right", 0, INSET_RECT["y"], FR["b5_inset"],
        note="label of the underside inset (camera below the hidden road, looking up), right of the inset")
     cl = CP_LEGEND
@@ -1059,7 +1400,7 @@ def build_text(st, F, bars):
     for k, bar in enumerate(bars):
         top = B["total_top"] if bar["key"] == "whole_car" else B["row0_top"] + (k - 1) * B["row_pitch"]
         el(f"b5.bar_label.{bar['key']}", "B5", bar["label"], sz["context"], "bottom", "left", B["label_x"], top, FR["b5_bars"],
-           keys=[f"bar.{bar['key']}"])
+           keys=[f"bar.{bar['key']}"], backing=[f"bar.{bar['key']}"])
         rows.append({**bar, "row_top_px": top})
     tot = next(r for r in rows if r["key"] == "whole_car")
     vt = ct("b5.bar_value.whole_car")
@@ -1068,10 +1409,20 @@ def build_text(st, F, bars):
        B["zero_x"] - 2 * B["value_gap"] - wv, tot["row_top_px"], FR["b5_bars"], keys=["cl", "cl_word"], tnum=False,
        note="the only number in the bars: the run's total Cl (reference-independent), right-aligned in the label column")
     # ---- B6 validation (fix V5, N5: two lines, 'grid error', abs values)
-    el("b6.check", "B6", ct("b6.check"), sz["label"], "top", "left", M, M + 4, FR["b6"], mode="settle",
+    b6c = el("b6.check", "B6", ct("b6.check"), cap, "top", "left", M, M + 4, FR["b6"], mode="settle",
        keys=["sphere.refine_factor", "sphere.err_coarse_abs", "sphere.err_local_abs", "sphere.cost_local"],
-       note="errors vs the uniformly refined (2x) grid at Re 100 (validate_refinement.json); uniform refinement costs "
-            f"{d['sphere.cost_uniform']} (in numbers.md / the post, not on screen)")
+       note="sphere drag (Cd) with a local 2x block vs the same sphere on a grid refined 2x everywhere, Re 100 "
+            "(validate_refinement.json): a test of the local-refinement code (which the car run does not use), not of "
+            "the sphere's true drag (all three grids read high: tunnel blockage); fix3 T2 names what was compared. "
+            f"Uniform refinement costs {d['sphere.cost_uniform']} (in numbers.md / the post, not on screen)")
+    # fix3b TB-6: optional car-grid card (group b6.grid, off by default): the same car on the coarser Size-30 grid.
+    # Under the sphere card when both are on; in its place when b6.check is off.
+    el("b6.grid", "B6", ct("b6.grid"), cap, "top", "left", M, below([b6c], 18, M + 4), FR["b6"], mode="settle",
+       keys=["size30.cd_vs_size40", "size30.cl_word", "claim.lift_sign_both_grids"], backing=["claim.lift_sign_both_grids"],
+       note="the car on the coarser Size-30 grid (288x60x96) vs the run (Size 40): Cd "
+            f"{d['size30.cd_vs_size40']}, the lift sign holds (claim.lift_sign_both_grids); Cl itself is "
+            f"{sgn(N['size30']['value'].get('cl', float('nan')))} on Size 30 vs {d['cl']} (numbers.md), so the card does not "
+            "quote it. The car run is a uniform grid")
     # ---- B7 end card (bottom band)
     t_end1 = el("b7.end_title", "B7", ct("b7.end_title"), sz["title"], "top", "center", 0, M + 4, FR["b7"], mode="settle",
                 note="storyboard string 'Aero \u00b7 a wind tunnel written from scratch' set as galaxy end_1/end_2; "
@@ -1084,11 +1435,10 @@ def build_text(st, F, bars):
        note="bottom-right, baseline on the clock row; from B3 (B2's caption already says Re 2,750), out before B7")
     sp = N["tracer_speed_range"]["value"]
     lg_text = ct("legend.tracers")
-    el("legend.tracers", "B2-B3", lg_text, 32, "bottom", "left", M,
-       clock_base - font(32).getmetrics()[0] - 3 - 34, FR["legend"],
-       note="small, bottom-left; gradient bar under it with the end speeds (fix REN-2)")
+    lg = el("legend.tracers", "B2-B3", lg_text, 32, "bottom", "left", M,
+            clock_base - font(32).getmetrics()[0] - 3 - 34, FR["legend"],
+            note="small, bottom-left; gradient bar under it with the end speeds (fix REN-2)")
     lw = line_width(lg_text, 32, 0.68)
-    lg = next(e for e in els if e["id"] == "legend.tracers")
     tick_y = lg["box"][3] + 16
     el("legend.tracers.lo", "B2-B3", ct("legend.tracers.lo"), 28, "bottom", "left", M, tick_y, FR["legend"],
        keys=["tracer_speed_range"])
@@ -1097,12 +1447,23 @@ def build_text(st, F, bars):
     el("legend.tracers.hi", "B2-B3", t_hi, 28, "bottom", "left", M + lw - whi + 6, tick_y,
        FR["legend"], keys=["tracer_speed_range"])
     beats = {k: {"frames": list(v), "seconds": [v[0] / FPS, (v[1] + 1) / FPS]} for k, v in BEATS.items()}
+    inset = {"rect": INSET_RECT, "frames": FR["b5_inset"]}
+    if not on("b5.inset"):
+        inset.update({"frames": FR_NEVER, "enabled": False, "frames_if_enabled": FR["b5_inset"],
+                      "note": "group b5.inset is off: 'frames' is a window that is never on screen, so car.html (which reads "
+                              "it) draws no inset and compose.py no outline; 'frames_if_enabled' is its window when on"})
     return {"canvas": [W, H], "fps": FPS, "frames": NFRAMES, "beats": beats,
             "headline_verbatim": verbatim, "elements": els,
             "cp_legend": {"words": [w_high, w_low], "layout": CP_LEGEND, "range": N["cp_local.range"]["value"],
                           "range_source": "assets/car_meta.json cp_local_range_suggested (not on screen)",
                           "frames": FR["b5_legend"]},
-            "cp_mix": CP_MIX, "inset": {"rect": INSET_RECT, "frames": FR["b5_inset"]}, "car_box": CAR_BOX,
+            "cp_mix": CP_MIX, "inset": inset, "car_box": CAR_BOX,
+            "cp_key": {"enabled": on("b5.cp_key"), "words": [k_low, k_high], "word_ids": ["b5.cp_key.low", "b5.cp_key.high"],
+                       "layout": CP_KEY, "frames": FR["b5"],
+                       "chips": "compose.py draws each chip left of its word: chip_w x chip_h, chip_gap px before the word, "
+                                "centred on the word's cap height, filled with the Cp colour at t_low / t_high, "
+                                "outline_px black outline; it moves with its word's settle"},
+            "groups": groups_json(),
             "bars": rows, "bars_layout": BARS,
             "bars_axis": {"zero": "centre line", "left": "downforce (Cl < 0)", "right": "lift (Cl > 0)",
                           "scale_max_abs": max(abs(r["cl"]) for r in rows),
@@ -1113,10 +1474,15 @@ def build_text(st, F, bars):
             "frame_plan": FR,
             "frame_rule": "fade_in/full/fade_out are inclusive frame ranges; alpha per style.json animation; "
                           "mode 'settle' = galaxy settle (alpha as the card, words rise 12 px with a 2-frame stagger "
-                          "over 14 frames from 'full'[0])"}, eq_im
+                          "over 14 frames from the first visible frame; a card of more than 8 words staggers "
+                          "14/(n-1) frames so its last word starts 14 frames after the first: style.json "
+                          "animation.settle.max_spread_frames_this_video)"}, eq_im
 
 
 # ----------------------------------------------------------------------------- readout.json
+LAST_STEP = {}          # filled by build_readout: the instantaneous force at the run's last step
+
+
 def build_readout(F, st):
     cd, cl = F["cd"], F["cl"]
     n, a0 = F["n"], F["a0"]
@@ -1131,6 +1497,9 @@ def build_readout(F, st):
 
     e_cd, e_cl = est(n)
     assert abs(e_cd - F["cd_m"]) < 1e-12 and abs(e_cl - F["cl_m"]) < 1e-12
+    # the force at the last step itself (numbers.md: why the readout line says 'mean'); not on screen
+    LAST_STEP.update({"step": int(n), "cd": float(cd[n - 1]), "cl": float(cl[n - 1]),
+                      "cd_last10": [float(cd[n - 10:n].min()), float(cd[n - 10:n].max())]})
     pts = list(range(k_min, n + 1, 50))
     if pts[-1] != n:
         pts.append(n)
@@ -1164,6 +1533,8 @@ def build_readout(F, st):
             row["note_text"] = ct("b4.readout.note_final")
         else:
             row["note_text"] = ct("b4.readout.note_counting")      # fix N12: the counter is a replay
+        if not on("b4.readout.note"):
+            row["note_text"] = None                                 # group b4.readout.note is off
         row["line_text"] = ct("b4.readout.line", cd_text=row["cd_text"], cl_text=row["cl_text"])
         frames.append(row)
     ks = [r["step"] for r in frames]
@@ -1175,6 +1546,10 @@ def build_readout(F, st):
     assert frames[f_count_end - f0]["cl_text"] == ct("b4.readout.cl", cl=N["cl"]["display"])
     sizes = st["sizes_px"]
     rows = st["layout"]["readout_rows_baselines"]
+    # the Cl graph (group b4.sparkline) starts at x 700, or 50 px right of the widest Cd / Cl line if that
+    # reaches further (a longer b4.readout.line, e.g. with 'mean'), so the graph can be switched back on alone
+    line_right = st["layout"]["margin"] + max(line_width(r["line_text"], sizes["clock"], 0.68, True) for r in frames) + 6
+    spark_x0 = max(700, math.ceil(line_right) + 50)
     return {
         "frames_range": [f0, f1], "count_frames": [f0, f_count_end], "final_frames": [f_count_end + 1, f1],
         "fade_in": [f0 - 4, f0 - 1], "fade_out": [f1 + 1, f1 + 4],
@@ -1195,7 +1570,7 @@ def build_readout(F, st):
                                             "baseline": st["layout"]["clock_baseline"] - 2 * sizes["clock"] - 40,
                                             "role": "final frames only, on its own row above the Cd/Cl line"},
                               "timeline_bar": "progress = step / 12,000 (galaxy bar under the clock)",
-                              "sparkline_box": [700, 1040, W - st["layout"]["margin"], 1190]},
+                              "sparkline_box": [spark_x0, 1040, W - st["layout"]["margin"], 1190]},
         "sparkline": {"series": "cl", "rule": "same running estimate as the number", "points": spark_cl,
                       "y_range": [lo, hi], "zero_line": True, "final_value": F["cl_m"],
                       "reveal": "draw points[:spark_n] of the current frame"},
@@ -1244,6 +1619,13 @@ def check_layout(text, st):
                     continue                                      # label/value pairs share a row by design
                 bad.append(f"{a['id']} x {b['id']}")
     res.append(("no same-place overlap", not bad, "; ".join(bad) if bad else "none"))
+    # fix3 T8: a claim that is on but whose test is false was left out of text.json; that fails the run
+    for cid, test in CLAIM_TESTS.items():
+        if on(group_of(cid)):
+            v = N.get(test, {}).get("value")
+            res.append((f"{cid} backed by {test}", v is True and (cid, test) not in REFUSED,
+                        f"{test} = {v!r} ({N.get(test, {}).get('display')})"
+                        + ("" if v is True else ": the claim is NOT laid out; switch the group off or change the claim")))
     return res
 
 
@@ -1254,12 +1636,15 @@ def check_readout(readout, text, st):
     re_box = next(e["box"] for e in text["elements"] if e["id"] == "persist.re")
     boxes = {}
     for key in ("line_text", "step_text", "note_text"):
+        if not on("b4.readout" if key != "note_text" else "b4.readout.note") or all(r[key] is None for r in readout["frames"]):
+            continue                                       # row switched off (copy.json groups)
         spec = L[key]
         size = spec["size_px"]
         asc, desc = font(size).getmetrics()
         wmax = max(line_width(r[key], size, 0.68, spec.get("tnum", False)) for r in readout["frames"]) + 6
         boxes[key] = [spec["x"] - 3, spec["baseline"] - asc - 3, spec["x"] + wmax, spec["baseline"] + desc + 3]
-    boxes["sparkline"] = list(L["sparkline_box"])
+    if on("b4.sparkline"):
+        boxes["sparkline"] = list(L["sparkline_box"])
     res = []
     keys = list(boxes)
     for i, a in enumerate(keys):
@@ -1319,17 +1704,22 @@ def preview(text, eq_im, st, path, readout=None):
         if readout and 270 <= f <= 419:
             r = readout["frames"][f - 270]
             L = readout["layout_suggestion"]
-            draw_rich(d, L["line_text"]["x"], L["line_text"]["baseline"], r["line_text"], L["line_text"]["size_px"],
-                      0.68, 0.4, 3, 2, tnum=True)
-            draw_rich(d, L["step_text"]["x"], L["step_text"]["baseline"], r["step_text"], L["step_text"]["size_px"],
-                      0.68, 0.4, 3, 2, tnum=True)
+            if on("b4.readout"):
+                draw_rich(d, L["line_text"]["x"], L["line_text"]["baseline"], r["line_text"], L["line_text"]["size_px"],
+                          0.68, 0.4, 3, 2, tnum=True)
+                draw_rich(d, L["step_text"]["x"], L["step_text"]["baseline"], r["step_text"], L["step_text"]["size_px"],
+                          0.68, 0.4, 3, 2, tnum=True)
             if r["note_text"]:
                 draw_rich(d, L["note_text"]["x"], L["note_text"]["baseline"], r["note_text"], L["note_text"]["size_px"],
                           0.68, 0.4, 3, 2)
             tb = st["layout"]["timeline_bar"]
-            d.rectangle([tb["x0"], tb["y"], tb["x1"], tb["y"] + tb["h"]], fill=tuple(st["colors"]["timeline_track"]) + (255,))
-            d.rectangle([tb["x0"], tb["y"], tb["x0"] + (tb["x1"] - tb["x0"]) * r["progress"], tb["y"] + tb["h"]],
-                        fill=(255, 255, 255, 255))
+            if on("b4.progress"):
+                d.rectangle([tb["x0"], tb["y"], tb["x1"], tb["y"] + tb["h"]], fill=tuple(st["colors"]["timeline_track"]) + (255,))
+                d.rectangle([tb["x0"], tb["y"], tb["x0"] + (tb["x1"] - tb["x0"]) * r["progress"], tb["y"] + tb["h"]],
+                            fill=(255, 255, 255, 255))
+            if not on("b4.sparkline"):
+                tiles.append(im.convert("RGB").resize((W // 2, H // 2), Image.LANCZOS))
+                continue
             bx = L["sparkline_box"]
             sp = readout["sparkline"]
             lo, hi = sp["y_range"]
@@ -1364,8 +1754,278 @@ def size30_md():
             f"Size-30 halves Cl {sgn(v['cl_halves'][0], 3)} / {sgn(v['cl_halves'][1], 3)}, "
             f"Cd {v['cd_halves'][0]:.3f} / {v['cd_halves'][1]:.3f}",
             f"- Reading: Cd agrees to {pct(v['cd_vs_size40'])}; Cl differs by {sgn(v['cl_minus_size40'], 2)} "
-            f"({pct(v['cl_rel_size40'], 0)}), mostly the front wing and the body; the lift sign, 'the wings make no net "
-            "downforce' and 'no ground-effect suction' hold on both grids, the exact Cl does not"]
+            f"({pct(v['cl_rel_size40'], 0)}), mostly the front wing and the body; the lift sign and 'the wings make no net "
+            "downforce' hold on both grids; 'no ground-effect suction' is tested (underside vs top of the car) on Size 40 "
+            "only, Size 30 has the under-floor speed and the floor Cl, which agree; the exact Cl does not hold"]
+
+
+def sphere_head_md():
+    e = N.get("sphere.head_rerun")
+    if not e or e["value"].get("status") != "final":
+        return "- Not re-run on the current solver (validate_refinement_head.json missing)."
+    v = e["value"]
+    lc = v.get("solver_last_changed") or {}
+    return (f"- Re-run of the same script on the Aero HEAD {str(v['commit'])[:7]} ({str(v['ran'][1])[:10]}; aero/ last "
+            f"changed in {str(lc.get('commit', '?'))[:7]} on {str(lc.get('date', '?'))[:10]}): Cd plain {v['cd']['plain']:.4f}, refined "
+            f"{v['cd']['refined']:.4f}, all-fine {v['cd']['all-fine']:.4f} (largest change vs the on-screen run "
+            f"{100 * v['max_cd_change']:.3f}%); local block vs all-fine {e['display']}. Its timings are not used.")
+
+
+def post_md():
+    """fix3b TB-4: every caveat that was moved off screen 'to the post', with its computed value. The post
+    drafts from earlier runs (final/post_kit.md, caption_skeleton.md) are superseded (video/SUPERSEDED.md)."""
+    d = lambda k: N[k]["display"]
+    s30 = N["size30"]["value"]
+    fl = N["part_cl_local.floor+diffuser"]
+    lines = ["", "## For the post (caveats kept off screen)", "",
+             "Each line is a caveat the on-screen text leaves out, with its computed value; the caveats themselves are not "
+             "on screen (a line names the on-screen text it qualifies). "
+             "Older post drafts (final/post_kit.md, final/deliver/post_kit.md, final/post_kit_template.md, "
+             "caption_skeleton.md) describe earlier runs (Re 1,000, Cd 1.70, Cl +0.57, 49 min, fixed wheels) and are "
+             "superseded: do not reuse them.", "",
+             f"- What it is: a stylised F1-like car at Re {d('re')} on its {d('car_length')} length, not a real car: a real F1 "
+             f"car at {d('real_f1.speeds_kmh')} in {AIR_T_K - 273.15:.0f} \u00b0C air (1 atm, Sutherland viscosity) is at Re {d('real_f1.re_range')} "
+             f"({N['real_f1.re_200kmh']['value'] / N['re']['value']:,.0f}x to {N['real_f1.re_300kmh']['value'] / N['re']['value']:,.0f}x "
+             "the run's Re). On screen the comparison "
+             "is only '" + (ct("b2.compare").replace(chr(10), " ") if on("b2.compare") else "(b2.compare is off)") + "'.",
+             f"- The result: it lifts. Cd {d('cd')}, Cl {d('cl')} (mean of steps {d('avg_window')}, Size 40). On the coarser "
+             f"Size-30 grid: Cd {s30.get('cd', float('nan')):.2f} ({d('size30.cd_vs_size40')}), Cl {sgn(s30.get('cl', float('nan')))}: "
+             "the lift sign holds on both grids, the second decimal of Cl does not.",
+             f"- Cd {d('cd')} and Cl {d('cl')} are for this confined tunnel ({N['tunnel.blockage']['height_m']} slip "
+             f"ceiling, {N['tunnel.blockage']['span_m']} periodic span: {d('tunnel.blockage')} blockage = "
+             f"{N['tunnel.blockage']['frontal_area_m2']} frontal area / {N['tunnel.blockage']['cross_section_m2']}) at Re "
+             f"{d('re')}: they are not open-road values and not comparable with a real F1 car's figures (the sphere check "
+             "below shows the same kind of tunnel reading its sphere's drag high).",
+             f"- Compute: {d('wall_time')} min for the forces ({d('steps')} steps on {d('cores')} CPU cores); the smoke is a "
+             f"further {d('smoke_run.wall_time')}-min run (steps {d('smoke_run.steps')}, {d('smoke_run.threads')} threads, "
+             f"a snapshot every {N['smoke_run.steps']['snapshot_every']} steps), {d('compute_total_minutes')} min in all.",
+             f"- The equation on screen is the textbook BGK form with one relaxation time; the run uses {d('collision')} "
+             f"collision with a per-cell Smagorinsky relaxation time ({d('les_model')}), plus Bouzidi walls, a rolling road "
+             "and rotating wheels.",
+             ("- The sphere check (B6) tests" if on("b6.check") else "- The sphere check (not on screen: B6 shows the car-grid "
+              "card) tests") + f" the local-refinement code: a sphere at Re {d('sphere.re')} with a local "
+             f"{d('sphere.refine_factor')} block vs the same sphere on a grid refined {d('sphere.refine_factor')} everywhere, "
+             f"{d('sphere.err_local_abs')} apart (coarse grid {d('sphere.err_coarse_abs')}). It is not a check of the sphere's "
+             "true drag (all three grids read high: tunnel blockage), and the car run does not use local refinement: "
+             f"it is a uniform {d('grid')} grid. The check ran on {d('sphere.run_date')}; "
+             + (f"re-run on the current solver ({str(N['sphere.head_rerun']['value']['commit'])[:7]}): "
+                f"{N['sphere.head_rerun']['display']}."
+                if N.get("sphere.head_rerun", {}).get("value", {}).get("status") == "final" else "not re-run since."),
+             ("- The floor (B5): the underside" if on("b5.claim1") else
+              "- The floor (not on screen: the B5 floor line is switched off; usable in the post with these caveats): the underside")
+             + " is in no more suction than the top of the car (local far field: "
+             f"underside median {sgn(N['cp_local.floor_underside_median']['value'], 3)} vs body top "
+             f"{sgn(N['cp_local.floor_underside_median']['body_up'], 3)}), and the air "
+             f"under it moves at {N['u.under_floor_s40']['value']:.2f} u0 (Size 30: {N['u.under_floor_s40']['size30']:.2f}), "
+             f"so there is no ground-effect venturi. The gap is about {N['u.under_floor_s40']['median_gap_cells']:.0f} cells "
+             "tall between a road moving at u0 and a fixed floor, where plain shear alone would average half the road speed. "
+             f"The floor still makes a little downforce (re-referenced Cl {sgn(fl['range_all_defs_s40'][0], 3)} .. "
+             f"{sgn(fl['range_all_defs_s40'][1], 3)} on Size 40); the comparison is tested on Size 40 only.",
+             ("- The wings (B5, on screen: '" + ct("b5.claim2") + "'): " if on("b5.claim2") else "- The wings (not on screen): ")
+             + f"front + rear Cl is {N['claim.wings_no_net_downforce']['how'].split('(')[1].rstrip(')')} over both "
+             f"grids and every pressure reference: no net downforce. The rear wing alone makes a little "
+             f"({N['part_cl.rear_wing']['display3']}). The front wing's lift depends on the grid "
+             f"({N['part_cl.front_wing']['display3']} on Size 40, {sgn(s30.get('parts_cl', {}).get('front_wing', float('nan')), 3)} "
+             f"on Size 30), so the net is {N['wings_net_cl']['display']} on one grid and {N['size30.wings_net_cl']['display']} on the "
+             "other: the sign holds, the size does not. The wings are only about "
+             f"{N['chord_re.front_wing']['thickness_cells']} cells thick (chord Re {d('chord_re.rear_flap')}-{d('chord_re.front_wing')})."
+             + (f" The claim is for Re {d('re')}: the two rejected higher-Re attempts (numerically invalid) gave net wing "
+                f"downforce ({d('rejected_higher_re.wings_cl')}; see the B5 caveats)."
+                if "rejected_higher_re.wings_cl" in N else ""),
+             "- The colours on the car (B5) are pressure relative to the air around the car (Cp minus the local far-field "
+             f"Cp, range {d('cp_local.range')}), not relative to the inlet.",
+             ] + ([f"- The smoke is white dye moved by the velocity snapshots of that continuation run (steps "
+                   f"{d('smoke_run.steps')}, one every {N['smoke_run.steps']['snapshot_every']} steps; smoke/final/gen_smoke.py "
+                   f"read {d('smoke_run.snapshots_used')} of them for the {NFRAMES} frames and their pre-roll). It shows the flow "
+                   "of the same case (Size 40, Re " + d("re") + ", continued from the force run's last checkpoint); it is "
+                   "not what the forces are computed from."] if "smoke_run.snapshots_used" in N else [])
+    return lines
+
+
+def _span_md(fr):
+    """'a-b (fully on c-d)' from a text.json frames dict (the headline wraps round the loop)."""
+    a, b = fr["fade_in"][0], fr["fade_out"][1]
+    span = f"{a}-{b}" if a <= b else f"0-{b} and {a}-{NFRAMES - 1}"
+    return f"{span} (fully on {fr['full'][0]}-{fr['full'][1]})"
+
+
+def _log_summary(run):
+    """The 'summary {...}' line of a car_run.py run.log (None if there is none)."""
+    p = run / "run.log"
+    if not p.is_file():
+        return None
+    for ln in p.read_text().splitlines():
+        if ln.startswith("summary "):
+            return json.loads(ln[len("summary "):])
+    return None
+
+
+def run_sources_md(text, readout):
+    """fix4: each run figure the video or the post uses, with the file it is read from, the script that wrote that
+    file, and whether the run's own log says the same (read here; nothing typed)."""
+    d = lambda k: N[k]["display"]
+    car_run, smoke_run = RUNS.parent / "car_run.py", RUNS.parent / "smoke_run.py"
+    scr = lambda p: f"`{rel(p)}`" + ("" if p.is_file() else " (not found here)")
+    shown = {}
+    for e in text["elements"]:
+        for k in e["number_keys"]:
+            if N[k]["display"] and N[k]["display"] in e["text"]:
+                shown.setdefault(k, []).append(e["id"])
+    if on("b4.readout") and readout["frames"] and d("steps") in readout["frames"][-1]["step_text"]:
+        shown.setdefault("steps", []).append("b4 readout ('" + readout["frames"][-1]["step_text"] + "')")
+    os_ = lambda k: ", ".join(shown[k]) if k in shown else "no"
+    s40 = _log_summary(RUN)
+    same = lambda ok: "same" if ok else "DIFFERS"
+    v = lambda k: N[k]["value"]
+    chk40 = (lambda f: same(f(s40)) if s40 else "no summary line in run.log")
+    rows = [
+        ("Re on the car length", d("re"), f"`{rel(RUN / 'summary.json')}` re_L", scr(car_run), os_("re"),
+         chk40(lambda s: float(s["re_L"]) == float(v("re")))),
+        ("Grid", f"{d('grid')} = {N['cells']['display_exact']} cells ({d('cells')}), 1 cell = {d('cell_size')}",
+         "summary.json dims, cells", scr(car_run), os_("cells"),
+         chk40(lambda s: list(s["dims"]) == list(v("grid")) and int(s["cells"]) == int(v("cells")))),
+        ("Steps (force run)", f"{d('steps')}, forces averaged over steps {d('avg_window')}", "summary.json steps_done, avg_from",
+         scr(car_run), os_("steps"),
+         chk40(lambda s: int(s["steps_done"]) == int(v("steps")) and int(s["avg_from"]) == int(v("avg_window")[0]))),
+        ("Wall time (force run)", f"{N['wall_time']['display_seconds']} = {d('wall_time')} min ({d('s_per_step')} per step)",
+         "summary.json wall_s", scr(car_run), os_("wall_time"), chk40(lambda s: float(s["wall_s"]) == float(v("wall_time")))),
+        ("Hardware", f"{d('cores')} CPU cores (the CPU model was not recorded)",
+         "summary.json host.cores (os.cpu_count() in the run)", scr(car_run), os_("cores"),
+         chk40(lambda s: int(s["host"]["cores"]) == int(v("cores"))))]
+    if N.get("smoke_run.wall_time"):
+        lg = RUN_SMOKE / "run.log"
+        m = re.search(r"done: ok; (\d+) steps in (\d+) s", lg.read_text()) if lg.is_file() else None
+        a, b = v("smoke_run.steps")
+        chk = (same(int(m.group(1)) == b - a and int(m.group(2)) == round(v("smoke_run.wall_time")))
+               + f" ('{m.group(0)}')") if m else "no 'done' line in run.log"
+        rows.append(("Smoke continuation (moves the smoke on screen)",
+                     f"steps {d('smoke_run.steps')}, {N['smoke_run.wall_time']['display_seconds']} = {d('smoke_run.wall_time')} min, "
+                     f"{d('smoke_run.threads')} threads, a snapshot every {N['smoke_run.steps']['snapshot_every']} steps",
+                     f"`{rel(RUN_SMOKE / 'run_info.json')}` sessions[].wall_s, numba_threads (NUMBA_NUM_THREADS; the script "
+                     "records no core count)", scr(smoke_run), "no", chk))
+        rows.append(("Both runs", f"{d('compute_total_minutes')} min", "the two rows above", "", "no", ""))
+    e30 = N["size30"]["value"]
+    if e30.get("status") == "final":
+        s30 = _log_summary(RUN30)
+        rows.append(("Second grid (Size 30, the grid check)",
+                     f"{' × '.join(str(x) for x in e30['dims'])}, {e30['steps']:,} steps, {e30['wall_s'] / 60:.0f} min",
+                     f"`{rel(RUN30 / 'summary.json')}`", scr(car_run), "no",
+                     (same(int(s30["steps_done"]) == int(e30["steps"]) and float(s30["wall_s"]) == float(e30["wall_s"]))
+                      if s30 else "no summary line in run.log")))
+    if N.get("sphere.err_local_abs"):
+        # fix5 TV-4: the sphere check (the on-screen 0.3%) with the script that wrote validate_refinement.json; the
+        # script's name is read from validate_refinement_head_source.json (the re-run of the same script)
+        how = json.loads(VAL_HEAD_SRC.read_text()).get("how", "") if VAL_HEAD_SRC.is_file() else ""
+        m = re.search(r"(tools/[\w./-]+\.py)", how)
+        writer = f"`{m.group(1)}` (Aero repo)" if m else "not recorded"
+        rows.append(("Sphere check (local refinement vs refining everywhere)",
+                     f"Re {d('sphere.re')}: local {d('sphere.refine_factor')} block vs uniform {d('sphere.refine_factor')} "
+                     f"{d('sphere.err_local_abs')} apart (coarse grid {d('sphere.err_coarse_abs')})",
+                     f"`{rel(VAL_JSON)}` runs.*.cd", writer, os_("sphere.err_local_abs"),
+                     "same (the table in " + f"`{rel(VAL_LOG)}`, to its printed rounding)" if N.get("sphere.log_table")
+                     else "not compared"))
+    out = ["", "### Where each run figure comes from", "",
+           "'read from' is the file compute_numbers.py reads; 'written by' the script that wrote it; 'log' compares it with "
+           f"the run's own log (`{rel(RUN / 'run.log')}` summary line, `{rel(RUN_SMOKE / 'run.log')}` last line).", "",
+           "| figure | value | read from | written by | on screen | log |", "|---|---|---|---|---|---|"]
+    out += [f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[4]} | {r[5]} |" for r in rows]
+    return out
+
+
+def onscreen_md(text, readout):
+    """fix4: what the video shows, beat by beat, from text.json and readout.json (groups that are off draw nothing)."""
+    rows = [(e["frames"]["full"][0], e["beat"], e["id"], _span_md(e["frames"]), f"{e['size_px']} px",
+             e["text"].replace("\n", " / ") + (" (drawn as numbers/equation.png)" if e["id"] == "b3.equation" else ""))
+            for e in text["elements"]]
+    if on("b4.readout") and readout["frames"]:
+        fr = {"fade_in": readout["fade_in"], "full": readout["frames_range"], "fade_out": readout["fade_out"]}
+        f0, fl = readout["frames"][0], next(f for f in readout["frames"] if f["phase"] == "final")
+        rows.append((fr["full"][0], "B4", "b4.readout", _span_md(fr), f"{readout['layout_suggestion']['line_text']['size_px']} px",
+                     f"counts from '{f0['line_text']}' / '{f0['step_text']}' (frame {f0['frame']}) to '{fl['line_text']}' / "
+                     f"'{fl['step_text']}' (frames {readout['final_frames'][0]}-{readout['final_frames'][1]})"))
+    rows.sort(key=lambda r: (r[0], r[2]))
+    return (["", "## On screen, beat by beat", "",
+             f"Read from text.json and readout.json ({FPS} fps, {NFRAMES} frames). Frames are fade in to fade out. Groups that are "
+             "off draw nothing and are not listed. The 3D layers (road, car, the 'Air' arrow, smoke) carry no text.", "",
+             "| beat | element | frames | size | text |", "|---|---|---|---|---|"]
+            + [f"| {r[1]} | {r[2]} | {r[3]} | {r[4]} | {r[5]} |" for r in rows])
+
+
+def rejected_wings_md():
+    """fix5 TV-2: the B5 caveat that the wings line is for Re 2,750 (numbers.json rejected_higher_re.wings_cl)."""
+    e = N.get("rejected_higher_re.wings_cl")
+    if not e:
+        return []
+    v = e["value"]
+    r55, r27, r11 = v["re5500"], v.get("re2750_same_window"), v.get("re11000")
+    return [f"- The claim is for Re {N['re']['display']}. The solver's only data at higher Re are the two rejected attempts "
+            "(see 'The run': both fail the run's validity check, numerical noise in the incoming air, so they are weak "
+            f"evidence), and both show net wing downforce: Re {r55.get('re', 5500):,.0f} front + rear {sgn(r55['net'], 3)} (front "
+            f"{sgn(r55['front'], 3)}, rear {sgn(r55['rear'], 3)}; steps {r55['steps'][0]:,}–{r55['steps'][1]:,}, its "
+            "summary.json parts_cl)"
+            + (f", Re 11,000 {sgn(r11['net'], 3)} (all {r11['steps'][1]:,} steps of the aborted run)" if r11 else "")
+            + (f"; the Re {N['re']['display']} run over the same steps {r27['steps'][0]:,}–{r27['steps'][1]:,} gives "
+               f"{sgn(r27['net'], 3)}, so the averaging window alone does not flip the sign" if r27 else "")
+            + ". Not on screen: the persistent 'Re' tag scopes the line; in the post, say it is for Re "
+            f"{N['re']['display']}."]
+
+
+def b5_md(text):
+    """fix4: the B5 line on screen, the values it rests on and its caveats; a B5 claim that is off is marked so."""
+    d = lambda k: N[k]["display"]
+    els = {e["id"]: e for e in text["elements"]}
+    out = ["", "## B5 (from frame 416): the claim on screen and what it rests on", ""]
+    w, fw, rw, bw = (N["claim.wings_no_net_downforce"], N["part_cl_local.front_wing"], N["part_cl_local.rear_wing"],
+                     N["bar.wings"])
+    s30 = N["size30"]["value"].get("parts_cl", {})
+    key = (f", with the colour key '{els['b5.cp_key.low']['text']}' / '{els['b5.cp_key.high']['text']}' under it"
+           if "b5.cp_key.low" in els else "")
+    rng = lambda r: f"{sgn(r[0], 3)} .. {sgn(r[1], 3)}"
+    if "b5.claim2" in els:
+        e = els["b5.claim2"]
+        out += [f"- On screen: '{e['text']}' (b5.claim2, {e['size_px']} px, one line) on frames {_span_md(e['frames'])}{key}.",
+                f"- Test: claim.wings_no_net_downforce = {w['display']}: {w['how']}; {len(w['values'])} values in numbers.json. "
+                "compute_numbers.py lays the line out only while this test is true (CLAIM_TESTS).", "",
+                "| wing Cl | Size 40, inlet ref (solver) | Size 40, 5 local far-field refs | Size 30, inlet ref (solver) | Size 30, 5 local far-field refs |",
+                "|---|---|---|---|---|",
+                f"| front wing | {N['part_cl.front_wing']['display3']} | {rng(fw['range_all_defs_s40'])} | "
+                f"{sgn(s30.get('front_wing', float('nan')), 3)} | {rng(fw['range_all_defs_s30'])} |",
+                f"| rear wing | {N['part_cl.rear_wing']['display3']} | {rng(rw['range_all_defs_s40'])} | "
+                f"{sgn(s30.get('rear_wing', float('nan')), 3)} | {rng(rw['range_all_defs_s30'])} |",
+                f"| front + rear | {N['wings_net_cl']['display3']} | {rng(bw['range_s40_all_defs'])} | "
+                f"{sgn(N['size30.wings_net_cl']['value'], 3)} | {rng(bw['range_s30_all_defs'])} |", "",
+                "Caveats (none of them on screen):",
+                f"- The rear wing alone makes a little downforce: {N['part_cl.rear_wing']['display3']} (Size 40, solver), "
+                f"{sgn(rw['value'], 3)} against the local far field; Size 30 {sgn(s30.get('rear_wing', float('nan')), 3)}. The line "
+                "is about the net of the two wings, not each wing.",
+                f"- The front wing's lift depends on the grid: {N['part_cl.front_wing']['display3']} on Size 40, "
+                f"{sgn(s30.get('front_wing', float('nan')), 3)} on Size 30 "
+                f"({s30.get('front_wing', float('nan')) / N['part_cl.front_wing']['value']:.1f}x). So the net is "
+                f"{N['wings_net_cl']['display']} on one grid and {N['size30.wings_net_cl']['display']} on the other: the sign holds "
+                "on both grids, the size does not. The wings are coarse on this grid: chord "
+                f"{N['chord_re.front_wing']['chord_cells']} / {N['chord_re.rear_main']['chord_cells']} / "
+                f"{N['chord_re.rear_flap']['chord_cells']} cells (front / rear main / flap), about "
+                f"{N['chord_re.front_wing']['thickness_cells']} cells thick, chord Re {d('chord_re.front_wing')} / "
+                f"{d('chord_re.rear_main')} / {d('chord_re.rear_flap')}. The result is for this car at Re {d('re')} on these "
+                "grids, not for a real F1 wing."]
+        out += rejected_wings_md()
+        out += [f"- The line does not read the colours: they are surface Cp minus the local far-field Cp (range "
+                f"{d('cp_local.range')}), shown with the key; the claim is the wings' integrated force (history.npz parts and "
+                "the re-referenced sums in the table)."]
+    if "b5.claim1" in els:
+        e = els["b5.claim1"]
+        c = N["claim.no_ground_effect_suction"]
+        out += [f"- On screen: '{e['text'].replace(chr(10), ' ')}' (b5.claim1, {e['size_px']} px) on frames {_span_md(e['frames'])}"
+                + ("" if "b5.claim2" in els else key) + ".",
+                f"- Test: claim.no_ground_effect_suction = {c['display']}: {c['how']}. Tested on Size 40 only."]
+    for g, k in (("b5.claim1", "claim.no_ground_effect_suction"), ("b5.claim2", "claim.wings_no_net_downforce")):
+        if not on(g):
+            c = N[k]
+            out.append(f"- Not on screen ({g} is off): the line '{ct(g).replace(chr(10), ' ')}' Its test is still computed: "
+                       f"{k} = {c['display']}: {c['how']}."
+                       + (" It is tested on Size 40 only and the viewer never sees the floor; for the post only, with the "
+                          "caveats in 'For the post'." if g == "b5.claim1" else ""))
+    return out
 
 
 def write_md(text, readout, st, dest=HERE):
@@ -1376,9 +2036,10 @@ def write_md(text, readout, st, dest=HERE):
             on_screen.append((e["id"], k))
     rej = N["rejected_higher_re"]["value"]
     bars = text["bars"]
-    lines = ["# Aero F1 video: numbers (draft)", "",
+    lines = ["# Aero F1 video: numbers", "",
              "Generated by `compute_numbers.py` (re-runnable). Every value below is read or computed from the files "
-             "named; nothing is typed by hand except the stated assumptions for the real-car comparison.", "",
+             "named; nothing is typed by hand except the stated assumptions for the real-car comparison."
+             ] + onscreen_md(text, readout) + b5_md(text) + ["",
              "## The run", "",
              f"- Grid {d('grid')} = {N['cells']['display_exact']} cells ({d('cells')}), 1 cell = {d('cell_size')}, "
              f"car length {d('car_length')} = {N['car_length']['cells']}",
@@ -1390,18 +2051,20 @@ def write_md(text, readout, st, dest=HERE):
              f"{d('avg_window')} ({d('flow_throughs_avg')} car lengths)",
              f"- Wall time {N['wall_time']['display_seconds']} = {d('wall_time')} minutes, {d('s_per_step')} per step, "
              f"{d('mlups')}",
-             f"- Hardware: {d('cores')} CPU cores, as the run recorded (summary.host). The CPU model was not recorded; the "
-             f"current VM reports {d('cpu_model')}, probably the same VM type (the run finished before this VM booted).",
+             f"- Hardware: {d('cores')} CPU cores, as the run recorded (summary.host). The CPU model was not recorded.",
              f"- Upstream noise at the end {d('upstream_noise_final')} (limit 3%)",
              f"- Higher Re was tried and rejected: Re 5,500 ({rej.get('re5500')}) and Re 11,000 ({rej.get('re11000')}; "
-             f"last |u|max/u0 {rej.get('re11000_last_umax_over_u0')}): numerical noise in the incoming air.", "",
+             f"last |u|max/u0 {rej.get('re11000_last_umax_over_u0')}): numerical noise in the incoming air."
+             ] + run_sources_md(text, readout) + ["",
              "## Forces (steps " + d("avg_window") + ")", "",
              f"- Cd {d('cd')} ({N['cd']['display3']}, {d('cd_ci95')} 95%), Cl {d('cl')} ({N['cl']['display3']}, "
              f"{d('cl_ci95')} 95%): **{d('cl_word')}**",
              f"- Halves: Cl {d('cl_halves')}, Cd {d('cd_halves')}",
              "", "### Per-part split: two pressure references", "",
              "The solver's per-part forces (summary.json `parts_cl`) measure pressure against the inlet plane (x index 1, "
-             "`solver3d._rho_inf`). The tunnel is confined (4 m slip ceiling, 6.4 m periodic span, 5.7% blockage) and its "
+             f"`solver3d._rho_inf`). The tunnel is confined ({N['tunnel.blockage']['height_m']} slip ceiling, "
+             f"{N['tunnel.blockage']['span_m']} periodic span, {d('tunnel.blockage')} blockage = "
+             f"{N['tunnel.blockage']['frontal_area_m2']} / {N['tunnel.blockage']['cross_section_m2']}) and its "
              f"static pressure falls along x: far-field Cp vs the inlet = {d('ref.cp_ff_profile')} (nose / mid-car / tail; "
              f"{FF_DEFS['corner'][0]}). The parts are open surfaces (the floor's top is partly covered by the body: "
              f"wetted (n dA)_y: {d('ref.net_up_area_m2')}), so that ambient suction alone puts "
@@ -1423,9 +2086,16 @@ def write_md(text, readout, st, dest=HERE):
                      f"{sgn(b['range_s40'][1], 3)} | " + (f"{sgn(b['range_s30'][0], 3)} .. {sgn(b['range_s30'][1], 3)}" if b['range_s30'] else "n/a") + " |")
     lines += ["",
               f"- What survives every reference and both grids: the car lifts; the wings make no net downforce "
-              f"({N['claim.wings_no_net_downforce']['how'].split('(')[1].rstrip(')')}); the body and the wheels lift; "
-              "the floor's underside is in no more suction than the top of the car "
-              f"({N['claim.no_ground_effect_suction']['how']}).",
+              f"({N['claim.wings_no_net_downforce']['how'].split('(')[1].rstrip(')')}"
+              + ("; the B5 line on screen" if on("b5.claim2") else "") + "); the body and the wheels lift.",
+              f"- What rests on Size 40 only (Size 30: under-floor speed and floor Cl only): the floor claim"
+              + ("" if on("b5.claim1") else " (not on screen: b5.claim1 is off)") + ", test "
+              f"claim.no_ground_effect_suction = {d('claim.no_ground_effect_suction')}: "
+              f"{N['claim.no_ground_effect_suction']['how']}. The surface-pressure comparison exists only for Size 40 "
+              "(assets/build_assets.py, from the Size-40 mean_fields); Size 30 has the under-floor speed "
+              f"({N['u.under_floor_s40']['size30']:.2f} u0) and the re-referenced floor Cl "
+              f"({sgn(N['part_cl_local.floor+diffuser']['range_all_defs_s30'][0], 3)} .. "
+              f"{sgn(N['part_cl_local.floor+diffuser']['range_all_defs_s30'][1], 3)}), which agree with it but do not test it.",
               f"- What does not: the floor's size ({d('floor_share_of_downforce')} of the downforce with the inlet reference, "
               f"but {sgn(max(N['part_cl_local.floor+diffuser']['range_all_defs_s40'][1], N['part_cl_local.floor+diffuser']['range_all_defs_s30'][1]))} to "
               f"{sgn(min(N['part_cl_local.floor+diffuser']['range_all_defs_s40'][0], N['part_cl_local.floor+diffuser']['range_all_defs_s30'][0]))} "
@@ -1462,49 +2132,110 @@ def write_md(text, readout, st, dest=HERE):
               f"- Re {d('re')} would be that car at {d('run_re_as_real_speed')} (not on screen)",
               "", "## Sphere check (validate_refinement.json / .log)", "",
               f"- Re {d('sphere.re')}: coarse {d('sphere.err_coarse')}, local {d('sphere.refine_factor')} block {d('sphere.err_local')} vs the "
-              f"uniform {d('sphere.refine_factor')} grid (Cd {d('sphere.cd_fine')}); on screen as 'grid error {d('sphere.err_coarse_abs')} -> "
-              f"{d('sphere.err_local_abs')}'",
+              f"uniform {d('sphere.refine_factor')} grid (Cd {d('sphere.cd_fine')}); on screen as "
+              + (f"'{ct('b6.check').replace(chr(10), ' ')}'" if on("b6.check") else "nothing (group b6.check is off)"),
               f"- Cost per tunnel step vs coarse: local {d('sphere.cost_local')}, uniform {N['sphere.cost_uniform']['display1']} "
               f"({d('sphere.cost_uniform')}, for the post); local is {d('sphere.local_vs_uniform')} cheaper than uniform",
               "- 'grid error' = difference from the uniformly refined grid, not from the true sphere drag: all three grids give "
               "Cd 1.28-1.36, about 18-25% above the unconfined Re-100 value (~1.09), plausibly the 14/48 tunnel blockage.",
-              "- The check ran on 2026-12-21 with plain bounce-back and no LES (the multiblock solver refuses Bouzidi); it tests the "
-              "refinement, not the car run's boundary or turbulence model. The car run itself is a uniform grid.",
-              "", "## Second grid (Size 30, 288 x 60 x 96)", ""] + size30_md() + [
+              f"- The check ran on {d('sphere.run_date')} (file time) with plain bounce-back and no LES (the multiblock solver "
+              "refuses Bouzidi); it tests the refinement, not the car run's boundary or turbulence model. The car run itself "
+              "is a uniform grid.",
+              sphere_head_md(),
+              "", "## Second grid (Size 30, 288 x 60 x 96)", ""] + size30_md() + post_md() + [
               "", "## Wording notes (for review)", "",
-              f"- The equation is the textbook BGK form (the context line says so); the run uses {d('collision')} collision with a "
+              f"- The equation is the textbook BGK form ("
+              + ("the context line says so" if on("b3.context") else "the context line that said so is switched off, so on "
+                 "screen it stands as the lattice Boltzmann update without the 'BGK form' qualifier")
+              + f"); the run uses {d('collision')} collision with a "
               f"local Smagorinsky relaxation time ({d('les_model')}), i.e. tau varies per cell.",
               f"- B2 no longer shows 'Mach {d('mach_lattice')}' (lattice Mach; real air at that Mach is "
               f"{d('lattice_mach_as_real_speed')}, which would contradict Re {d('re')}).",
-              f"- B5 claims: '{ct('b5.claim1')}' (underside no lower than the top, both references) and '{ct('b5.claim2')}' "
-              "(both grids, every reference). '82%' and 'wings net +0.02' were dropped (reference / grid dependent).",
-              "- Cl " + d("cl") + " is not grid-converged (Size 30: +0.49); the claims hold on both grids, the second decimal does not."
+              "- B5 claims on screen: " + (" and ".join(
+                  [f"'{ct('b5.claim1').replace(chr(10), ' ')}' (Size 40: underside no lower than the top, both references; "
+                   "Size 30: under-floor speed and floor Cl only)"] * on("b5.claim1")
+                  + [f"'{ct('b5.claim2').replace(chr(10), ' ')}' (both grids, every reference)"] * on("b5.claim2")) or "none")
+              + ". '82%' and 'wings net +0.02' were dropped (reference / grid dependent)."
+              + ("" if on("b5.claim2") else f" Switched off but still true: '{ct('b5.claim2')}' (both grids, every reference).")
+              + ("" if on("b5.claim1") else f" Switched off (not on screen): '{ct('b5.claim1').replace(chr(10), ' ')}' "
+                 f"(claim.no_ground_effect_suction = {d('claim.no_ground_effect_suction')}; Size 40 only, and the viewer never sees the floor)."),
+              "- Cl " + d("cl") + " is not grid-converged (Size 30: +0.49); the lift sign and the wings claim hold on both "
+              "grids, the floor claim is tested on Size 40 only, the second decimal does not hold."
               if N["size30"]["value"].get("status") == "final" else "- Size-30 check pending.",
-              "- B4's counter replays the force history (running mean of steps k/2..k) over a time-averaged flow; the note line "
-              f"says '{ct('b4.readout.note_counting')}' while it counts.",
-              "", "## On-screen numbers", "", "| element | key | shown | source | how |", "|---|---|---|---|---|"]
+              f"- B4's counter replays the force run's history (running mean of steps k/2..k). The smoke on screen at the "
+              f"same time is not that run: it is moved by the snapshots of the continuation {rel(RUN_SMOKE)} (steps "
+              f"{d('smoke_run.steps')}, {d('smoke_run.wall_time')} min on {d('smoke_run.threads')} threads), so the B4 "
+              f"caption's {d('wall_time')} min is the force run's alone (both: {d('compute_total_minutes')} min). "
+              + (f"The note line says '{ct('b4.readout.note_counting')}' while it counts." if on("b4.readout.note") else
+                 "The note line that said it replays the history is switched off: on screen the counter only shows the "
+                 "running estimate with its step number"
+                 + (", and the line says 'mean'." if "mean" in copytext.raw(COPY, "b4.readout.line") else
+                    ", so nothing on screen says the values are means.")),
+              (f"- The force at step {LAST_STEP['step']:,} itself is not the number shown next to 'step {LAST_STEP['step']:,}': "
+               f"Cl {sgn(LAST_STEP['cl'])}, and Cd alternates {LAST_STEP['cd_last10'][0]:.2f}-{LAST_STEP['cd_last10'][1]:.2f} "
+               f"over the last 10 steps; the line shows the mean of the second half of the run (Cd {d('cd')}, Cl {d('cl')}).")
+              if LAST_STEP else "- (force at the last step: not computed)",
+              "- Switched off (copy.json groups, enabled false): " + (", ".join(g for g in GROUP_DEFS if not on(g)) or "none")
+              + ". Their entries stay in copy.json; on screen now: " + ", ".join(g for g in GROUP_DEFS if on(g)) + ".",
+              "", "## On-screen numbers", "",
+              "Every key an on-screen element uses: 'on screen' = its display string is drawn in that element; "
+              "'not on screen (backing)' = the words rest on it but it is not printed.", "",
+              "| element | key | value | on screen | source | how |", "|---|---|---|---|---|---|"]
+    els_by_id = {e["id"]: e for e in text["elements"]}
+    # fix4: the values a claim's words rest on beyond its test key (numbers.md only; text.json is unchanged)
+    md_backing = {"b5.claim2": ["part_cl.front_wing", "part_cl.rear_wing", "wings_net_cl", "size30.wings_net_cl", "bar.wings"]}
+    extra = set()
+    for eid in md_backing:
+        if eid in els_by_id:
+            at = max([i for i, (e2, _) in enumerate(on_screen) if e2 == eid], default=len(on_screen) - 1) + 1
+            for k in md_backing[eid]:
+                if (eid, k) not in on_screen and k in N:
+                    on_screen.insert(at, (eid, k))
+                    extra.add((eid, k))
+                    at += 1
     for eid, k in on_screen:
-        lines.append(f"| {eid} | {k} | {N[k]['display']} | {N[k]['source']} | {N[k]['how']} |")
-    lines += [f"| b4 readout | cd, cl, steps | per frame | {readout['source']} | {readout['estimate_rule']} |",
-              f"| b4 readout note (final frames) | avg_window | mean of steps {d('avg_window')} | {N['avg_window']['source']} | {N['avg_window']['how']} |",
-              f"| b5 bars (lengths) | bar.* | no numbers | {N['bar.floor']['source']} | {N['bar.floor']['how']} (local reference) |",
-              f"| voxel still | voxel.cell_mm | {d('voxel.cell_mm')} | {N['voxel.cell_mm']['source']} | {N['voxel.cell_mm']['how']} |",
-              f"| voxel still | voxel.mesh_mm | {d('voxel.mesh_mm')} | {N['voxel.mesh_mm']['source']} | {N['voxel.mesh_mm']['how']} |",
-              f"| voxel still | voxel.surface_cells | {d('voxel.surface_cells')} | {N['voxel.surface_cells']['source']} | {N['voxel.surface_cells']['how']} |",
-              f"| voxel still | voxel.wall_points | {d('voxel.wall_points')} | {N['voxel.wall_points']['source']} | {N['voxel.wall_points']['how']} |",
-              f"| voxel still | voxel.wall_point_median_mm | {d('voxel.wall_point_median_mm')} | {N['voxel.wall_point_median_mm']['source']} | {N['voxel.wall_point_median_mm']['how']} |",
+        drawn = N[k]["display"] != "" and N[k]["display"] in els_by_id[eid]["text"]
+        val = (N[k].get("display3") or sgn(N[k]["value"], 3)) if (eid, k) in extra else N[k]["display"]
+        lines.append(f"| {eid} | {k} | {val} | {'on screen' if drawn else 'not on screen (backing)'} | "
+                     f"{N[k]['source']} | {N[k]['how']} |")
+    lines += ([f"| b4 readout | cd, cl, steps | per frame | on screen | {readout['source']} | {readout['estimate_rule']} |"] * on("b4.readout")
+              + [f"| b4 readout note (final frames) | avg_window | mean of steps {d('avg_window')} | on screen | {N['avg_window']['source']} | {N['avg_window']['how']} |"] * on("b4.readout.note")
+              + [f"| b5 bars (lengths) | bar.* | no numbers | bar lengths only | {N['bar.floor']['source']} | {N['bar.floor']['how']} (local reference) |"] * on("b5.bars")) + [
+              f"| voxel still | voxel.cell_mm | {d('voxel.cell_mm')} | on the still | {N['voxel.cell_mm']['source']} | {N['voxel.cell_mm']['how']} |",
+              f"| voxel still | voxel.mesh_mm | {d('voxel.mesh_mm')} | on the still | {N['voxel.mesh_mm']['source']} | {N['voxel.mesh_mm']['how']} |",
+              f"| voxel still | voxel.surface_cells | {d('voxel.surface_cells')} | on the still | {N['voxel.surface_cells']['source']} | {N['voxel.surface_cells']['how']} |",
+              f"| voxel still | voxel.wall_points | {d('voxel.wall_points')} | on the still | {N['voxel.wall_points']['source']} | {N['voxel.wall_points']['how']} |",
+              f"| voxel still | voxel.wall_point_median_mm | {d('voxel.wall_point_median_mm')} | on the still | {N['voxel.wall_point_median_mm']['source']} | {N['voxel.wall_point_median_mm']['how']} |",
               ""]
     (dest / "numbers.md").write_text("\n".join(lines))
 
-    hl = ["# Headline options (each supported by numbers.json)", "",
-          "None claims downforce for the whole car (it lifts: Cl " + d("cl") + ") or a match to a real F1 car.", "",
-          f"1. **{text['headline_verbatim']}** (the user's; used on screen)",
-          f"   - claims nothing numeric.",
+    # fix4: exactly three options for the post, each filled from numbers.json; option 3 only while its facts hold
+    lifts = N["cl"]["value"] > 0 and N["cl_word"]["display"] == ct("word.lift")
+    wings = N["claim.wings_no_net_downforce"]["value"] is True
+    s30v = N["size30"]["value"]
+    hl = ["# Headline options for the post (each supported by numbers.json)", "",
+          f"Exactly three. The car makes {d('cl_word')} (Cl {d('cl')}), so none claims downforce for the whole car, and none "
+          f"says it matches a real F1 car (the run is at Re {d('re')}; a real F1 car at {d('real_f1.speeds_kmh')} is at Re "
+          f"{d('real_f1.re_range')}). Every number is a numbers.json display string filled in by compute_numbers.py.", "",
+          f"1. **{text['headline_verbatim']}** (the user's; on screen in B1)",
+          "   - claims nothing numeric.",
           f"2. **I wrote a wind tunnel from scratch: {d('cells')} cells, {d('steps')} steps, {d('wall_time')} minutes "
           f"on {d('cores')} CPU cores.**",
-          "   - cells, steps, wall_time, cores (summary.json).",
-          f"3. **My F1 car lifts at Re {d('re')}: no ground-effect suction, and its wings make no net downforce.**",
-          "   - cl, re, claim.no_ground_effect_suction, claim.wings_no_net_downforce (both grids, both pressure references).",
+          f"   - cells, steps, wall_time, cores ({rel(RUN / 'summary.json')}, written by car2/car_run.py). The minutes are the "
+          f"force run's; the smoke in the video comes from a further {d('smoke_run.wall_time')}-minute run "
+          f"({d('compute_total_minutes')} minutes in all).",
+          (f"3. **My simulated F1 car makes {d('cl_word')} at Re {d('re')}: Cd {d('cd')}, Cl {d('cl')}, and its wings make no "
+           "net downforce.**" if lifts and wings else
+           "3. (not available: it needs the mean Cl to be lift and claim.wings_no_net_downforce to be true)"),
+          f"   - cd, cl (mean of steps {d('avg_window')}, history.npz), re (summary.json), claim.wings_no_net_downforce "
+          f"({N['claim.wings_no_net_downforce']['how'].split('(')[1].rstrip(')')}, both grids, every pressure reference). "
+          f"Cd and Cl are the Size-40 values; on Size 30 they are {s30v.get('cd', float('nan')):.2f} and "
+          f"{sgn(s30v.get('cl', float('nan')))}: the lift sign holds on both grids, the second decimal of Cl does not. The rear "
+          f"wing alone makes a little downforce ({N['part_cl.rear_wing']['display3']}). Cd and Cl are for this confined "
+          f"tunnel ({d('tunnel.blockage')} blockage) at Re {d('re')}, not open-road or real-car values"
+          + (f"; 'no net downforce' is for Re {d('re')} (the rejected higher-Re attempts, numerically invalid, gave net "
+             f"wing downforce: {d('rejected_higher_re.wings_cl')})"
+             if "rejected_higher_re.wings_cl" in N else "") + ".",
           ""]
     (dest / "headlines.md").write_text("\n".join(hl))
 
@@ -1531,12 +2262,18 @@ def write_copy_status(text, readout, path):
             filled = copytext.text(COPY, k, vals, **({"air_temp_c": f"{AIR_T_K - 273.15:.0f}"} if k == "b2.compare" else {}))
         except (KeyError, TypeError):
             filled = "(filled per frame: " + ", ".join(copytext.placeholders(copytext.raw(COPY, k))) + ")"
-        el = els.get(k)
-        if el is not None:
+        el = els.get(k) or next((x for x in text["elements"] if x.get("copy_key") == k), None)
+        gs = groups_of_entry(k)
+        if gs and not any(on(g) for g in gs):
+            shown = "switched off (copy.json groups: " + ", ".join(gs) + ")"
+        elif el is not None:
             shown = f"frames {frames_of(el['frames'])}, {el['size_px']} px"
+            off = [g for g in gs if not on(g)]
+            if off:
+                shown += " (also used by " + ", ".join(off) + ", switched off)"
         elif k.startswith("b4.readout."):
             shown = f"frames {frames_of(ro_fr)}, {ro['line_text']['size_px']} px (line, step), {ro['note_text']['size_px']} px (note)"
-        elif k.startswith("b5.bar_label."):
+        elif k.startswith("b5.bar_label.") and "b5.bar_label.whole_car" in els:
             shown = f"frames {frames_of(els['b5.bar_label.whole_car']['frames'])}"
         used = [p for p in copytext.placeholders(copytext.raw(COPY, k)) if p in vals]
         vnow = ", ".join(f"{{{p}}} = '{vals[p]}'" for p in used)
@@ -1545,7 +2282,8 @@ def write_copy_status(text, readout, path):
              "Generated by `numbers/compute_numbers.py` on every run (do not edit; edit `copy.json`). Frames are video",
              "frames (fade in to fade out); sizes are the font size in px. Entries without frames are drawn elsewhere",
              "(the sparkline label by render/compose.py, `unit.*` / `word.*` inside other entries' values, `voxel.*`",
-             "on the voxel still).", "",
+             "on the voxel still). 'switched off' = every group that shows the entry is off in copy.json `groups`.", "",
+             "Groups now: " + ", ".join(f"{g} {'on' if on(g) else 'OFF'}" for g in GROUP_DEFS) + ".", "",
              "| entry | layer | on screen | text now | values now |", "|---|---|---|---|---|"] + rows + [""]
     path.write_text("\n".join(lines))
 
@@ -1560,9 +2298,14 @@ def numbers_for_wording():
     F = force_numbers(S)
     N.clear()
     N.update(saved)
+    N.pop("cpu_model", None)                 # fix5 TV-1: the VM this script ran on, not the run's (no longer kept)
+    rejected_wing_numbers()                  # fix5 TV-2 / TV-3: doc-only entries, computed from the run files / N
+    confinement_numbers()
     for k in WORD_DISPLAYS:
         if k in N:
             N[k]["display"] = wd(k, N[k]["value"])
+    if "claim.no_ground_effect_suction" in N:            # fix3 T8: the display follows the saved test result
+        N["claim.no_ground_effect_suction"]["display"] = claim_display(N["claim.no_ground_effect_suction"]["value"] is True)
     bars = []
     for key, members in BAR_GROUPS:
         e = N[f"bar.{key}"]
@@ -1588,8 +2331,12 @@ def main():
         wing_numbers(float(S["re_L"]), float(consts["CAR_LENGTH_M"]), cell_m, nu_air)
         cp_numbers(S)
         sphere_numbers()
+        sphere_head_numbers()
+        smoke_run_numbers(S)
         size30_numbers(S, F)
         rejected_numbers()
+        rejected_wing_numbers()
+        confinement_numbers()
         _, bars = part_reference_numbers(F)
         tracer_numbers()
         voxel_numbers()

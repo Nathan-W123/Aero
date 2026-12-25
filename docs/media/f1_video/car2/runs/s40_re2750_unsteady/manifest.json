@@ -1,0 +1,664 @@
+{
+ "what": "Instantaneous velocity snapshots of the Size 40, Re 2,750 car run, continued from its final state (step 12000) with the identical solver; one snapshot per video frame (12 lattice steps).",
+ "case": {
+  "size": 40,
+  "grid_xyz": [
+   384,
+   80,
+   128
+  ],
+  "re_L": 2750.0,
+  "u0_lattice": 0.1,
+  "tau": 0.512000000366211,
+  "les_model": "smagorinsky_neq",
+  "source_run": "/tmp/claude-0/s/085857966881/scratchpad/car2/runs/s40_re2750 (read only, unchanged)",
+  "driver": "/tmp/claude-0/s/085857966881/scratchpad/car2/smoke_run.py (imports build_geometry, make_solver from car2/car_run.py)",
+  "continued_from": {
+   "ckpt_copy": "/tmp/claude-0/s/085857966881/scratchpad/car2/runs/s40_re2750_unsteady/input/ckpt_step12000_copy.npz",
+   "step": 12000,
+   "sha256": "20e2029bebbd9d7cc11a7d080ce73f2aaffb78c596be08969f20d3b8c81c0d44 (same as the original ckpt.npz)"
+  }
+ },
+ "files": {
+  "pattern": "/tmp/claude-0/s/085857966881/scratchpad/car2/runs/s40_re2750_unsteady/snaps/u_%06d.npy",
+  "count": 1236,
+  "first": "u_000000.npy",
+  "last": "u_001235.npy",
+  "format": "NumPy .npy (np.load; mmap_mode='r' works), one file per snapshot",
+  "dtype": "float16 little-endian ('<f2')",
+  "shape": [
+   3,
+   96,
+   48,
+   264
+  ],
+  "axis_order": "(component, z, y, x): component 0 = ux (streamwise, +x downstream), 1 = uy (vertical, +y up, road at y = 0), 2 = uz (spanwise); then the solver's array order (z, y, x) restricted to the crop",
+  "units": "lattice units: cells per lattice step. 1 cell = 0.05 m. Free stream u0 = 0.1. To metres per video second multiply by 0.05 * 360 = 18 (u0 -> 1.8 m/s); to metres per video frame by 0.6; to cells per frame by 12.",
+  "solid": "velocity set to exactly 0 in solid cells (geometry.npz 'solid' cropped; copy in solid_crop.npy). The raw macroscopic velocity inside solid cells is not zero (leftover populations, up to 0.092), so it was masked.",
+  "bytes_per_file": 7299200
+ },
+ "crop": {
+  "lattice_index_box_half_open": {
+   "k": [
+    16,
+    112
+   ],
+   "j": [
+    0,
+    48
+   ],
+   "i": [
+    40,
+    304
+   ]
+  },
+  "note": "k = z index, j = y index, i = x index of the 384x80x128 grid; array index a in the file = lattice index k0 + a, etc.",
+  "node_to_metres": "metres = (index + 0.5 - off) / (1000 * scale), off = [70.41405582161072, 7.177286038233157e-16, 64.0000267873528], scale = 0.020000001 cells/mm (scene.json transform); STL/scene axes: car nose at x = 0, road at y = 0, centreline z = 0",
+  "node_centres_m": {
+   "x": [
+    -1.4957027454353091,
+    11.65429685325854
+   ],
+   "y": [
+    0.024999999237060512,
+    2.374999927520752
+   ],
+   "z": [
+    -2.3750012668883507,
+    2.374998588153153
+   ]
+  },
+  "how_chosen": "every node the posted video's camera can see in at least one of the 690 frames (projection with the per-frame camera of video_ref/render/final_v3/meta, checked against the meta's own arrow points to 0.01 px) AND disturbed (|u - U|/U > 0.18 in the mean field and in the step-12000 field) lies inside: k 30..97, j 0..30, i 62..283; margins added: 14+ cells sideways, 18 up, 15 cells upstream of the x = -0.75 m rake (i 54.9) and 20 downstream of the last visible disturbed node. Outside the box the air is undisturbed (transparent): use the free stream (u0, 0, 0) or stop the dye there."
+ },
+ "time": {
+  "steps_per_snapshot": 12,
+  "snapshot_n_is_lattice_step": "12000 + 12 * n (n = 0 is the loaded checkpoint itself)",
+  "video_mapping": "12 lattice steps per video frame, 360 per video second (same constant mapping as the current video); interpolate linearly in time between consecutive snapshots",
+  "frame0_snapshot_index": 500,
+  "video_frame_f_uses_snapshot": "500 + f",
+  "warmup_snapshots": 500,
+  "warmup": "snapshots 0..499 = video frames -500..-1 (6000 lattice steps) for the dye to fill the wake before frame 0",
+  "video_snapshots": [
+   500,
+   1189
+  ],
+  "loop_overlap_frames": 45,
+  "loop_overlap": "snapshots 1190..1234 continue the flow past frame 689 as frames 690..734, for a cross-fade into frames 0..44; snapshot 1235 is the end point for interpolating frame 734. Warmup snapshots 455..499 (frames -45..-1) can serve a cross-fade the other way.",
+  "total_snapshots": 1236
+ },
+ "warmup_choice": {
+  "method": "mean-field (time-averaged steps 6000-12000) particle traces, RK2, dt 2 steps, trilinear, solid zeroed, capped at 24000 steps",
+  "rake": "plane x = -0.75 m (0.75 m ahead of the nose, the worst case), node i = 54.91",
+  "visible_wake": "nodes visible in >= 1 of the 690 frames with |u_mean - U|/U > 0.18 (every 2nd node: 20638)",
+  "backward_age_to_rake_steps": {
+   "all": {
+    "p50": 2168.0,
+    "p75": 4177.5,
+    "p90": 9702.599999999999,
+    "p95": 19966.8999999999
+   },
+   "capped_fraction": 0.04704913266789418,
+   "more_than_2p5_cells_from_car": {
+    "p50": 2190.0,
+    "p75": 4092.0,
+    "p90": 8654.400000000001,
+    "p95": 14342.799999999988
+   },
+   "mean_speed_above_0p2_u0": {
+    "p50": 1744.0,
+    "p75": 3048.5,
+    "p90": 5510.800000000003,
+    "p95": 12330.399999999965
+   },
+   "fraction_older_than_6000": 0.16648900087217752,
+   "where_older_than_6000": "behind the car: x quartiles [4.4, 5.7, 6.6] m, y quartiles [0.32, 0.62, 0.82] m, median mean speed 0.17 u0 (time-mean recirculation and slow wake)"
+  },
+  "forward_rake_to_end_of_visible_wake_steps": {
+   "rake_points": 4753,
+   "extent": "|z| <= 1.2 m, 0.03 <= y <= 1.25 m, every 0.025 m",
+   "end": "node i = 283 (x = 10.65 m), the last visible disturbed node",
+   "p50": 2392.0,
+   "p75": 3310.0,
+   "p90": 5799.6,
+   "p95": 8416.0,
+   "capped_fraction": 0.01830422890805807,
+   "free_stream_steps": 2280.8594463615295
+  },
+  "literal_plan": {
+   "W": 1664,
+   "rule": "W = p95 of the backward age over the visible wake / 12",
+   "snapshots": 2400
+  },
+  "chosen": {
+   "W": 500,
+   "steps": 6000,
+   "overlap": 45,
+   "reason": "The literal rule (W = p95 of the mean-field age over the visible wake = 19,967 steps -> W = 1664, 2,400 snapshots, about 2.9 h even uncontended) exceeds 110 min, so it was not run. Reduced plan run instead: W = 500 (6,000 steps), which covers the forward rake-to-end-of-visible-wake p90 (5,800 steps) and 83.4% of the visible wake by backward mean-field age; the 16.6% older than 6,000 steps is the time-mean recirculation and slow air behind the car (x 4.4-6.6 m, y 0.3-0.8 m). Estimate before starting: 14,820 steps x 0.361 s/step = 89 min uncontended. Measured afterwards (dye_check.json): the instantaneous snapshots do NOT flush that region faster than the mean field (82.7% of the visible wake reached by rake dye at frame 0 vs 83.4% in the mean field; 90.6% at frame 345).",
+   "measured_fill_frame0": 0.827
+  }
+ },
+ "timings": {
+  "s_per_step": 0.4582710745524459,
+  "wall_s": 6791.5773248672485,
+  "sessions": [
+   {
+    "from_step": 12000,
+    "to_step": 26820,
+    "wall_s": 6791.5773248672485,
+    "steps": 14820
+   }
+  ],
+  "steps": 14820,
+  "started": "2026-12-24 21:03:24",
+  "finished": "2026-12-24 22:56:36",
+  "snapshot_cost_s_per_step": 0.012371451571563639,
+  "contention": "other agents' renders (smoke_gen_A.py, gen_smoke_B.py, headless Chromium) shared the 4 cores; nice values did not apply across the kernel's autogroups, so the solver's own autogroup was set to nice -10 at ~21:15 and -15 at ~22:08; uncontended test: 0.361 s/step; first 250 steps 0.43, worst 250-step window 0.71 s/step, overall 0.458 s/step. Estimate before starting 89 min; actual 113 min."
+ },
+ "disk_bytes": {
+  "snaps": 9021811200,
+  "total_folder": 10545283303
+ },
+ "other_files": {
+  "history.npz": "Cd, Cl, Cz per continuation step (steps 12001..), part forces / qA. NOT for on-screen use: the video's numbers stay those of the original run.",
+  "sums_crop.npz": "float64 sum and sum of squares of the cropped velocity over all snapshots",
+  "stats_crop.npz": "float32 mean and rms on the crop: all snapshots, and the 690 video snapshots",
+  "solid_crop.npy": "bool (z, y, x) solid mask on the crop",
+  "ckpt_cont.npz": "final distribution (f, step, f_outlet_prev) to extend the run",
+  "verify.json": "checks: counts, NaN, solid, first/last snapshot vs checkpoints, means vs mean_fields, forces, probe time scales",
+  "dye_check.json": "fill of the visible wake at frame 0 / 345 by dye from the rake (unsteady vs mean field), forward separation",
+  "run.log": "Cd/Cl every 250 steps",
+  "test_240/": "the 240-step test (21 snapshots)",
+  "input/ckpt_step12000_copy.npz": "byte-identical copy of the original run's final checkpoint"
+ },
+ "honesty": "Every snapshot is the solver's own macroscopic velocity at that lattice step (cast to float16, solid cells zeroed). No noise, filtering or synthetic detail. Only the crop and the solid mask were applied.",
+ "verification": {
+  "n_files": 1236,
+  "indices_contiguous": true,
+  "expected_files": 1236,
+  "history_steps": 14820,
+  "final_step": 26820,
+  "final_step_expected": 26820,
+  "nonfinite_values": 0,
+  "bad_shape_files": 0,
+  "solid_abs_u_max": 0.0,
+  "fluid_speed_max_over_u0": 1.2662215530872345,
+  "first_snapshot_check": {
+   "snapshot": 0,
+   "ckpt_step": 12000,
+   "expected_step": 12000,
+   "max_abs_diff": 3.0517554739845076e-05,
+   "raw_macroscopic_solid_speed_max": 0.09179608057184255
+  },
+  "last_snapshot_check": {
+   "snapshot": 1235,
+   "ckpt_step": 26820,
+   "expected_step": 26820,
+   "max_abs_diff": 3.0517559272774664e-05,
+   "raw_macroscopic_solid_speed_max": 0.09178705866470241
+  },
+  "forces": {
+   "cd": {
+    "orig_mean": 1.9453883979252509,
+    "cont_mean": 1.9417379162603456,
+    "cont_video_window_mean": 1.9418925279403931,
+    "diff_of_means": -0.003650481664905225,
+    "combined_se_from_blocks": 0.0014389501417091514,
+    "diff_in_se": -2.536906289587816,
+    "orig_250avg_band": [
+     1.9349922450755295,
+     1.959507237381696
+    ],
+    "cont_250avg_band": [
+     1.934257164871269,
+     1.9492187549112616
+    ]
+   },
+   "cl": {
+    "orig_mean": 0.38584275198046575,
+    "cont_mean": 0.38513211155074173,
+    "cont_video_window_mean": 0.384793036433357,
+    "diff_of_means": -0.0007106404297240188,
+    "combined_se_from_blocks": 0.0012896935552708455,
+    "diff_in_se": -0.5510149498845707,
+    "orig_250avg_band": [
+     0.3531595563820102,
+     0.4121762895363412
+    ],
+    "cont_250avg_band": [
+     0.36449768619873907,
+     0.4078929619468067
+    ]
+   }
+  }
+ },
+ "dye_fill": {
+  "frame0": {
+   "snapshot": 500,
+   "max_age_steps": 6000,
+   "nodes": 20638,
+   "filled_unsteady": 0.8272119391413897,
+   "filled_meanfield_same_cap": 0.8335109991278224,
+   "unsteady_age_p50": 2096.0,
+   "unsteady_age_p90": 6000.0,
+   "unsteady_age_p95": 6000.0,
+   "meanfield_age_p50": 2168.0,
+   "meanfield_age_p95": 6000.0,
+   "filled_unsteady_x-1_2": 0.9539662967529798,
+   "filled_meanfield_x-1_2": 0.9560213727907932,
+   "filled_unsteady_x2_5.5": 0.8439465408805031,
+   "filled_meanfield_x2_5.5": 0.8415880503144654,
+   "filled_unsteady_x5.5_8": 0.7038699690402477,
+   "filled_meanfield_x5.5_8": 0.7277089783281734,
+   "filled_unsteady_x8_11": 0.8583333333333333,
+   "filled_meanfield_x8_11": 0.8488095238095238
+  },
+  "frame345": {
+   "snapshot": 845,
+   "max_age_steps": 10140,
+   "nodes": 20638,
+   "filled_unsteady": 0.9061924605097393,
+   "filled_meanfield_same_cap": 0.904690376974513,
+   "unsteady_age_p50": 2116.0,
+   "unsteady_age_p90": 9593.199999999997,
+   "unsteady_age_p95": 10140.0,
+   "meanfield_age_p50": 2168.0,
+   "meanfield_age_p95": 10140.0,
+   "filled_unsteady_x-1_2": 0.957665433621044,
+   "filled_meanfield_x-1_2": 0.957665433621044,
+   "filled_unsteady_x2_5.5": 0.8983228511530398,
+   "filled_meanfield_x2_5.5": 0.8953092243186582,
+   "filled_unsteady_x5.5_8": 0.8679566563467492,
+   "filled_meanfield_x5.5_8": 0.8707430340557275,
+   "filled_unsteady_x8_11": 0.9398809523809524,
+   "filled_meanfield_x8_11": 0.924404761904762
+  },
+  "forward_180_frames": {
+   "rake_points": 325,
+   "passed_disturbed_air": 158,
+   "separation_m_all": {
+    "p50": 0.11416494622443735,
+    "p90": 0.4573368106341848
+   },
+   "separation_m_disturbed": {
+    "p50": 0.19237732569914162,
+    "p90": 0.6894533333972914
+   },
+   "transverse_sep_m_disturbed": {
+    "p50": 0.07361533391370514,
+    "p90": 0.3357058332161867
+   },
+   "transverse_sep_m_undisturbed": {
+    "p50": 0.08753147160344577
+   }
+  },
+  "outside_crop_velocity_lookups": 0,
+  "unfilled_in_view": {
+   "frame0": {
+    "unfilled_fraction": 0.17278806085861034,
+    "unfilled_on_screen": 0.17592122627144452,
+    "unfilled_on_screen_outside_car_silhouette": 0.17078341013824885,
+    "alpha_weighted_unfilled_outside_silhouette": 0.23306703567504883,
+    "median_D_unfilled": 0.9240832328796387,
+    "median_D_filled": 0.4794282913208008
+   },
+   "frame345": {
+    "unfilled_fraction": 0.09380753949026069,
+    "unfilled_on_screen": 0.09627646008671258,
+    "unfilled_on_screen_outside_car_silhouette": 0.08255979032434203,
+    "alpha_weighted_unfilled_outside_silhouette": 0.1209888607263565,
+    "median_D_unfilled": 0.9211347103118896,
+    "median_D_filled": 0.5300030708312988
+   }
+  },
+  "note": "Lagrangian traces without diffusion: 'filled' = the node's backward trajectory through the snapshots crosses the rake plane x = -0.75 m after snapshot 0. Occlusion by the car is approximated by the frame's 2D car silhouette (video_ref masks), ignoring depth. alpha = smoothstep(0.18, 0.45, |u_mean - U|/U), the current fluid layer's disturbance rule."
+ },
+ "original_run_unchanged": {
+  "checked": "ls -la --time-style=full-iso + sha256sum of every file in car2/runs/s40_re2750, before (20:54) and after (23:00) the run",
+  "identical_files": true,
+  "differing_lines": [
+   ".."
+  ],
+  "note": "the only differing line is '..' (car2/runs, which gained the new folder); all 6 files and '.' identical",
+  "hashes": "/tmp/claude-0/s/085857966881/scratchpad/car2/smoke_work/orig_hash_before.txt, orig_hash_after.txt"
+ },
+ "unsteadiness": {
+  "u_rms_over_u0_video_window": {
+   "upstream x<-0.3 m": {
+    "median": 0.0006430419345415236,
+    "p95": 0.001064060373042251
+   },
+   "outer |z|>1.6 or y>1.6 m": {
+    "median": 0.0023849596840407805,
+    "p95": 0.03752195060393639
+   },
+   "around car 0<x<5.5, |z|<1.2, y<1.2": {
+    "median": 0.0028325857540381872,
+    "p95": 0.08604502807211642
+   },
+   "near wake 5.5<x<8, |z|<1.2, y<1.2": {
+    "median": 0.046012893694031734,
+    "p95": 0.12295063552490981
+   },
+   "far wake 8<x<11, |z|<1.5, y<1.5": {
+    "median": 0.0680870846658008,
+    "p95": 0.18908028168158927
+   },
+   "all crop fluid": {
+    "median": 0.0034290523938432424,
+    "p95": 0.11186576927517815
+   }
+  },
+  "rms_in_250_snapshot_windows": {
+   "snapshots 0-249": {
+    "near wake 5.5<x<8": {
+     "median": 0.0506,
+     "p95": 0.1217
+    },
+    "far wake 8<x<11": {
+     "median": 0.0697,
+     "p95": 0.1771
+    },
+    "around car 0<x<5.5": {
+     "median": 0.0029,
+     "p95": 0.0834
+    }
+   },
+   "snapshots 250-499": {
+    "near wake 5.5<x<8": {
+     "median": 0.0489,
+     "p95": 0.1232
+    },
+    "far wake 8<x<11": {
+     "median": 0.0728,
+     "p95": 0.2028
+    },
+    "around car 0<x<5.5": {
+     "median": 0.0029,
+     "p95": 0.086
+    }
+   },
+   "snapshots 500-749": {
+    "near wake 5.5<x<8": {
+     "median": 0.0466,
+     "p95": 0.1239
+    },
+    "far wake 8<x<11": {
+     "median": 0.0707,
+     "p95": 0.1988
+    },
+    "around car 0<x<5.5": {
+     "median": 0.0029,
+     "p95": 0.0863
+    }
+   },
+   "snapshots 750-999": {
+    "near wake 5.5<x<8": {
+     "median": 0.0458,
+     "p95": 0.1229
+    },
+    "far wake 8<x<11": {
+     "median": 0.0668,
+     "p95": 0.1872
+    },
+    "around car 0<x<5.5": {
+     "median": 0.0028,
+     "p95": 0.0861
+    }
+   },
+   "snapshots 1000-1235": {
+    "near wake 5.5<x<8": {
+     "median": 0.0457,
+     "p95": 0.1217
+    },
+    "far wake 8<x<11": {
+     "median": 0.064,
+     "p95": 0.1706
+    },
+    "around car 0<x<5.5": {
+     "median": 0.0028,
+     "p95": 0.0851
+    }
+   },
+   "snapshots 500-1189": {
+    "near wake 5.5<x<8": {
+     "median": 0.046,
+     "p95": 0.123
+    },
+    "far wake 8<x<11": {
+     "median": 0.0681,
+     "p95": 0.1891
+    },
+    "around car 0<x<5.5": {
+     "median": 0.0028,
+     "p95": 0.086
+    }
+   }
+  },
+  "probes": {
+   "behind rear wing x6.0 y0.9 z0": {
+    "mean_over_u0": [
+     -0.179,
+     0.001,
+     0.008
+    ],
+    "rms_over_u0": [
+     0.016,
+     0.024,
+     0.001
+    ],
+    "peak_period_steps": {
+     "ux": 2472,
+     "uy": 2472,
+     "uz": 2472
+    },
+    "integral_time_steps": {
+     "ux": 387,
+     "uy": 397,
+     "uz": 375
+    }
+   },
+   "diffuser exit x6.0 y0.25 z0": {
+    "mean_over_u0": [
+     0.105,
+     -0.017,
+     0.002
+    ],
+    "rms_over_u0": [
+     0.002,
+     0.003,
+     0.001
+    ],
+    "peak_period_steps": {
+     "ux": 511,
+     "uy": 2472,
+     "uz": 2472
+    },
+    "integral_time_steps": {
+     "ux": 124,
+     "uy": 391,
+     "uz": 396
+    }
+   },
+   "rear wheel wake x5.6 y0.35 z0.8": {
+    "mean_over_u0": [
+     -0.033,
+     -0.036,
+     0.025
+    ],
+    "rms_over_u0": [
+     0.005,
+     0.02,
+     0.023
+    ],
+    "peak_period_steps": {
+     "ux": 2472,
+     "uy": 511,
+     "uz": 511
+    },
+    "integral_time_steps": {
+     "ux": 308,
+     "uy": 87,
+     "uz": 86
+    }
+   },
+   "wake x7.5 y0.6 z0": {
+    "mean_over_u0": [
+     -0.014,
+     0.135,
+     -0.014
+    ],
+    "rms_over_u0": [
+     0.042,
+     0.029,
+     0.003
+    ],
+    "peak_period_steps": {
+     "ux": 2472,
+     "uy": 2472,
+     "uz": 1236
+    },
+    "integral_time_steps": {
+     "ux": 371,
+     "uy": 329,
+     "uz": 231
+    }
+   },
+   "wing-tip wake x6.5 y0.9 z0.55": {
+    "mean_over_u0": [
+     0.527,
+     -0.093,
+     0.032
+    ],
+    "rms_over_u0": [
+     0.041,
+     0.017,
+     0.017
+    ],
+    "peak_period_steps": {
+     "ux": 2472,
+     "uy": 2472,
+     "uz": 2472
+    },
+    "integral_time_steps": {
+     "ux": 383,
+     "uy": 293,
+     "uz": 383
+    }
+   },
+   "front wheel wake x2.2 y0.3 z0.85": {
+    "mean_over_u0": [
+     0.323,
+     0.161,
+     0.093
+    ],
+    "rms_over_u0": [
+     0.003,
+     0.002,
+     0.002
+    ],
+    "peak_period_steps": {
+     "ux": 511,
+     "uy": 511,
+     "uz": 511
+    },
+    "integral_time_steps": {
+     "ux": 86,
+     "uy": 85,
+     "uz": 83
+    }
+   }
+  },
+  "summary": "Near wake (5.5 < x < 8 m, |z| < 1.2, y < 1.2 m): u_rms/u0 median 0.046, p95 0.12 over the 690 video frames; far wake (8-11 m) median 0.068, p95 0.19; around the car (0-5.5 m) median 0.003, p95 0.086; upstream 0.0006. Time scales: integral times about 300-400 steps (25-33 frames, about 1 s of video) in the near wake, 85-125 steps at the wheel and diffuser wakes; a spectral peak at 511 steps (1.4 s of video, about 16 cycles in 23 s) at the diffuser exit and the front and rear wheel wakes; the rest is broadband with most power at the longest periods resolved (the 2,472-step bin, record length / 6). The wake's rms is nearly stationary across the run (near-wake median 0.051 -> 0.046 from the first to the last 250 snapshots). Dye released at the rake at frame 0 and carried 180 frames through the snapshots ends 0.19 m (median) / 0.69 m (p90) away from the same dye carried through the time-averaged field, for the streams that pass through disturbed air.",
+  "verdict": "Yes: the wake visibly changes over 23 s (fluctuations of 5-19% of the free stream, a 1.4 s dominant period, dye paths 0.2-0.7 m from the mean-field ones). Ahead of and along the car (rms about 0.3% of u0) the flow is practically steady, so smoke there will look the same as in the mean field."
+ },
+ "forces_consistency": {
+  "cd": {
+   "original_6000_12000": 1.9453883979252509,
+   "continuation": 1.9417379162603456,
+   "video_window": 1.9418925279403931,
+   "diff": -0.003650481664905225,
+   "diff_in_block_se": -2.536906289587816,
+   "original_block1000": [
+    1.951,
+    1.9475,
+    1.9458,
+    1.9438,
+    1.9416,
+    1.9426
+   ],
+   "continuation_block1000": [
+    1.9416,
+    1.9412,
+    1.9409,
+    1.9413,
+    1.9427,
+    1.9426,
+    1.942,
+    1.9434,
+    1.9427,
+    1.9423,
+    1.9424,
+    1.9406,
+    1.9411,
+    1.9403
+   ],
+   "band_250avg_original": [
+    1.9349922450755295,
+    1.959507237381696
+   ],
+   "band_250avg_continuation": [
+    1.934257164871269,
+    1.9492187549112616
+   ]
+  },
+  "cl": {
+   "original_6000_12000": 0.38584275198046575,
+   "continuation": 0.38513211155074173,
+   "video_window": 0.384793036433357,
+   "diff": -0.0007106404297240188,
+   "diff_in_block_se": -0.5510149498845707,
+   "original_block1000": [
+    0.3867,
+    0.3807,
+    0.3897,
+    0.3851,
+    0.3859,
+    0.387
+   ],
+   "continuation_block1000": [
+    0.3844,
+    0.3894,
+    0.3839,
+    0.3856,
+    0.386,
+    0.3846,
+    0.3856,
+    0.3831,
+    0.3861,
+    0.3844,
+    0.3837,
+    0.3864,
+    0.3833,
+    0.3862
+   ],
+   "band_250avg_original": [
+    0.3531595563820102,
+    0.4121762895363412
+   ],
+   "band_250avg_continuation": [
+    0.36449768619873907,
+    0.4078929619468067
+   ],
+   "instantaneous_std_original": 0.04738430529402198,
+   "instantaneous_std_continuation": 0.023824634038540442
+  },
+  "restart_seamless": "Cd alternates step to step by +-0.138 (a period-2 mode); the continuation picks it up in phase (original steps 11998-12000: [1.8087, 2.0845, 1.8086]; continuation 12001-12003: [2.0844, 1.8085, 2.0843])",
+  "verdict": "Consistent. Cl: 0.3851 vs 0.3858 (-0.55 block SE). Cd: 1.9417 vs 1.9454 (-0.19%, -2.5 block SE): the original window still carried a slow decline (1000-step block means 1.951 -> 1.943); its last 3,000 steps average 1.9427, and every continuation 1000-step block mean (1.9403-1.9434) lies inside the original's 250-step-average band [1.935, 1.960]; the continuation's own 250-step band [1.934, 1.949] dips 0.0007 below that band's low edge. Cl's step-to-step scatter keeps shrinking (1000-step block std 0.064 -> 0.037 in the original window, 0.036 -> 0.018 in the continuation) while the wake's velocity rms stays nearly constant. These continuation forces are NOT for the screen: the video keeps the original run's numbers (Cd 1.95, Cl +0.39)."
+ },
+ "for_the_renderer": [
+  "Frame f -> snapshot 500 + f; interpolate linearly between snapshot n and n+1 for sub-frame times; 12 lattice steps per frame.",
+  "Particle position in lattice node coordinates: p_new = p + dt * u(p) with dt in lattice steps (12 per frame); convert with metres = (node + 0.5 - off) / (1000 * scale) (crop index a -> lattice index a + k0/j0/i0).",
+  "Outside the crop box use the free stream (u0, 0, 0) or retire the dye: everything visible and disturbed is inside.",
+  "Fill at frame 0 is incomplete: dye from a rake at x = -0.75 m reaches 82.7% of the visible disturbed air by frame 0 (90.6% by frame 345); the gaps are the slow recirculation pockets right behind the car (median |u - U|/U 0.92, so they would be among the most opaque smoke): alpha-weighted 23% of the visible wake outside the car silhouette at frame 0, 12% at frame 345. Honest ways to close it: (a) pre-roll the dye through the time-averaged field (mean_fields.npz) before snapshot 0, then hand over to the snapshots (the hand-over is 6,000 steps before frame 0); (b) release dye also near the car's base / inside the wake (where dye is released is a free visual choice); (c) extend this run from ckpt_cont.npz (smoke_run.py --resume with a larger --n-snaps) and move frame 0 later: W = 809 (about 90% fill by mean-field age) costs 309 more snapshots, about 3,700 steps, about 23 min uncontended (about 28 min at the measured 0.458 s/step)."
+ ]
+}

@@ -10,6 +10,9 @@ Template syntax inside copy.json
   x^{sup}    superscript markup (kept as is; the renderers draw 'sup' raised and smaller).
   "lines"    a multi-line string is a list of lines; "text" is one line.
 A placeholder that is not available is an error: nothing falls back silently.
+
+The file's "groups" section switches element groups on or off ({"<group>": {"enabled": true|false, ...}});
+load_groups() returns it (empty for an older copy.json without one: every group at its default).
 """
 import json
 import re
@@ -29,6 +32,16 @@ def load(path=None):
         if "lines" in e and not (isinstance(e["lines"], list) and all(isinstance(s, str) for s in e["lines"])):
             raise ValueError(f"copy.json entry {k!r}: 'lines' must be a list of strings")
     return entries
+
+
+def load_groups(path=None):
+    """The 'groups' section: group name -> {"enabled": bool, ...}.  {} if the file has none."""
+    p = Path(path) if path else DEFAULT_PATH
+    groups = json.loads(Path(p).read_text()).get("groups", {})
+    for k, g in groups.items():
+        if not isinstance(g, dict) or not isinstance(g.get("enabled"), bool):
+            raise ValueError(f"copy.json groups[{k!r}]: needs \"enabled\": true or false")
+    return groups
 
 
 def raw(entries, key):
